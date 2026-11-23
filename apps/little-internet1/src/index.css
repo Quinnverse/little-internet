@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #FAF8F4;
+    color: #1C1917;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle paper grain & cork/desk grid textures for Spatial Craft canvas */
+.canvas-sunlit-loft {
+  background-color: #F6F1E7;
+  background-image:
+    radial-gradient(rgba(120, 100, 75, 0.08) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 251, 244, 0.7) 0%, rgba(242, 234, 220, 0.4) 100%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+.canvas-moss-garden {
+  background-color: #EEF3EC;
+  background-image:
+    radial-gradient(rgba(47, 107, 79, 0.1) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(244, 249, 242, 0.75) 0%, rgba(229, 238, 226, 0.5) 100%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+.canvas-paper-scrapbook {
+  background-color: #F8F3EC;
+  background-image:
+    linear-gradient(to right, rgba(168, 145, 120, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 145, 120, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.canvas-night-study {
+  background-color: #1F1D1B;
+  background-image:
+    radial-gradient(rgba(235, 224, 204, 0.09) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(36, 33, 30, 0.9) 0%, rgba(24, 22, 20, 0.95) 100%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
