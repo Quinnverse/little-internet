@@ -1,0 +1,6 @@
+{
+  "name": "Little Internet",
+  "description": "A personal webgarden & spatial homepage builder resurrecting GeoCities, Webrings, guestbooks, voice answering machines, and open RSS.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
