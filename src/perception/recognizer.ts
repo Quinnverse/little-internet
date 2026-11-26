@@ -56,6 +56,7 @@ export class GestureRecognizer {
   private holds = new Map<GestureKind, Hold>()
   private fired = new Map<GestureKind, number>()
   private trail: { t: number; x: number }[] = []
+  private lastT = 0
 
   constructor(sessionId: string, cfg: Partial<RecognizerConfig> = {}) {
     this.sessionId = sessionId
@@ -83,9 +84,21 @@ export class GestureRecognizer {
     return e
   }
 
+  /** The pose being held right now and how far it is from counting (0..1). Read-only, for the HUD ring. */
+  progress(): { kind: GestureKind; p: number } | null {
+    let best: { kind: GestureKind; p: number } | null = null
+    for (const [kind, h] of this.holds) {
+      if (h.latched) continue
+      const p = Math.max(0, Math.min(1, (this.lastT - h.since) / this.cfg.holdMs))
+      if (!best || p > best.p) best = { kind, p }
+    }
+    return best
+  }
+
   feed(frame: Frame): PerceptionEvent[] {
     const c = this.cfg
     const t = frame.t
+    this.lastT = t
     const out: PerceptionEvent[] = []
     const hands = frame.hands.filter((h) => h.score >= c.minScore && h.points.length === 21).sort((a, b) => b.score - a.score)
 

@@ -114,6 +114,10 @@ export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; 
           {t('settings.low')} <span class="muted small">{t('settings.lowHint')}</span>
         </span>
       </label>
+      {/* Which build is this? The owner should never have to guess which version they are looking at. */}
+      <p class="build-stamp">
+        Little Internet · {lang === 'zh' ? '版本' : 'build'} {import.meta.env.VITE_LI_VERSION || 'dev'}
+      </p>
     </Sheet>
   )
 }

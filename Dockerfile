@@ -7,6 +7,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
+# Which commit this image was built from, shown in Settings so a playtest can never be mistaken for an old build.
+ARG LI_VERSION=dev
+ENV VITE_LI_VERSION=$LI_VERSION
 RUN npm run build
 
 FROM ${NODE_IMAGE}

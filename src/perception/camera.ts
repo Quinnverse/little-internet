@@ -16,12 +16,75 @@ export function describeCameraError(e: unknown): string {
 export const cameraSupported = () => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && (typeof isSecureContext === 'undefined' || isSecureContext)
 
 /**
+ * Every stream this page ever opened, kept here so "camera off" can be proven rather than assumed.
+ * One page = one camera: a second session stops the first, so two panels can never each hold a light on.
+ */
+const LIVE = new Set<MediaStream>()
+let current: CameraSession | null = null
+
+export type CameraStats = {
+  sessions: number
+  liveTracks: number
+  tracks: { kind: string; state: MediaStreamTrackState; label: string }[]
+}
+
+/** What the camera is doing right now. Used by the HUD and by the automated camera-off check. */
+export function cameraStats(): CameraStats {
+  const tracks = [...LIVE].flatMap((s) => s.getTracks())
+  return {
+    sessions: LIVE.size,
+    liveTracks: tracks.filter((t) => t.readyState === 'live').length,
+    tracks: tracks.map((t) => ({ kind: t.kind, state: t.readyState, label: t.label })),
+  }
+}
+
+/** Hard stop: used when the page is left, and by tests that must see zero live tracks. */
+export function stopEverything(): void {
+  for (const s of LIVE) for (const t of s.getTracks()) t.stop()
+  LIVE.clear()
+  current = null
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', stopEverything)
+  ;(window as unknown as { __liCamera?: unknown }).__liCamera = { stats: cameraStats, stopAll: stopEverything }
+}
+
+function stopStream(s: MediaStream) {
+  for (const t of s.getTracks()) t.stop()
+  LIVE.delete(s)
+}
+
+/**
+ * Runs `make()` with a deadline. If the model is still loading at the deadline, the late result is closed so it
+ * cannot keep memory (or a GPU context) alive behind a camera that the owner has already given up on.
+ */
+async function withDeadline<T extends { close(): void }>(make: () => Promise<T>, ms: number): Promise<T> {
+  let late = false
+  const work = make()
+  let timer = 0
+  const deadline = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      late = true
+      reject(new Error('loading took too long'))
+    }, ms)
+  })
+  try {
+    return await Promise.race([work, deadline])
+  } finally {
+    window.clearTimeout(timer)
+    if (late) work.then((t) => t.close()).catch(() => {})
+  }
+}
+
+/**
  * One camera session. Off until `start()`. While on: tracks are live, frames are analysed in memory and dropped,
  * only small perception events go out. `stop()` releases the camera (the browser's recording light goes out).
  * The loop slows itself down when the device is slow and pauses while the tab is hidden.
  */
 export class CameraSession {
   private epoch=0
+  private starting=false
   private face: import('./face.ts').FaceTracker|null=null
   private lastVideoTime = -1
   private lastFace=0
@@ -36,6 +99,7 @@ export class CameraSession {
   private sawHandAt = 0
   private hint: CamHint = 'ok'
   private handsNow = 0
+  private lastScore = 0
   private onVis = () => {
     if (document.hidden) window.clearTimeout(this.timer)
     else if (this.running) this.schedule(0)
@@ -62,58 +126,92 @@ export class CameraSession {
     return this.tracker?.delegate
   }
 
+  /** How close a held pose is to firing (0..1), so the HUD can show a ring instead of a silent wait. */
+  get holdInfo() {
+    return this.rec.progress()
+  }
+
+  /** Hands seen on the most recent frame, and the best score — shown in the HUD so tracking is never invisible. */
+  get sighting() {
+    return { hands: this.handsNow, score: this.lastScore, hint: this.hint }
+  }
+
   async start(): Promise<void> {
-    if (this.running) return
-    const epoch=++this.epoch
+    if (this.running || this.starting) return
+    this.starting = true
+    // One camera at a time: whoever was holding it yields, so no second light is left on behind the first.
+    if (current && current !== this) current.stop()
+    const epoch = ++this.epoch
     this.lastVideoTime = -1
     this.cb.onState('asking')
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false })
-      if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
-      this.stream=stream
-    } catch (e) {
-      if(epoch!==this.epoch)return
-      this.cb.onState('error', describeCameraError(e))
-      return
-    }
-    this.cb.onState('loading')
-    try {
-      this.video.srcObject = this.stream
-      this.video.muted = true
-      this.video.playsInline = true
-      await this.video.play()
-      if(epoch!==this.epoch)return
-      if (this.cb.hands !== false) {
-        const tracker = await createHandTracker('VIDEO', this.cb.preferCPU)
-        if (epoch !== this.epoch) { tracker.close(); return }
-        this.tracker = tracker
+      let stream: MediaStream
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false })
+      } catch (e) {
+        if (epoch === this.epoch) this.cb.onState('error', describeCameraError(e))
+        return
       }
-      if(this.cb.onFace){
-        const {createFaceTracker}=await import('./face.ts')
-        if(epoch!==this.epoch)return
-        const face=await createFaceTracker()
-        if(epoch!==this.epoch){face.close();return}
-        this.face=face
+      if (epoch !== this.epoch) return stopStream(stream)
+      this.stream = stream
+      LIVE.add(stream)
+      current = this
+      this.cb.onState('loading')
+      try {
+        this.video.srcObject = stream
+        this.video.muted = true
+        this.video.playsInline = true
+        await this.video.play()
+        if (epoch !== this.epoch) return
+        if (this.cb.hands !== false) {
+          // A model that never finishes loading is the worst outcome: the light is on and nothing happens.
+          // Give the GPU delegate a deadline, fall back to CPU once, then give up loudly and release the camera.
+          const tracker = await withDeadline(() => createHandTracker('VIDEO', this.cb.preferCPU), 60000)
+            .catch((e) => {
+              if (this.cb.preferCPU) throw e
+              return withDeadline(() => createHandTracker('VIDEO', true), 60000)
+            })
+          if (epoch !== this.epoch) return tracker.close()
+          this.tracker = tracker
+        }
+        if (this.cb.onFace) {
+          const { createFaceTracker } = await import('./face.ts')
+          if (epoch !== this.epoch) return
+          const face = await createFaceTracker()
+          if (epoch !== this.epoch) return face.close()
+          this.face = face
+        }
+      } catch (e) {
+        if (epoch !== this.epoch) return
+        this.stop()
+        this.cb.onState('error', e instanceof Error ? `Hand tracking could not start: ${e.message}` : 'Hand tracking could not start.')
+        return
       }
-    } catch (e) {
-      if(epoch!==this.epoch)return
-      this.stop()
-      this.cb.onState('error', e instanceof Error ? `Hand tracking could not start: ${e.message}` : 'Hand tracking could not start.')
-      return
+      if (epoch !== this.epoch) return
+      this.running = true
+      document.addEventListener('visibilitychange', this.onVis)
+      this.cb.onState('on')
+      this.schedule(0)
+    } finally {
+      this.starting = false
     }
-    this.running = true
-    document.addEventListener('visibilitychange', this.onVis)
-    this.cb.onState('on')
-    this.schedule(0)
+  }
+
+  /** True while media is live. The HUD reads it to prove the light really went out. */
+  get isLive() {
+    return this.running || !!this.stream
   }
 
   stop() {
     ++this.epoch
-    this.face?.close();this.face=null;this.canvas=null
+    this.starting = false
+    this.face?.close()
+    this.face = null
+    this.canvas = null
     this.running = false
     window.clearTimeout(this.timer)
     document.removeEventListener('visibilitychange', this.onVis)
-    this.stream?.getTracks().forEach((t) => t.stop())
+    const s = this.stream
     this.stream = null
     this.video.srcObject = null
     try {
@@ -123,6 +221,8 @@ export class CameraSession {
     }
     this.tracker = null
     this.rec.reset()
+    if (s) stopStream(s)
+    if (current === this) current = null
     this.cb.onState('off')
   }
 
@@ -150,6 +250,7 @@ export class CameraSession {
       this.cb.onFrame?.(hands)
       if (hands.length) this.sawHandAt = t0
       this.handsNow = hands.length
+      this.lastScore = hands.reduce((m, h) => Math.max(m, h.score), 0)
       for (const e of this.rec.feed({ t: t0, hands })) this.cb.onEvent(e)
       this.checkHint(t0)
     }
