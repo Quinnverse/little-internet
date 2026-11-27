@@ -1,6 +1,7 @@
 // §13 second half: a heart travels between two real homes, gets kept in the Life Archive,
 // and then hangs on a real wall. Every assertion is either the UI the owner sees or IndexedDB.
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:14222'
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -29,21 +30,23 @@ async function newHome(name) {
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`))
   await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('.setup input', { timeout: 30000 })
-  await page.locator('.setup input').first().fill(name)
-  await page.getByRole('button', { name: /move in/i }).click()
-  await page.waitForSelector('.home', { timeout: 30000 })
-  await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
-  await page.waitForTimeout(1200)
+  await moveIn(page, { name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28) })
+  await page.waitForTimeout(600)
   const slug = (await readProject(page))?.site?.slug ?? null
   return { ctx, page, slug }
 }
 
 async function openLetters(page) {
-  const btn = page.locator('.dock-btn[aria-label="Letters"]')
-  if (await btn.count()) await btn.click()
-  else await page.locator('.dock-btn').last().click()
-  await page.waitForSelector('.sheet', { timeout: 10000 })
+  // After a reload the door veil can come back, and the dock only exists on the home screen.
+  await page.waitForSelector('.dock, .sheet', { timeout: 40000 })
+  if (await page.locator('.sheet').count()) return
+  if (await page.locator('.arrival-enter').count()) {
+    await page.evaluate(() => document.querySelector('.arrival-enter')?.click())
+    await page.waitForTimeout(900)
+  }
+  await page.waitForSelector('.dock-btn[aria-label="Letters"]', { timeout: 30000 })
+  await page.locator('.dock-btn[aria-label="Letters"]').first().click()
+  await page.waitForSelector('.sheet', { timeout: 20000 })
 }
 
 const stamp = Date.now() % 1000

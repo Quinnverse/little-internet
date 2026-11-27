@@ -5,7 +5,12 @@
 //   D. Boo can hold a real conversation with the model on this computer.
 // Usage: node scripts/check-villa.mjs [base] [ollama-endpoint]
 import { writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4331'
 const OLLAMA = process.argv[3] ?? 'http://127.0.0.1:11434/v1/chat/completions'
@@ -19,7 +24,7 @@ page.on('pageerror', (e) => errors.push(e.message))
 const cdp = await context.newCDPSession(page)
 const shot = async (name) => {
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
-  writeFileSync(`scripts/${name}.png`, Buffer.from(data, 'base64'))
+  writeFileSync(join(ROOT, 'scripts', `${name}.png`), Buffer.from(data, 'base64'))
 }
 const waitFor = async (fn, ms, label) => {
   const t0 = Date.now()
@@ -33,18 +38,8 @@ const waitFor = async (fn, ms, label) => {
 
 // ---------------------------------------------------------------- a villa to walk into
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('.setup input')
-await page.locator('.setup input').first().fill('Villa Probe')
-// Pick the villa before creating the home.
-await page.evaluate(() => {
-  const btn = [...document.querySelectorAll('.chip')].find((b) => /villa/i.test(b.textContent ?? ''))
-  btn?.click()
-})
-await page.getByRole('button', { name: /move in/i }).click()
-await page.waitForSelector('.home')
-if (await page.locator('.arrival').count()) await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
-await page.waitForTimeout(1500)
-if (await page.locator('.bb-close').count()) await page.locator('.bb-close').click({ timeout: 3000 }).catch(() => {})
+await moveIn(page, { name: 'Villa Probe', house: 'villa' })
+await page.waitForTimeout(1200)
 for (let i = 0; i < 4; i++) {
   const open = page.locator('.fd-collapse[aria-expanded="true"]')
   if (await open.count()) {
@@ -55,10 +50,7 @@ for (let i = 0; i < 4; i++) {
 }
 await page.waitForTimeout(800)
 
-const house = await page.evaluate(() => {
-  const raw = localStorage.getItem('li-project')
-  return raw ? (JSON.parse(raw).room?.house ?? '?') : '?'
-})
+const house = await page.evaluate(() => window.__liRoom?.info?.()?.house ?? '?')
 console.log('house       ', house)
 
 // The layout grid is the floor the owner may actually furnish.
@@ -95,10 +87,19 @@ await page.waitForTimeout(9000)
 const after = await info()
 await shot('out-villa-walk')
 console.log('walked      ', JSON.stringify(before?.owner), '→', JSON.stringify(after?.owner))
-// A cell behind the partition on another row must be reached THROUGH the doorway, not through the wall.
+// Back to the main room, then plan a cell behind the partition on another row: that route must go
+// THROUGH the one doorway, never through the wall itself.
+await page.evaluate(() => window.__liRoom?.walkTo?.(2, 2))
+await page.waitForTimeout(9000)
+const backHome = await info()
+console.log('back home   ', JSON.stringify(backHome?.owner))
 const detour = await page.evaluate(() => window.__liRoom?.routeTo?.(6, 2) ?? null)
 console.log('detour      ', JSON.stringify(detour))
 console.log('via the door', Array.isArray(detour) ? detour.some(([x, z]) => x === 4 && z === 4) : 'no route')
+const wallCross = Array.isArray(detour)
+  ? detour.filter(([x, z], i) => i > 0 && Math.abs(x - detour[i - 1][0]) === 1 && z !== 4 && ((x < 5 && detour[i - 1][0] >= 5) || (x >= 5 && detour[i - 1][0] < 5)))
+  : []
+console.log('through wall', wallCross.length)
 
 // ---------------------------------------------------------------- Boo really talks
 await page.evaluate(() => document.querySelector('button.hotspot[data-id="pet"]')?.click())
@@ -128,7 +129,7 @@ console.log('model on   ', modelOn)
 await page.evaluate(() => [...document.querySelectorAll('.boo-mode button')].find((b) => /conversation|chat|聊天/i.test(b.textContent ?? ''))?.click())
 await page.waitForTimeout(300)
 await page.evaluate(() => [...document.querySelectorAll('.boo-voice button')].find((b) => /this computer/i.test(b.textContent ?? ''))?.click())
-const probed = await waitFor(async () => (await page.evaluate(() => document.querySelector('.boo-voice .muted.small')?.textContent ?? '')).includes('qwen'), 15000, 'the local model list')
+const probed = await waitFor(async () => (await page.evaluate(() => document.querySelector('.boo-voice .muted.small')?.textContent ?? '')).includes('qwen'), 45000, 'the local model list')
 const modelLine = await page.evaluate(() => [...document.querySelectorAll('.boo-voice .muted.small')].map((e) => e.textContent).join(' | '))
 console.log('models      ', probed !== null, modelLine)
 

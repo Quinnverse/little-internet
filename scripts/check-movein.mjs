@@ -89,5 +89,27 @@ const state = await page.evaluate(() => {
   return { plan: raw?.plan, house: raw?.house, owner: raw?.owner, goal: document.querySelector('.fd-objective')?.textContent ?? null }
 })
 console.log('room      ', JSON.stringify(state))
+
+// 5. arriving is remembered: a reload walks straight back into the room, not out onto the step again.
+await page.reload({ waitUntil: 'domcontentloaded' })
+await page.waitForSelector('.home', { timeout: 40000 })
+await page.waitForSelector('.dock', { timeout: 40000 })
+const remembered = await page.evaluate(() => {
+  const keys = Object.keys(localStorage).filter((k) => k.startsWith('li-onboarding:'))
+  const intro = keys.map((k) => {
+    try { return JSON.parse(localStorage.getItem(k) || '{}').introSeen === true } catch { return false }
+  })
+  return {
+    veil: !!document.querySelector('.arrival-panel, .arrival'),
+    dock: !!document.querySelector('.dock'),
+    intro,
+    house: window.__liRoom?.info?.()?.house ?? null,
+  }
+})
+console.log('reload    ', JSON.stringify(remembered))
+const arrivalRemembered = !remembered.veil && remembered.dock && remembered.intro.some(Boolean)
+console.log(arrivalRemembered ? 'PASS  the door push is remembered across a reload' : 'FAIL  the arrival replays after a reload')
+if (!arrivalRemembered) process.exitCode = 1
+
 console.log('errors:', errors.slice(0, 3))
 await browser.close()

@@ -1,5 +1,6 @@
 // Isolated camera probe: does the hand model actually reach "on" in this browser?
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:14222'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
@@ -10,11 +11,7 @@ page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`))
 page.on('requestfailed', (r) => logs.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`))
 
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('.setup input', { timeout: 30000 })
-await page.locator('.setup input').first().fill('Cam Probe')
-await page.getByRole('button', { name: /move in/i }).click()
-await page.waitForSelector('.home', { timeout: 30000 })
-if (await page.locator('.arrival').count()) await page.locator('.arrival').click()
+await moveIn(page, { name: 'Cam Probe' })
 await page.waitForTimeout(800)
 await page.locator('.hud-actions button[aria-label="Boo perception"]').click()
 await page.waitForSelector('.home-perception button', { timeout: 8000 })

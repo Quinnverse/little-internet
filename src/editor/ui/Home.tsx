@@ -304,9 +304,13 @@ export function Home(props: { ctx: Ctx }) {
   const [fading, setFading] = useState(false)
   const pushDoor = () => {
     view?.openFrontDoor()
+    // Pushing the door *is* arriving: write it down now, or a reload replays the whole arrival.
+    updateOnboarding((o) => ({ ...o, introSeen: true }))
+    markStep('arrive')
     window.setTimeout(() => setFading(true), 1100)
     window.setTimeout(() => {
       setArrival(false)
+      sayBoo(getLang() === 'zh' ? '欢迎回家！我是 Boo。四处走走吧，点地板我就能跟上。' : 'Welcome home! I’m Boo. Walk around — tap the floor and I’ll follow.', 'greet')
       window.setTimeout(() => setFading(false), 140)
     }, 1500)
   }

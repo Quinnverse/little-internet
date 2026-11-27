@@ -1,6 +1,7 @@
 // §7 end to end: publish a home, then open its address like a visitor.
 // The website must appear first; the 3D room is a deliberate tap ("step inside").
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:14222'
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -9,11 +10,7 @@ const errors = []
 owner.on('pageerror', (e) => errors.push(`owner: ${e.message}`))
 
 await owner.goto(BASE, { waitUntil: 'domcontentloaded' })
-await owner.waitForSelector('.setup input', { timeout: 30000 })
-await owner.locator('.setup input').first().fill('Visitor Check')
-await owner.getByRole('button', { name: /move in/i }).click()
-await owner.waitForSelector('.home', { timeout: 30000 })
-if (await owner.locator('.arrival').count()) await owner.locator('.arrival').click()
+await moveIn(owner, { name: 'Visitor Check' })
 await owner.waitForTimeout(1500)
 const slug = await owner.evaluate(async () => {
   const db = await new Promise((res, rej) => { const r = indexedDB.open('little-internet'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })

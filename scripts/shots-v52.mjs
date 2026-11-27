@@ -1,6 +1,7 @@
 // Fresh screenshots for the V5.2 hand-off. CDP capture, so a busy 3D frame never blocks the shot.
 import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:14222'
 const OUT = 'deliverables-shots'
@@ -17,12 +18,10 @@ const page = await ctx.newPage()
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
 await page.waitForSelector('.setup input', { timeout: 30000 })
 await shot(page, `${OUT}/01-setup.png`)
-await page.locator('.setup input').first().fill('Ada')
-await page.getByRole('button', { name: /move in/i }).click()
-await page.waitForSelector('.home', { timeout: 30000 })
+await moveIn(page, { name: 'Ada', enterDoor: false })
 await page.waitForTimeout(1200)
 await shot(page, `${OUT}/02-arrival.png`)
-await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
+await page.evaluate(() => document.querySelector('.arrival-enter')?.click())
 await page.waitForTimeout(1600)
 await shot(page, `${OUT}/03-home-journey.png`)
 

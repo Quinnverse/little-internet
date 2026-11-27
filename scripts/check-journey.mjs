@@ -2,6 +2,7 @@
 // camera card takeover, decorate panel house specs, walls/closer controls.
 // Run: node scripts/check-journey.mjs [baseUrl]
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:14222'
 const out = []
@@ -14,14 +15,12 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
 
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('.setup input', { timeout: 30000 })
-await page.locator('.setup input').first().fill('Journey Probe')
-await page.getByRole('button', { name: /move in/i }).click()
+await moveIn(page, { name: 'Journey Probe', enterDoor: false })
 await page.waitForSelector('.home', { timeout: 30000 })
 
 // 1. Arrival veil, then the journey card.
-const veil = await page.locator('.arrival').count()
-if (veil) await page.locator('.arrival').click()
+const veil = await page.locator('.arrival-panel, .arrival').count()
+if (veil) await page.evaluate(() => document.querySelector('.arrival-enter')?.click())
 await page.waitForSelector('.first-day', { timeout: 20000 })
 await page.waitForTimeout(400)
 log('arrival veil shown', veil ? 'yes' : 'no')

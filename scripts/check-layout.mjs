@@ -5,6 +5,7 @@
 // real mouse stalls inside the Atelier (moves after a press never acknowledge, while the page keeps
 // answering evaluate()), so a real pointer drag is an owner check, not an automated one.
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
 import { writeFileSync } from 'node:fs'
 // A plain page.screenshot can wait on fonts forever here, so grab the frame straight from Chrome.
 const shot = async (p, file) => {
@@ -25,11 +26,7 @@ const log = (...a) => console.log(...a)
 const page = await (await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 940 } })).newPage()
 page.on('pageerror', (e) => errors.push(e.message))
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('.setup input', { timeout: 30000 })
-await page.locator('.setup input').first().fill(`Layout ${Date.now() % 1000}`)
-await page.getByRole('button', { name: /move in/i }).click()
-await page.waitForSelector('.home', { timeout: 30000 })
-if (await page.locator('.arrival').count()) await page.locator('.arrival').click({ timeout: 5000 }).catch(() => {})
+await moveIn(page, { name: `Layout ${Date.now() % 1000}` })
 await page.waitForTimeout(1400)
 
 const project = async () =>

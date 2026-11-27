@@ -3,7 +3,12 @@
 //   B. "Not me": a real fire can be disowned within a few seconds, and the numbers change accordingly.
 // Usage: node scripts/check-v54.mjs [base] [fake-camera-file]
 import { writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:14222'
 const VIDEO = process.argv[3] ?? '/tmp/hand.mjpeg'
@@ -21,7 +26,7 @@ page.on('pageerror', (e) => errors.push(e.message))
 const cdp = await context.newCDPSession(page)
 const shot = async (name) => {
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
-  writeFileSync(`scripts/${name}.png`, Buffer.from(data, 'base64'))
+  writeFileSync(join(ROOT, 'scripts', `${name}.png`), Buffer.from(data, 'base64'))
 }
 
 const waitFor = async (fn, ms, label) => {
@@ -36,11 +41,7 @@ const waitFor = async (fn, ms, label) => {
 
 // ------------------------------------------------------------------ A. furniture
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('.setup input')
-await page.locator('.setup input').first().fill('Furniture Probe')
-await page.getByRole('button', { name: /move in/i }).click()
-await page.waitForSelector('.home')
-if (await page.locator('.arrival').count()) await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
+await moveIn(page, { name: 'Furniture Probe' })
 await page.waitForTimeout(1200)
 if (await page.locator('.fd-hide').count()) await page.locator('.fd-hide').click({ timeout: 4000 }).catch(() => {})
 

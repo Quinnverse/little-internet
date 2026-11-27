@@ -2,7 +2,12 @@
 // each other, and each one still big enough to hit with a thumb.
 // Usage: node scripts/check-v54-phone.mjs [base]
 import { writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:14222'
 
@@ -21,15 +26,11 @@ page.on('pageerror', (e) => errors.push(e.message))
 const cdp = await context.newCDPSession(page)
 const shot = async (name) => {
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
-  writeFileSync(`scripts/${name}.png`, Buffer.from(data, 'base64'))
+  writeFileSync(join(ROOT, 'scripts', `${name}.png`), Buffer.from(data, 'base64'))
 }
 
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('.setup input')
-await page.locator('.setup input').first().fill('Pocket Probe')
-await page.getByRole('button', { name: /move in/i }).click()
-await page.waitForSelector('.home')
-if (await page.locator('.arrival').count()) await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
+await moveIn(page, { name: 'Pocket Probe' })
 await page.waitForTimeout(1200)
 // Clear the two cards that sit over the room on a small screen, so the dots are measured as a person would meet them.
 if (await page.locator('.bb-close').count()) await page.locator('.bb-close').click({ timeout: 3000 }).catch(() => {})

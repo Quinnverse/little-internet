@@ -1,6 +1,7 @@
 // §3: life mode is lived, not laid out. Walking up to a thing makes it name itself;
 // §16: the first-day guide can be brought back from Settings; and #atelier is a real address.
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
 import { writeFileSync } from 'node:fs'
 // A plain page.screenshot can wait on fonts forever here, so grab the frame straight from Chrome.
 const shot = async (p, file) => {
@@ -22,11 +23,7 @@ const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1180,
 const page = await ctx.newPage()
 page.on('pageerror', (e) => errors.push(e.message))
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('.setup input', { timeout: 30000 })
-await page.locator('.setup input').first().fill(`Near ${Date.now() % 1000}`)
-await page.getByRole('button', { name: /move in/i }).click()
-await page.waitForSelector('.home', { timeout: 30000 })
-await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
+await moveIn(page, { name: `Near ${Date.now() % 1000}` })
 await page.waitForTimeout(1600)
 
 // Walk around the room by tapping the floor; some stop must bring something within reach.

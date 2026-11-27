@@ -3,6 +3,7 @@
 // Usage: node scripts/check-calibration.mjs [base] [fake-camera-file]
 import { writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { moveIn } from './lib/movein.mjs'
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:14222'
 const VIDEO = process.argv[3] ?? '/tmp/hand.mjpeg'
@@ -54,11 +55,7 @@ const waitFor = async (fn, ms, label) => {
 }
 
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('.setup input')
-await page.locator('.setup input').first().fill('Calib Probe')
-await page.getByRole('button', { name: /move in/i }).click()
-await page.waitForSelector('.home')
-if (await page.locator('.arrival').count()) await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
+await moveIn(page, { name: 'Calib Probe' })
 await page.waitForTimeout(1200)
 if (await page.locator('.fd-hide').count()) await page.locator('.fd-hide').click({ timeout: 4000 }).catch(() => {})
 
