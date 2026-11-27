@@ -16,6 +16,7 @@ const check = (name, ok, extra = '') => {
   results.push({ name, ok: !!ok })
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? `  (${extra})` : ''}`)
 }
+const step = (name) => console.log(`STEP  ${name}`)
 
 const browser = await chromium.launch({ channel: 'chrome' })
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
@@ -96,8 +97,10 @@ check('switching mode gave the first widget free coordinates', !!beforeFree, JSO
 await shot('out-free-canvas-start')
 
 // Select and drag the first widget.
+step('select widget in preview')
 await frame().locator(`[data-w="${firstId}"]`).click()
 await page.locator('.at-grip-move').waitFor()
+step('drag move handle')
 const dragHandle = await page.locator('.at-grip-move').boundingBox()
 if (!dragHandle) throw new Error('move handle has no box')
 await page.mouse.move(dragHandle.x + dragHandle.width / 2, dragHandle.y + dragHandle.height / 2)
@@ -110,6 +113,7 @@ const moved = afterMove.web.draft.widgets.find((w) => w.id === firstId)?.layout.
 check('free drag changed x and y', moved.x > beforeFree.x && moved.y > beforeFree.y, `${beforeFree.x},${beforeFree.y} → ${moved.x},${moved.y}`)
 
 // Resize from the corner.
+step('drag resize handle')
 const resizeHandle = await page.locator('.at-grip-size').boundingBox()
 if (!resizeHandle) throw new Error('resize handle has no box')
 await page.mouse.move(resizeHandle.x + resizeHandle.width / 2, resizeHandle.y + resizeHandle.height / 2)
@@ -122,6 +126,7 @@ const resized = afterResize.web.draft.widgets.find((w) => w.id === firstId)?.lay
 check('corner drag changed width and height', resized.w > moved.w && resized.h > moved.h, `${moved.w}×${moved.h} → ${resized.w}×${resized.h}`)
 
 // Rotate from the top handle.
+step('drag rotate handle')
 const rotateHandle = await page.locator('.at-grip-rotate').boundingBox()
 if (!rotateHandle) throw new Error('rotate handle has no box')
 await page.mouse.move(rotateHandle.x + rotateHandle.width / 2, rotateHandle.y + rotateHandle.height / 2)
@@ -134,6 +139,7 @@ const rotated = afterRotate.web.draft.widgets.find((w) => w.id === firstId)?.lay
 check('rotate handle changed the tilt', rotated.rot !== resized.rot, `${resized.rot}° → ${rotated.rot}°`)
 
 // Layer buttons.
+step('change layer')
 await clickText('.at-right button', /移到上层|Bring forward/)
 await page.waitForTimeout(400)
 const afterLayer = await readProject()
@@ -149,6 +155,7 @@ const undone = afterUndo.web.draft.widgets.find((w) => w.id === firstId)?.layout
 check('undo restored the previous layer', undone.z === rotated.z, `${layered.z} → ${undone.z}`)
 
 // Phone preview must stay readable: stacked, no horizontal overflow.
+step('phone preview')
 await page.locator('.at-device-toggle button').nth(1).click()
 await page.waitForTimeout(700)
 const phone = await frame().locator('html').evaluate((h) => ({ overflow: h.scrollWidth - h.clientWidth, width: h.clientWidth }))
@@ -156,6 +163,7 @@ check('phone free-canvas preview has no horizontal overflow', phone.overflow <= 
 await shot('out-free-canvas-phone')
 
 // Publish and compare the live visitor page with the draft.
+step('publish')
 await clickText('.at-bar button', /发布|Publish/)
 await page.waitForTimeout(400)
 await clickText('.sheet .btn-primary', /发布|Publish|Go/)
