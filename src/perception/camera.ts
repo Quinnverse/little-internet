@@ -1,4 +1,5 @@
 import { GestureRecognizer } from './recognizer.ts'
+import { LandmarkSmoother } from './smooth.ts'
 import { createHandTracker, type HandTracker } from './tracker.ts'
 import type { Hand, PerceptionEvent } from './types.ts'
 
@@ -102,6 +103,8 @@ export class CameraSession {
   private lastDark = 0
   private canvas: HTMLCanvasElement | null = null
   private rec: GestureRecognizer
+  /** One Euro filter between the tracker and every geometric rule. */
+  private smooth = new LandmarkSmoother()
   private sawHandAt = 0
   private hint: CamHint = 'ok'
   private handsNow = 0
@@ -249,6 +252,7 @@ export class CameraSession {
       } catch {
         hands = []
       }
+      hands = this.smooth.apply(hands, t0)
       if(this.face && t0-this.lastFace>=Math.max(80,this.ema*3)){
         this.lastFace=t0
         try{const cue=this.face.detect(this.video,t0);if(cue)this.cb.onFace?.(cue)}catch{this.stop();this.cb.onState('error','Face tracking interrupted. Start again to retry.');return}
