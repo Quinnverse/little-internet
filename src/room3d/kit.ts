@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import type { DecorKind, FloorId, House, MemoryKind, WallId } from '../core/room.ts'
+import { floorOf, type DecorKind, type FloorId, type House, type MemoryKind, type WallId } from '../core/room.ts'
 import type { BuildCtx, MemoryLook, Shell, Wall } from './builders.ts'
 import type { Exterior } from './exterior.ts'
-import { buildFixture, screenTexture } from './builders.ts'
+import { buildFixture, buildVillaExtension, screenTexture } from './builders.ts'
 import { floorTexture, labelTexture, WALL_COLORS } from './materials.ts'
 import { getModel } from './models.ts'
 
@@ -105,6 +105,8 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
     return g
   }
   const recolor = (n: string) => (n === WALL_BASE[house] ? WALL_COLORS[wallId] : null)
+  const floorPlan = floorOf(house)
+  const villa = house === 'villa'
   const defs: { names: string[]; inward: THREE.Vector3; point: THREE.Vector3 }[] = [
     { names: ['wall_back', 'window_glass', 'window_frame', 'window_curtains', 'window_blind'], inward: new THREE.Vector3(0, 0, 1), point: new THREE.Vector3(3, 1, 0) },
     { names: ['wall_left', 'door_frame', 'door_pivot', 'doormat'], inward: new THREE.Vector3(1, 0, 0), point: new THREE.Vector3(0, 1, 3) },
@@ -116,6 +118,24 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
     group.add(g)
     return { group: g, inward: d.inward, point: d.point, mats: cloneMats(g, recolor), alpha: 1 }
   })
+  if (villa) {
+    // The modelled shell is a cabin's footprint. Keep its back and left walls (they carry the window and the
+    // door), hide the two walls that would stop the bay short, and build the rest at the villa's real width.
+    for (const w of [walls[2]!, walls[3]!]) {
+      w.group.visible = false
+      for (const m of w.mats) m.visible = false
+    }
+    const oldSlab = root.getObjectByName('slab')
+    if (oldSlab) oldSlab.visible = false
+    const ext = buildVillaExtension(wallId, floorPlan.w)
+    // The extra back-wall segment joins the modelled one, so they fade together when the camera swings behind.
+    walls[0]!.group.add(ext.back)
+    walls[0]!.point.set(floorPlan.w / 2, 1, 0)
+    group.add(ext.front, ext.right, ext.slab)
+    walls[2] = { group: ext.front, inward: new THREE.Vector3(0, 0, -1), point: new THREE.Vector3(floorPlan.w / 2, 1, 6), mats: cloneMats(ext.front), alpha: 1 }
+    walls[3] = { group: ext.right, inward: new THREE.Vector3(-1, 0, 0), point: new THREE.Vector3(floorPlan.w, 1, 3), mats: cloneMats(ext.right), alpha: 1 }
+    walls[1]!.point.set(0, 1, 3)
+  }
   // the window shows the sky by day; it is lit warm only from outside
   registerGlows(walls[0]!.group, ctx, 'day-room')
 
@@ -127,9 +147,12 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
   // The owner's floor is a generated texture on a plane just above the model's plain floor.
   const modelFloor = root.getObjectByName('floor')
   if (modelFloor) modelFloor.visible = false
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({ map: floorTexture(floorId), roughness: 0.75 }))
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(floorPlan.w, floorPlan.d),
+    new THREE.MeshStandardMaterial({ map: floorTexture(floorId), roughness: 0.75 }),
+  )
   floor.rotation.x = -Math.PI / 2
-  floor.position.set(3, 0.002, 3)
+  floor.position.set(floorPlan.w / 2, 0.002, floorPlan.d / 2)
   floor.receiveShadow = true
   group.add(floor)
   return { group, walls, doorPivot, floor }
@@ -137,13 +160,14 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
 
 // ---------------------------------------------------------------- built-in furniture
 
-export function kitFurniture(ctx: BuildCtx, hasWelcome: boolean): { group: THREE.Group; picks: THREE.Object3D[]; led: THREE.MeshStandardMaterial | null } {
+export function kitFurniture(ctx: BuildCtx, hasWelcome: boolean, house: House = 'cabin'): { group: THREE.Group; picks: THREE.Object3D[]; led: THREE.MeshStandardMaterial | null } {
   const g = new THREE.Group()
   const picks: THREE.Object3D[] = []
 
   put(g, 'desk', { at: [1.0, 0, 0.47] })
   put(g, 'office_chair', { at: [1.5, 0, 1.55], yaw: 0.25 })
-  const shelf = put(g, 'bookshelf', { at: [5.0, 0, 0], pick: 'shelf' })
+  // In the villa the bookshelf belongs to the reading nook; that is what makes the nook a room you use.
+  const shelf = put(g, 'bookshelf', { at: [house === 'villa' ? 7.0 : 5.0, 0, 0], pick: 'shelf' })
   picks.push(shelf)
   // The chest of drawers by the window is the cupboard; the photo board over the desk is the album.
   picks.push(put(g, 'dresser', { at: [3.2, 0, 0.3], pick: 'cabinet' }))

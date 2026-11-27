@@ -1,12 +1,15 @@
 import * as THREE from 'three'
 import {
-  FLOOR_SIZE,
+  VILLA,
+  findPath,
+  floorOf,
   isReservedCell,
   type DecorKind,
   type FloorId,
   type House,
   type LightMode,
   type MemoryKind,
+  type Walkable,
   type WallId,
 } from '../core/room.ts'
 import {
@@ -29,7 +32,7 @@ import { getAnimations, getModel, kitReady } from './models.ts'
 import { mat } from './materials.ts'
 import { Pet, type PetState } from './pet.ts'
 import { Avatar } from './avatar.ts'
-import { SLOT_POSES } from './slots.ts'
+import { slotPosesFor, type SlotPose } from './slots.ts'
 
 export type HomeData = {
   house: House
@@ -68,9 +71,6 @@ type Hot = { id: string; el: HTMLButtonElement; anchor: () => THREE.Vector3; wal
 const TARGET = new THREE.Vector3(3, 1.0, 3)
 /** Closest the camera may get to its target: close enough to read a diary page or a mug's pattern. */
 const MIN_RADIUS = 1.1
-/** The camera target stays inside the house, so panning can never lose the room. */
-const PAN_MIN = new THREE.Vector3(-0.5, 0.05, -0.5)
-const PAN_MAX = new THREE.Vector3(6.5, 2.4, 6.5)
 const TIP_SIDE: Record<string, string> = { diary: 'left', computer: 'top', shelf: 'top', voice: 'left' }
 const ANCHORS: Record<string, [number, number, number]> = {
   // The four furniture entrances sit on furniture that is really there; these are only used when the model
@@ -151,6 +151,13 @@ export class RoomView {
   private extDoorTarget = 0
   private hotIds: string[]
   private extraAnchors = new Map<string, THREE.Vector3>()
+  /** The house currently drawn: its floor grid and the slot positions that go with it. */
+  private plan = floorOf('cabin')
+  private slotPoses: Record<string, SlotPose> = slotPosesFor('cabin')
+  /** Camera target/pan bounds follow the house, so a wider villa can be looked at and walked in. */
+  private panMin = new THREE.Vector3(-0.5, 0.05, -0.5)
+  private panMax = new THREE.Vector3(6.5, 2.4, 6.5)
+  private homeTarget = new THREE.Vector3(3, 1.0, 3)
 
   // Camera rig
   private az = Math.PI / 4
@@ -250,9 +257,25 @@ export class RoomView {
 
   // ---------------------------------------------------------------- data
 
+  /**
+   * Adopt the house being drawn: its floor grid, its slot positions, the camera's frame and the bounds it
+   * may pan to. Everything that used to assume a 6×6 cabin comes through here.
+   */
+  private adoptPlan(house: House) {
+    this.plan = floorOf(house)
+    this.slotPoses = slotPosesFor(house)
+    const { w, d } = this.plan
+    this.panMin.set(-0.5, 0.05, -0.5)
+    this.panMax.set(w + 0.5, 2.4, d + 0.5)
+    this.homeTarget.set(w / 2, 1.0, d / 2)
+    this.want.tgt.copy(this.homeTarget)
+    this.resize()
+  }
+
   setData(data: HomeData) {
     const prev = this.data
     this.data = data
+    this.adoptPlan(data.house)
     this.pet.setColor(data.pet.color)
     this.pet.group.visible = data.pet.enabled
     const skinChanged =
@@ -281,7 +304,7 @@ export class RoomView {
       // Blender models (assets/blender). The code-drawn version below is the fallback.
       this.shell = kitShell(data.house, data.wall, data.floor, this.ctx)
       this.root.add(this.shell.group)
-      const f = kitFurniture(this.ctx, data.welcome)
+      const f = kitFurniture(this.ctx, data.welcome, data.house)
       this.led = f.led
       this.root.add(f.group)
       this.pickRoots.push(...f.picks, this.shell.doorPivot)
@@ -344,41 +367,53 @@ export class RoomView {
   }
 
   /**
-   * The villa is not a recoloured cabin: it is divided into two rooms. A partition with a
-   * display ledge separates the reading nook from the main room, and the ledge carries two
-   * keepsake spots that only exist in this home (see HOUSE_SPECS in core/room.ts).
-   * The partition sits exactly on the grid line x=4 so it never occupies a furniture cell.
+   * The villa is not a recoloured cabin: it is two rooms. A half-height partition stands on the line x = 5
+   * with a single doorway on row 4, so the reading nook is a room you walk into rather than a corner you
+   * drift into — the walk grid refuses every other crossing. The partition's cap carries the two keepsake
+   * spots that only exist in this home (see HOUSE_SPECS in core/room.ts).
    */
   private addHouseCharacter(data: HomeData) {
     if (data.house !== 'villa') return
     const g = new THREE.Group()
     const wallMat = mat('#f4efe4', { roughness: 0.9 })
     const capMat = mat('#d9c7a8', { roughness: 0.75 })
-    const PART_X = 3.98
-    const part = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 1.9), wallMat)
-    part.position.set(PART_X, 0.41, 1.95)
-    part.castShadow = true
-    part.receiveShadow = true
-    // A slightly wider cap doubles as the nook's display ledge (slots ledge-1 / ledge-2).
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 2.0), capMat)
-    cap.position.set(PART_X, 0.85, 1.95)
-    cap.castShadow = true
-    cap.receiveShadow = true
-    g.add(part, cap)
-    // A short perpendicular return makes an L, defining the nook on two sides.
-    const ret = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.82, 0.14), wallMat)
-    ret.position.set(3.48, 0.41, 2.98)
-    ret.castShadow = true
-    const retCap = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.24), capMat)
-    retCap.position.set(3.48, 0.85, 2.98)
-    g.add(ret, retCap)
-    // A raised rug tone marks the nook floor: cells x 4..5, z 1..2.
+    const PART_X = VILLA.partitionX
+    const H = 0.82
+    const door0 = VILLA.doorRow
+    const door1 = VILLA.doorRow + 1
+    // Two runs of wall with the doorway between them.
+    for (const [z0, z1] of [
+      [0, door0],
+      [door1, this.plan.d],
+    ] as const) {
+      const len = z1 - z0
+      if (len <= 0.02) continue
+      const part = new THREE.Mesh(new THREE.BoxGeometry(0.16, H, len), wallMat)
+      part.position.set(PART_X, H / 2, (z0 + z1) / 2)
+      part.castShadow = true
+      part.receiveShadow = true
+      // The cap doubles as the nook's display ledge (slots ledge-1 / ledge-2).
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, len), capMat)
+      cap.position.set(PART_X, H + 0.03, (z0 + z1) / 2)
+      cap.castShadow = true
+      cap.receiveShadow = true
+      g.add(part, cap)
+    }
+    // Two posts frame the doorway, so the way through reads as a way through.
+    for (const z of [door0, door1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.6, 0.2), wallMat)
+      post.position.set(PART_X, 0.8, z)
+      post.castShadow = true
+      post.receiveShadow = true
+      g.add(post)
+    }
+    // A rug tone marks the nook floor, so the second room is visible at a glance.
     const nook = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.94, 1.94),
+      new THREE.PlaneGeometry(this.plan.w - PART_X - 0.2, this.plan.d - 0.4),
       new THREE.MeshStandardMaterial({ color: '#e8dcc4', roughness: 1 }),
     )
     nook.rotation.x = -Math.PI / 2
-    nook.position.set(5.0, 0.012, 1.99)
+    nook.position.set((PART_X + this.plan.w) / 2, 0.012, this.plan.d / 2)
     nook.receiveShadow = true
     g.add(nook)
     g.userData.houseCharacter = true
@@ -405,7 +440,7 @@ export class RoomView {
       this.objects.set(`decor:${d.id}`, g)
     }
     for (const m of data.memory) {
-      const pose = SLOT_POSES[m.slot]
+      const pose = this.slotPoses[m.slot]
       if (!pose) continue
       const look = { title: m.title }
       const g = new THREE.Group()
@@ -492,7 +527,7 @@ export class RoomView {
       }
     }
     if (this.mode === 'home') for (const m of this.data?.memory ?? []) {
-      const pose = SLOT_POSES[m.slot]
+      const pose = this.slotPoses[m.slot]
       if (!pose) continue
       mk(`memory:${m.id}`, () => new THREE.Vector3(pose.x, pose.y + 0.28, pose.z), true, pose.wall ? 1 : undefined)
     }
@@ -612,9 +647,10 @@ export class RoomView {
     disposeTree(this.grid)
     this.grid.clear()
     const taken = new Set((this.data?.decor ?? []).map((d) => `${d.x},${d.z}`))
-    for (let z = 0; z < FLOOR_SIZE; z++) {
-      for (let x = 0; x < FLOOR_SIZE; x++) {
-        if (isReservedCell(x, z)) continue
+    const house = this.data?.house ?? 'cabin'
+    for (let z = 0; z < this.plan.d; z++) {
+      for (let x = 0; x < this.plan.w; x++) {
+        if (isReservedCell(x, z, house)) continue
         const free = !taken.has(`${x},${z}`)
         const t = new THREE.Mesh(
           new THREE.PlaneGeometry(0.9, 0.9),
@@ -720,7 +756,7 @@ export class RoomView {
       const p = hit?.point ?? this.raycaster.ray.intersectPlane(this.floorPlane, new THREE.Vector3()) ?? null
       if (p) {
         const k = Math.min(0.6, (1 - this.want.radius / before) * 1.6)
-        this.want.tgt.lerp(p, k).clamp(PAN_MIN, PAN_MAX)
+        this.want.tgt.lerp(p, k).clamp(this.panMin, this.panMax)
       }
     }
     this.dirty = true
@@ -735,7 +771,7 @@ export class RoomView {
     right.normalize()
     const forward = new THREE.Vector3(-right.z, 0, right.x)
     const d = right.multiplyScalar(-dxPx * unit).add(forward.multiplyScalar(-dyPx * unit))
-    this.want.tgt.add(d).clamp(PAN_MIN, PAN_MAX)
+    this.want.tgt.add(d).clamp(this.panMin, this.panMax)
     this.tgt.copy(this.want.tgt)
     this.dirty = true
   }
@@ -752,7 +788,7 @@ export class RoomView {
     const h = hits[0]
     if (!h) return false
     const dist = this.camera.position.distanceTo(h.point)
-    this.want.tgt.copy(h.point).clamp(PAN_MIN, PAN_MAX)
+    this.want.tgt.copy(h.point).clamp(this.panMin, this.panMax)
     this.want.radius = clamp(dist * 0.42, 1.5, this.baseRadius)
     this.want.pol = clamp(this.pol, 0.7, 1.2)
     this.dirty = true
@@ -763,7 +799,7 @@ export class RoomView {
     this.want.az = nearestAz(this.az, Math.PI / 4)
     this.want.pol = this.clampModePol(this.modePol)
     this.want.radius = this.baseRadius * this.modeRadiusFactor
-    this.want.tgt.copy(TARGET)
+    this.want.tgt.copy(this.homeTarget)
     this.dirty = true
   }
 
@@ -776,7 +812,7 @@ export class RoomView {
     const anchored = id
       ? this.anchorsKit.get(id)?.clone() ?? (ANCHORS[id] ? new THREE.Vector3(...ANCHORS[id]!) : null)
       : null
-    if (anchored) this.want.tgt.copy(anchored).clamp(PAN_MIN, PAN_MAX)
+    if (anchored) this.want.tgt.copy(anchored).clamp(this.panMin, this.panMax)
     this.want.radius = clamp(this.baseRadius * 0.4, 4.2, 6)
     this.want.pol = clamp(1.14, 0.7, 1.2)
     this.dirty = true
@@ -838,7 +874,7 @@ export class RoomView {
   focusObject(id: string) {
     const o = this.objects.get(id)
     if (!o) return
-    this.want.tgt.copy(o.position).add(new THREE.Vector3(0, 0.5, 0)).clamp(PAN_MIN, PAN_MAX)
+    this.want.tgt.copy(o.position).add(new THREE.Vector3(0, 0.5, 0)).clamp(this.panMin, this.panMax)
     // Close enough to read the object, far enough to still see where it stands.
     this.want.radius = clamp(this.baseRadius * 0.35, 3.8, 5.4)
     this.want.pol = clamp(1.16, 0.7, 1.2)
@@ -1015,7 +1051,7 @@ export class RoomView {
     if (!this.raycaster.ray.intersectPlane(this.floorPlane, p)) return
     const x = Math.floor(p.x)
     const z = Math.floor(p.z)
-    if (x < 0 || z < 0 || x >= FLOOR_SIZE || z >= FLOOR_SIZE) return
+    if (x < 0 || z < 0 || x >= this.plan.w || z >= this.plan.d) return
     if (this.decorMode && this.opts.onCell) {
       this.opts.onCell(x, z)
     } else if (this.mode === 'home' && !this.decorMode) {
@@ -1023,28 +1059,54 @@ export class RoomView {
     }
   }
 
-  /** Walk the avatar to a floor cell, nudging into a nearby free cell if it is reserved. */
+  /**
+   * Walk the avatar to a floor cell. The room works out the route: the character goes around the furniture
+   * and, in the villa, through the one doorway in the partition instead of through the wall.
+   */
   walkTo(x: number, z: number) {
     if (this.mode === 'exterior') return
-    let cx = x
-    let cz = z
-    if (isReservedCell(cx, cz)) {
-      // Spiral outward one ring for the closest walkable cell.
-      outer: for (let r = 1; r <= FLOOR_SIZE; r++) {
-        for (let dz = -r; dz <= r; dz++) {
-          for (let dx = -r; dx <= r; dx++) {
-            const nx = x + dx
-            const nz = z + dz
-            if (nx < 0 || nz < 0 || nx >= FLOOR_SIZE || nz >= FLOOR_SIZE) continue
-            if (!isReservedCell(nx, nz)) { cx = nx; cz = nz; break outer }
-          }
-        }
-      }
+    const house = this.data?.house ?? 'cabin'
+    const decor = this.data?.decor ?? []
+    const world: Walkable = { house, decor }
+    const goal = this.nearestFreeCell(world, x, z)
+    const path = findPath(world, this.avatar.cell, goal)
+    if (!path || path.length < 2) {
+      // No route (walled in): walk as far as the nearest reachable cell instead of standing still.
+      const near = this.nearestReachable(world, goal)
+      if (!near) return
+      this.avatar.goTo(near[0] + 0.5, near[1] + 0.5)
+    } else {
+      this.avatar.goPath(path.map(([cx, cz]) => [cx + 0.5, cz + 0.5] as [number, number]))
     }
-    this.avatar.goTo(cx + 0.5, cz + 0.5)
     this.followPet = true
     this.dirty = true
     this.opts.onWalk?.()
+  }
+
+  /** The closest cell to (x, z) that is not built-in furniture and holds nothing. */
+  private nearestFreeCell(world: Walkable, x: number, z: number): [number, number] {
+    const free = (cx: number, cz: number) => {
+      if (cx < 0 || cz < 0 || cx >= this.plan.w || cz >= this.plan.d) return false
+      if (isReservedCell(cx, cz, world.house)) return false
+      return !world.decor.some((d) => d.x === cx && d.z === cz)
+    }
+    if (free(x, z)) return [x, z]
+    for (let r = 1; r < 12; r++) {
+      for (let dz = -r; dz <= r; dz++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue
+          if (free(x + dx, z + dz)) return [x + dx, z + dz]
+        }
+      }
+    }
+    return [x, z]
+  }
+
+  /** The closest cell the character can actually stand on, reachable from where it is now. */
+  private nearestReachable(world: Walkable, goal: [number, number]): [number, number] | null {
+    const path = findPath(world, this.avatar.cell, goal)
+    if (path && path.length) return path[path.length - 1]!
+    return null
   }
 
   /** Whether the owner's character is currently walking (for UI hints). */
@@ -1100,7 +1162,9 @@ export class RoomView {
     // Portrait screens stand farther back (and look more from above) to fit the whole room.
     const asp = w / h
     const old = this.baseRadius
-    const fit = 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)
+    // Half-extent of the floor being framed: the villa is wider, so it stands further back.
+    const extent = Math.max(this.plan.w, this.plan.d) * 0.77
+    const fit = extent / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)
     // Portrait: fit the room itself rather than its outer walls, or a phone shows it tiny in the middle.
     this.baseRadius = Math.max(12.5, asp < 0.8 ? fit * 0.86 : fit)
     const oldPol = this.basePol

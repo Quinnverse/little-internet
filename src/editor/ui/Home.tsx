@@ -33,6 +33,7 @@ import {
   completeStep,
   loadOnboarding,
   notedWalk,
+  restartJourney,
   progressInfo,
   replayJourney,
   saveOnboarding,
@@ -665,6 +666,11 @@ export function Home(props: { ctx: Ctx }) {
           }}
           journey={{ done: progressInfo(onboarding).done, total: progressInfo(onboarding).total }}
           onReplayGuide={() => updateOnboarding(replayJourney)}
+          onRestartGuide={() => {
+            // Start the arrival over. The home itself is untouched — only the guide's own memory resets.
+            updateOnboarding(restartJourney)
+            setArrival(true)
+          }}
         />
       )}
       {panel?.kind === 'people' && <PeopleSheet ctx={ctx} heartDraft={heartLetter} startTab={panel.startTab} onClose={()=>{setHeartLetter(false);close()}} onUnread={setUnread} />}

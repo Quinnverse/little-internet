@@ -1,4 +1,6 @@
-/** World positions of the named memory slots. The room spans x 0..6 and z 0..6, y is up. */
+import { VILLA, type House } from '../core/room.ts'
+
+/** World positions of the named memory slots. The cabin spans x 0..6, the villa x 0..8; z 0..6, y is up. */
 export type SlotPose = { x: number; y: number; z: number; rotY: number; wall: boolean }
 
 const shelfXs = [4.4, 5.0, 5.6]
@@ -27,6 +29,24 @@ export const SLOT_POSES: Record<string, SlotPose> = {
   // The villa's partition ledge (only this home has it), standing on the cap at y = 0.88.
   'ledge-1': { x: 3.98, y: 0.9, z: 1.5, rotY: 0.12, wall: false },
   'ledge-2': { x: 3.98, y: 0.9, z: 2.45, rotY: -0.18, wall: false },
+}
+
+/** Where a home's shelf is: the villa moved it into the reading nook, so its six spots move with it. */
+const SHELF_DX: Record<House, number> = { cabin: 0, villa: 2 }
+
+/**
+ * Slot positions for one home. The villa's shelf sits two units further right, and its partition — the
+ * ledge the two extra keepsakes stand on — is the wall at x = 5 rather than the old wooden stub.
+ */
+export function slotPosesFor(house: House): Record<string, SlotPose> {
+  const dx = SHELF_DX[house]
+  const out: Record<string, SlotPose> = {}
+  for (const [k, v] of Object.entries(SLOT_POSES)) {
+    if (k.startsWith('shelf-') && dx) out[k] = { ...v, x: v.x + dx }
+    else if (k.startsWith('ledge-')) out[k] = { ...v, x: house === 'villa' ? VILLA.partitionX : v.x }
+    else out[k] = v
+  }
+  return out
 }
 
 export function cellCenter(x: number, z: number): [number, number] {

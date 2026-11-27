@@ -8,7 +8,7 @@ import { Icon } from './icons.tsx'
 import { setLang, t, useLang, type Key } from '../i18n.ts'
 import { Field, GhostIcon, run, Sheet, type Ctx } from './common.tsx'
 
-export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; setFlat: (v: boolean) => void; assist: boolean; setAssist: (v: boolean) => void; onReplayGuide: () => void; journey: { done: number; total: number } }) {
+export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; setFlat: (v: boolean) => void; assist: boolean; setAssist: (v: boolean) => void; onReplayGuide: () => void; onRestartGuide: () => void; journey: { done: number; total: number } }) {
   const lang = useLang()
   const { ctx } = props
   const { site, ghost } = ctx.project
@@ -129,6 +129,18 @@ export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; 
         >
           <Icon name="compass" size={18} /> {ta('guide.replay')}
         </button>
+        <button
+          type="button"
+          class="btn btn-block"
+          onClick={() => {
+            props.onRestartGuide()
+            ctx.toast(ta('guide.restarted'), 'ok')
+            props.onClose()
+          }}
+        >
+          <Icon name="reset" size={18} /> {ta('guide.restart')}
+        </button>
+        <p class="muted small">{ta('guide.restartHint')}</p>
       </div>
       {/* Which build is this? The owner should never have to guess which version they are looking at. */}
       <p class="build-stamp">

@@ -3,7 +3,7 @@ import { EMPTY_CONTEXT, understand, type BooAction, type BooCard, type BooContex
 import { getLang } from '../i18n.ts'
 import type { Post } from '../../core/schema.ts'
 import { addTagToMany, setManyVisibility, toggleStar } from '../commands.ts'
-import { loadModelSettings, rephrase, saveModelSettings, endpointAllowed, type ModelSettings } from '../booModel.ts'
+import { chat, listModels, loadModelSettings, rephrase, saveModelSettings, endpointAllowed, type ChatTurn, type ModelSettings } from '../booModel.ts'
 import { t, useLang } from '../i18n.ts'
 import { ta } from '../i18nAtelier.ts'
 import { freeSlotsAll } from '../../core/room.ts'
@@ -47,6 +47,10 @@ export function OwnerGhost(props: { ctx: Ctx; onClose: () => void; onWrite?: () 
   const [bctx, setBctx] = useState<BooContext>(EMPTY_CONTEXT)
   const [settings, setSettings] = useState<ModelSettings>(() => loadModelSettings())
   const [showVoice, setShowVoice] = useState(false)
+  /** The conversation the model is holding, so the next line has context. */
+  const [history, setHistory] = useState<ChatTurn[]>([])
+  const [models, setModels] = useState<string[]>([])
+  const [probing, setProbing] = useState(false)
   const end = useRef<HTMLDivElement>(null)
   const freeSlots = useMemo(() => freeSlotsAll(ctx.project.room), [ctx.project.room])
 
@@ -64,10 +68,31 @@ export function OwnerGhost(props: { ctx: Ctx; onClose: () => void; onWrite?: () 
     setBctx(out.ctx)
     setTurns((cur) => [...cur, { who: 'me', text: q }])
     setBusy(true)
-    const warm = settings.enabled ? await rephrase(settings, q, out.reply.text, out.reply.cards, name, lang) : out.reply.text
+    // Chat mode lets the model hold the conversation; warm mode only rewording keeps the local brain in charge.
+    const answered =
+      settings.enabled && settings.mode === 'chat'
+        ? await chat(settings, q, history, out.reply.text, name, lang)
+        : {
+            text: settings.enabled ? await rephrase(settings, q, out.reply.text, out.reply.cards, name, lang) : out.reply.text,
+            history,
+          }
     setBusy(false)
-    setTurns((cur) => [...cur, { who: 'boo', text: warm, cards: out.reply.cards, proposal: out.reply.proposal, chips: out.reply.chips, open: out.reply.open }])
+    if (answered.history !== history) setHistory(answered.history)
+    setTurns((cur) => [...cur, { who: 'boo', text: answered.text, cards: out.reply.cards, proposal: out.reply.proposal, chips: out.reply.chips, open: out.reply.open }])
     if (out.reply.open === 'write') props.onWrite?.()
+  }
+
+  /** Connect to a model running on this computer (Ollama and friends), without typing an endpoint. */
+  const probeLocal = async () => {
+    setProbing(true)
+    const endpoint = settings.endpoint || 'http://127.0.0.1:11434/v1/chat/completions'
+    const found = await listModels(endpoint)
+    setModels(found)
+    setProbing(false)
+    if (!found.length) return
+    const patch: Partial<ModelSettings> = { endpoint, enabled: true }
+    if (!settings.model || !found.includes(settings.model)) patch.model = found[0]!
+    updateSettings(patch)
   }
 
   const confirm = (index: number) => {
@@ -192,6 +217,11 @@ export function OwnerGhost(props: { ctx: Ctx; onClose: () => void; onWrite?: () 
       <button type="button" class="btn btn-small" aria-expanded={showVoice} onClick={() => setShowVoice((v) => !v)}>
         {ta('boo.voice')}
       </button>
+      {history.length > 0 && (
+        <button type="button" class="btn btn-small" onClick={() => setHistory([])}>
+          {ta('boo.clearChat')}
+        </button>
+      )}
       {showVoice && (
         <div class="card boo-voice">
           <p class="small">{ta('boo.voiceBody')}</p>
@@ -201,6 +231,23 @@ export function OwnerGhost(props: { ctx: Ctx; onClose: () => void; onWrite?: () 
           </label>
           {settings.enabled && (
             <>
+              <div class="boo-mode" role="radiogroup" aria-label={ta('boo.mode')}>
+                <button type="button" role="radio" aria-checked={settings.mode === 'warm'} class={settings.mode === 'warm' ? 'is-on' : ''} onClick={() => updateSettings({ mode: 'warm' })}>
+                  {ta('boo.modeWarm')}
+                </button>
+                <button type="button" role="radio" aria-checked={settings.mode === 'chat'} class={settings.mode === 'chat' ? 'is-on' : ''} onClick={() => updateSettings({ mode: 'chat' })}>
+                  {ta('boo.modeChat')}
+                </button>
+              </div>
+              <p class="muted small">{settings.mode === 'chat' ? ta('boo.modeChatHint') : ta('boo.modeWarmHint')}</p>
+              <button type="button" class="btn btn-small" onClick={() => void probeLocal()} disabled={probing}>
+                {probing ? ta('boo.probing') : ta('boo.useLocal')}
+              </button>
+              {models.length > 0 && (
+                <p class="muted small">
+                  {ta('boo.localModels')}: {models.join(', ')}
+                </p>
+              )}
               <Field label={ta('boo.endpoint')} hint={badEndpoint ? ta('boo.endpointBad') : ta('boo.endpointHint')}>
                 <input value={settings.endpoint} inputMode="url" autocapitalize="off" aria-invalid={badEndpoint} placeholder="https://…/v1/chat/completions" onInput={(e) => updateSettings({ endpoint: e.currentTarget.value.trim() })} />
               </Field>

@@ -25,9 +25,9 @@ const en = {
   'setup.open': 'Open {what}?',
 
   'house.cabin': 'Cabin',
-  'house.area1': 'one open room',
-  'house.area2': 'main room + reading nook',
-  'house.spec': '{cells} tiles · {areas} · up to {decor} pieces of furniture · {slots} keepsake spots',
+  'house.area1': 'one open room, 6×6',
+  'house.area2': 'main room + reading nook, 8×6',
+  'house.spec': '{cells} tiles to furnish · {areas} · up to {decor} pieces of furniture · {slots} keepsake spots',
   'house.busy': 'A {house} holds {decor} pieces and has no nook ledge. Put away {extra} pieces and take down {keepsakes} keepsakes first.',
   'house.villa': 'Villa',
   'wall.cream': 'Cream',
@@ -302,8 +302,8 @@ const zh: Record<Key, string> = {
   'setup.open': '打开 {what}？',
 
   'house.cabin': '木屋',
-  'house.area1': '一个开放空间',
-  'house.area2': '主厅 + 阅读角',
+  'house.area1': '一个开放空间，6×6',
+  'house.area2': '主厅 + 阅读角，8×6',
   'house.spec': '{cells} 个可布置格 · {areas} · 最多 {decor} 件家具 · {slots} 个收藏位',
   'house.busy': '{house}最多放 {decor} 件家具，也没有阅读角搁板。请先收走 {extra} 件家具、取下 {keepsakes} 件收藏。',
   'house.villa': '别墅',

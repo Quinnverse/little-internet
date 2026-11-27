@@ -600,6 +600,12 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .boo-input { display: flex; gap: 8px; margin: 8px 0 12px; }
 .boo-input input { flex: 1; }
 .boo-voice { margin-top: 8px; }
+.boo-mode { display: flex; gap: 6px; margin: 8px 0 4px; }
+.boo-mode button {
+  flex: 1; border: 1px solid var(--line); background: transparent; color: var(--ink);
+  border-radius: 10px; padding: 6px 8px; font-size: 12px; cursor: pointer;
+}
+.boo-mode button.is-on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 
 /* Draw pad (V5) */
 .drawpad { display: grid; gap: 10px; }

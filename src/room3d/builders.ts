@@ -69,7 +69,7 @@ type Hole = { a0: number; a1: number; y0: number; y1: number }
  * One wall in local space: runs along local +x for 6 units, thickness toward local -z,
  * inward is local +z. Optional rectangular hole.
  */
-function makeWall(color: string, trim: string, hole?: Hole, ext = false): THREE.Group {
+function makeWall(color: string, trim: string, hole?: Hole, ext = false, len = 6): THREE.Group {
   const g = new THREE.Group()
   const wm = () => mat(color, { roughness: 0.95 })
   const seg = (a0: number, a1: number, y0: number, y1: number) => {
@@ -84,18 +84,18 @@ function makeWall(color: string, trim: string, hole?: Hole, ext = false): THREE.
   const o = 0.004 // tiny overlap hides seams between segments
   if (hole) {
     seg(a, hole.a0 + o, 0, WALL_H)
-    seg(hole.a1 - o, 6, 0, WALL_H)
+    seg(hole.a1 - o, len, 0, WALL_H)
     seg(hole.a0, hole.a1, 0, hole.y0 + o)
     seg(hole.a0, hole.a1, hole.y1 - o, WALL_H)
   } else {
-    seg(a, 6, 0, WALL_H)
+    seg(a, len, 0, WALL_H)
   }
   // Top cap and baseboard.
-  const cap = box(6.06 - a, 0.1, WALL_T + 0.08, trim, 0.03)
-  cap.position.set(3 + a / 2, WALL_H + 0.03, -WALL_T / 2)
+  const cap = box(len + 0.06 - a, 0.1, WALL_T + 0.08, trim, 0.03)
+  cap.position.set(len / 2 + a / 2, WALL_H + 0.03, -WALL_T / 2)
   g.add(cap)
-  const base = box(6, 0.14, 0.05, trim, 0.015)
-  base.position.set(3, 0.07, 0.025)
+  const base = box(len, 0.14, 0.05, trim, 0.015)
+  base.position.set(len / 2, 0.07, 0.025)
   g.add(base)
   return g
 }
@@ -108,6 +108,62 @@ function collectMats(g: THREE.Object3D): THREE.Material[] {
     for (const x of Array.isArray(m) ? m : [m]) out.add(x)
   })
   return [...out]
+}
+
+/**
+ * The villa's extra bay, built to match the modelled shell: same wall colour, trim, height and thickness,
+ * a second window over the reading nook, and a floor slab that reaches the new right wall. Returns the
+ * pieces the kit shell needs to fold into its own wall groups so the fade-to-see-inside behaviour and the
+ * window hotspot keep working.
+ */
+export function buildVillaExtension(wallId: WallId, width: number): {
+  back: THREE.Group
+  front: THREE.Group
+  right: THREE.Group
+  slab: THREE.Mesh
+} {
+  const color = WALL_COLORS[wallId]
+  const trim = '#f6f3ec'
+  const bayW = width - 6
+  const back = makeWall(color, trim, { a0: 0.35, a1: 1.65, y0: 0.95, y1: 2.45 }, false, bayW)
+  back.position.set(6, 0, 0)
+  // Glass, frame and an inside sill for the nook window.
+  const hole = { a0: 0.35, a1: 1.65, y0: 0.95, y1: 2.45 }
+  const w = hole.a1 - hole.a0
+  const h = hole.y1 - hole.y0
+  const cx = (hole.a0 + hole.a1) / 2
+  const cy = (hole.y0 + hole.y1) / 2
+  const glass = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshStandardMaterial({ color: '#cfe8ff', transparent: true, opacity: 0.12, roughness: 0.1 }),
+  )
+  glass.position.set(cx, cy, -0.09)
+  back.add(glass)
+  const frameMat = () => mat(trim, { roughness: 0.6 })
+  for (const [fw, fh, fx, fy] of [
+    [w + 0.14, 0.07, cx, hole.y1 + 0.035],
+    [w + 0.14, 0.07, cx, hole.y0 - 0.035],
+    [0.07, h, hole.a0 - 0.035, cy],
+    [0.07, h, hole.a1 + 0.035, cy],
+  ] as const) {
+    const f = box(fw, fh, 0.2, '#ffffff', 0.01)
+    f.material = frameMat()
+    f.position.set(fx, fy, -0.05)
+    back.add(f)
+  }
+  const sill = box(w + 0.3, 0.05, 0.3, trim, 0.02)
+  sill.position.set(cx, hole.y0 + 0.01, 0.13)
+  back.add(sill)
+
+  const front = makeWall(color, trim, undefined, true, width)
+  front.rotation.y = Math.PI
+  front.position.set(width, 0, 6)
+  const right = makeWall(color, trim, undefined, true, 6)
+  right.rotation.y = -Math.PI / 2
+  right.position.set(width, 0, 0)
+  const slab = box(width + 0.5, 0.4, 6.5, '#d8d4cb', 0.05)
+  slab.position.set(width / 2, -0.2, 3)
+  return { back, front, right, slab }
 }
 
 export function buildShell(house: House, wallId: WallId, floorId: FloorId, ctx: BuildCtx): Shell {

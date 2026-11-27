@@ -28,6 +28,9 @@ export class Avatar {
   private walk = 0
   private still: boolean
   private arrived = 0
+  /** Remaining waypoints, when the owner asked for a route rather than a single spot. */
+  private path: THREE.Vector3[] = []
+  private pathIndex = 0
 
   constructor(reduceMotion: boolean, variant: 'warm' | 'cool' = 'warm') {
     this.still = reduceMotion
@@ -113,9 +116,25 @@ export class Avatar {
     return this.pos.distanceTo(this.target) > 0.06
   }
 
-  /** Walk to a floor position (world x/z within the 0..6 room). */
+  /** The cell the character is standing in, which is where a new route starts. */
+  get cell(): [number, number] {
+    return [Math.floor(this.pos.x), Math.floor(this.pos.z)]
+  }
+
+  /** Walk to a floor position (world x/z within the room). */
   goTo(x: number, z: number) {
     this.target.set(x, 0, z)
+  }
+
+  /**
+   * Walk a route, one cell at a time. The room decides the route so the character goes through the doorway
+   * and around the furniture instead of sliding through it.
+   */
+  goPath(points: readonly [number, number][]) {
+    if (!points.length) return
+    this.path = points.map(([x, z]) => new THREE.Vector3(x, 0, z))
+    this.pathIndex = 0
+    this.target.copy(this.path[0]!)
   }
 
   /** Instant placement (entry / reset). */
@@ -123,6 +142,8 @@ export class Avatar {
     this.pos.set(x, 0, z)
     this.target.copy(this.pos)
     this.group.position.set(x, 0, z)
+    this.path = []
+    this.pathIndex = 0
   }
 
   setVariant(variant: 'warm' | 'cool') {
@@ -146,6 +167,14 @@ export class Avatar {
     } else {
       this.pos.copy(this.target)
       this.walk += dt * 1.2
+      // Reached this waypoint: take the next one, if the route has one.
+      if (this.path.length && this.pathIndex < this.path.length - 1) {
+        this.pathIndex++
+        this.target.copy(this.path[this.pathIndex]!)
+      } else if (this.path.length) {
+        this.path = []
+        this.pathIndex = 0
+      }
     }
     this.group.position.x = this.pos.x
     this.group.position.z = this.pos.z

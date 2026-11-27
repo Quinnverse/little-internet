@@ -184,6 +184,18 @@ export function setPaused(o: Onboarding, paused: boolean): Onboarding {
 }
 
 /**
+ * "Move in again": the whole arrival starts over — the opening, the key, every step. Only the guide's own
+ * memory is touched; the home, its furniture and its records are not.
+ */
+export function restartJourney(o: Onboarding): Onboarding {
+  return {
+    ...EMPTY_ONBOARDING,
+    day: o.day,
+    daily: [...o.daily],
+  }
+}
+
+/**
  * "Show me that again": the card comes back, the guide is un-paused, but nothing
  * is un-done — the owner keeps the progress they already made.
  */

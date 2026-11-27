@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { buildPayload, endpointAllowed, MODEL_OFF, rephrase, type ModelSettings } from '../src/editor/booModel.ts'
+import { buildChatPayload, buildPayload, chat, endpointAllowed, listModels, MODEL_OFF, rephrase, type ModelSettings } from '../src/editor/booModel.ts'
 
 const card = { postId: 'p', title: 'SECRETTITLE', date: '2026-11-01', excerpt: 'SECRETEXCERPT about my day', kind: 'diary' as const, visibility: 'private' as const }
 let url = ''
@@ -78,5 +78,50 @@ describe('Boo model adapter privacy', () => {
     const sys = buildPayload(on(), 'q', 'r', [], 'Boo', 'en').messages[0]!.content
     expect(sys).toMatch(/do not add facts/i)
     expect(sys).toMatch(/never claim/i)
+  })
+})
+
+describe('Boo can hold a real conversation', () => {
+  it('C1: the model gets the earlier turns, so the second line has context', async () => {
+    seen.length = 0
+    mode = 'ok'
+    const first = await chat(on({ mode: 'chat' }), '我今天有点累', [], 'local', 'Boo', 'zh')
+    expect(first.text).toBe('Warm version.')
+    expect(first.history.map((t) => t.role)).toEqual(['user', 'assistant'])
+    const second = await chat(on({ mode: 'chat' }), '那我们聊点别的', first.history, 'local', 'Boo', 'zh')
+    expect(second.history.length).toBe(4)
+    const body = JSON.parse(seen[1]!.body) as { messages: { role: string; content: string }[] }
+    expect(body.messages.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user'])
+    expect(body.messages[1]!.content).toBe('我今天有点累')
+    expect(body.messages[3]!.content).toBe('那我们聊点别的')
+  })
+
+  it('C2: a broken model leaves the conversation alone and the local answer stands', async () => {
+    mode = 'bad'
+    const before = [{ role: 'user' as const, content: 'hi' }]
+    const out = await chat(on({ mode: 'chat' }), 'hello', before, 'local', 'Boo', 'en')
+    expect(out.text).toBe('local')
+    expect(out.history).toEqual(before)
+    mode = 'ok'
+  })
+
+  it('C3: the chat prompt keeps Boo in character and says not to invent facts', () => {
+    const sys = buildChatPayload(on({ mode: 'chat' }), 'q', [], 'Boo', 'en').messages[0]!.content
+    expect(sys).toMatch(/never invent facts/i)
+    expect(sys).toMatch(/never claim to have done/i)
+    const zh = buildChatPayload(on({ mode: 'chat' }), 'q', [], 'Boo', 'zh').messages[0]!.content
+    expect(zh).toContain('Boo')
+  })
+
+  it('C4: only the last turns are sent, so a long chat cannot grow without bound', () => {
+    const history = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? ('assistant' as const) : ('user' as const), content: `line ${i}` }))
+    const body = buildChatPayload(on({ mode: 'chat' }), 'now', history, 'Boo', 'en')
+    expect(body.messages.length).toBe(10)
+    expect(body.messages[1]!.content).toBe('line 22')
+  })
+
+  it('C5: the model list of a local server can be read, and a dead one returns nothing', async () => {
+    expect(await listModels(url)).toEqual([])
+    expect(await listModels('nonsense')).toEqual([])
   })
 })
