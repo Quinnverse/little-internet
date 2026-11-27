@@ -135,7 +135,11 @@ export function Scene(props: SceneProps) {
     }
     viewRef.current = view
     // A small read-only handle for support and automated checks (camera pose, wall state).
-    ;(window as unknown as { __liRoom?: unknown }).__liRoom = { info: () => view.cameraInfo }
+    ;(window as unknown as { __liRoom?: unknown }).__liRoom = {
+      info: () => view.cameraInfo,
+      routeTo: (x: number, z: number) => view.routeTo(x, z),
+      walkTo: (x: number, z: number) => view.walkTo(x, z),
+    }
     view.setData(latest.current.data)
     view.setDecorMode(latest.current.decorate)
     view.setGoal(latest.current.goal ?? null)

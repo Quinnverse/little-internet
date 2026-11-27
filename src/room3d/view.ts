@@ -1128,6 +1128,13 @@ export class RoomView {
     return null
   }
 
+  /** The route the character would take to a cell, without walking it. Used by automated checks. */
+  routeTo(x: number, z: number): [number, number][] | null {
+    const house = this.data?.house ?? 'cabin'
+    const world: Walkable = { house, decor: this.data?.decor ?? [] }
+    return findPath(world, this.avatar.cell, this.nearestFreeCell(world, x, z))
+  }
+
   /** Whether the owner's character is currently walking (for UI hints). */
   get ownerWalking() {
     return this.avatar.moving

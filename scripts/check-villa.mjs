@@ -72,7 +72,7 @@ await shot('out-villa-layout')
 
 // Walk into the nook: tap the floor in the far bay and watch where the character ends up.
 const walked = await page.evaluate(async () => {
-  const canvas = document.querySelector('canvas.room-canvas') as HTMLCanvasElement
+  const canvas = document.querySelector('canvas.room-canvas')
   const r = canvas.getBoundingClientRect()
   // The nook is on the right of the room; tap a few points along the right side and record where the
   // character ends up (the avatar's position is exposed through the view's hotspot layer positions).
@@ -82,17 +82,26 @@ console.log('canvas      ', JSON.stringify(walked))
 
 // Use the app's own tap-to-walk: click on the canvas far right (the reading nook) and then read the
 // avatar's position from the DOM marker the view keeps for the owner character.
-const info = () => page.evaluate(() => (window as any).__liRoom?.info?.() ?? null)
+const info = () => page.evaluate(() => window.__liRoom?.info?.() ?? null)
 const before = await info()
-await page.mouse.click(Math.round(walked.w * 0.82), Math.round(walked.h * 0.45))
-await page.waitForTimeout(6000)
+// The route to the reading nook must go through the one doorway in the partition.
+const route = await page.evaluate(() => window.__liRoom?.routeTo?.(7, 1) ?? null)
+console.log('plan        ', JSON.stringify(before?.plan), '| house', before?.house)
+console.log('route to nook', JSON.stringify(route))
+console.log('uses door   ', Array.isArray(route) ? route.some(([x, z]) => x === 4 && z === 4) : 'no route')
+// And the character really walks there.
+await page.evaluate(() => window.__liRoom?.walkTo?.(7, 1))
+await page.waitForTimeout(9000)
 const after = await info()
 await shot('out-villa-walk')
-console.log('plan        ', JSON.stringify(after?.plan), '| house', after?.house)
 console.log('walked      ', JSON.stringify(before?.owner), '→', JSON.stringify(after?.owner))
+// A cell behind the partition on another row must be reached THROUGH the doorway, not through the wall.
+const detour = await page.evaluate(() => window.__liRoom?.routeTo?.(6, 2) ?? null)
+console.log('detour      ', JSON.stringify(detour))
+console.log('via the door', Array.isArray(detour) ? detour.some(([x, z]) => x === 4 && z === 4) : 'no route')
 
 // ---------------------------------------------------------------- Boo really talks
-await page.evaluate(() => [...document.querySelectorAll('button.hotspot')].find((b) => /boo|pet/i.test(b.getAttribute('aria-label') ?? ''))?.click())
+await page.evaluate(() => document.querySelector('button.hotspot[data-id="pet"]')?.click())
 await page.waitForTimeout(1200)
 const sheetTitle = await page.evaluate(() => document.querySelector('.sheet')?.getAttribute('aria-label') ?? null)
 console.log('boo sheet   ', sheetTitle)
@@ -101,7 +110,7 @@ await page.evaluate(() => [...document.querySelectorAll('.btn')].find((b) => /vo
 await page.waitForTimeout(500)
 await page.evaluate(() => {
   const box = [...document.querySelectorAll('.switch-row')].find((r) => /model/i.test(r.textContent ?? ''))
-  const cb = box?.querySelector('input[type="checkbox"]') as HTMLInputElement | undefined
+  const cb = box?.querySelector('input[type="checkbox"]')
   if (cb && !cb.checked) cb.click()
 })
 await page.waitForTimeout(500)
