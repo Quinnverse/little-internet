@@ -48,15 +48,41 @@ const readProject = () =>
   page.evaluate(
     () =>
       new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(null), 6000)
+        const done = (v) => {
+          clearTimeout(timer)
+          resolve(v)
+        }
         const req = indexedDB.open('little-internet')
         req.onsuccess = () => {
           const g = req.result.transaction('kv').objectStore('kv').get('project')
-          g.onsuccess = () => resolve(g.result)
-          g.onerror = () => resolve(null)
+          g.onsuccess = () => done(g.result)
+          g.onerror = () => done(null)
         }
-        req.onerror = () => resolve(null)
+        req.onerror = () => done(null)
       }),
   )
+/** Dispatches the same pointer stream the editor handles, without relying on mouse focus. */
+const pointerDrag = async (selector, dx, dy) => {
+  const box = await page.locator(selector).boundingBox()
+  if (!box) throw new Error(`${selector} has no box`)
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  await page.locator(selector).dispatchEvent('pointerdown', { clientX: x, clientY: y, pointerId: 1, button: 0, buttons: 1 })
+  await page.evaluate(
+    ({ x, y, dx, dy }) => {
+      const steps = 8
+      for (let i = 1; i <= steps; i++) {
+        window.dispatchEvent(
+          new PointerEvent('pointermove', { clientX: x + (dx * i) / steps, clientY: y + (dy * i) / steps, pointerId: 1, button: 0, buttons: 1 }),
+        )
+      }
+      window.dispatchEvent(new PointerEvent('pointerup', { clientX: x + dx, clientY: y + dy, pointerId: 1, button: 0, buttons: 0 }))
+    },
+    { x, y, dx, dy },
+  )
+  await page.waitForTimeout(500)
+}
 
 // Fresh home through the real first-visit flow.
 await page.goto(BASE, { waitUntil: 'domcontentloaded' })
@@ -68,6 +94,9 @@ await clickText('.setup-nav .btn', /下一步/)
 await clickText('.kit-card', /扶手椅/)
 await clickText('.setup-nav .btn', /下一步/)
 await clickText('.home-card', /别墅/)
+// A fresh address avoids the already-owned `my-home` site on the shared test server.
+await page.locator('.more-opts summary').click()
+await page.locator('.more-opts input').fill(`free-canvas-${Date.now().toString(36)}`)
 await clickText('.movein-start', /搬进来/)
 await page.waitForSelector('.arrival-panel', { timeout: 20000 })
 await page.evaluate(() => document.querySelector('.arrival-enter')?.click())
@@ -101,40 +130,25 @@ step('select widget in preview')
 await frame().locator(`[data-w="${firstId}"]`).click()
 await page.locator('.at-grip-move').waitFor()
 step('drag move handle')
-const dragHandle = await page.locator('.at-grip-move').boundingBox()
-if (!dragHandle) throw new Error('move handle has no box')
-await page.mouse.move(dragHandle.x + dragHandle.width / 2, dragHandle.y + dragHandle.height / 2)
-await page.mouse.down()
-await page.mouse.move(dragHandle.x + dragHandle.width / 2 + 120, dragHandle.y + dragHandle.height / 2 + 70, { steps: 12 })
-await page.mouse.up()
-await page.waitForTimeout(500)
+await pointerDrag('.at-grip-move', 120, 70)
 const afterMove = await readProject()
+if (!afterMove) throw new Error('project unreadable after move')
 const moved = afterMove.web.draft.widgets.find((w) => w.id === firstId)?.layout.free
 check('free drag changed x and y', moved.x > beforeFree.x && moved.y > beforeFree.y, `${beforeFree.x},${beforeFree.y} → ${moved.x},${moved.y}`)
 
 // Resize from the corner.
 step('drag resize handle')
-const resizeHandle = await page.locator('.at-grip-size').boundingBox()
-if (!resizeHandle) throw new Error('resize handle has no box')
-await page.mouse.move(resizeHandle.x + resizeHandle.width / 2, resizeHandle.y + resizeHandle.height / 2)
-await page.mouse.down()
-await page.mouse.move(resizeHandle.x + resizeHandle.width / 2 + 80, resizeHandle.y + resizeHandle.height / 2 + 50, { steps: 10 })
-await page.mouse.up()
-await page.waitForTimeout(500)
+await pointerDrag('.at-grip-size', 80, 50)
 const afterResize = await readProject()
+if (!afterResize) throw new Error('project unreadable after resize')
 const resized = afterResize.web.draft.widgets.find((w) => w.id === firstId)?.layout.free
 check('corner drag changed width and height', resized.w > moved.w && resized.h > moved.h, `${moved.w}×${moved.h} → ${resized.w}×${resized.h}`)
 
 // Rotate from the top handle.
 step('drag rotate handle')
-const rotateHandle = await page.locator('.at-grip-rotate').boundingBox()
-if (!rotateHandle) throw new Error('rotate handle has no box')
-await page.mouse.move(rotateHandle.x + rotateHandle.width / 2, rotateHandle.y + rotateHandle.height / 2)
-await page.mouse.down()
-await page.mouse.move(rotateHandle.x + rotateHandle.width / 2 + 70, rotateHandle.y + rotateHandle.height / 2 + 45, { steps: 10 })
-await page.mouse.up()
-await page.waitForTimeout(500)
+await pointerDrag('.at-grip-rotate', 70, 45)
 const afterRotate = await readProject()
+if (!afterRotate) throw new Error('project unreadable after rotate')
 const rotated = afterRotate.web.draft.widgets.find((w) => w.id === firstId)?.layout.free
 check('rotate handle changed the tilt', rotated.rot !== resized.rot, `${resized.rot}° → ${rotated.rot}°`)
 
@@ -143,14 +157,16 @@ step('change layer')
 await clickText('.at-right button', /移到上层|Bring forward/)
 await page.waitForTimeout(400)
 const afterLayer = await readProject()
+if (!afterLayer) throw new Error('project unreadable after layer')
 const layered = afterLayer.web.draft.widgets.find((w) => w.id === firstId)?.layout.free
 check('layer button raised z-index', layered.z > rotated.z, `${rotated.z} → ${layered.z}`)
 await shot('out-free-canvas-edited')
 
 // Undo one step through the top bar.
-await clickText('.at-bar button', /撤销|Undo/)
+await page.locator('.at-bar-group button').first().click()
 await page.waitForTimeout(400)
 const afterUndo = await readProject()
+if (!afterUndo) throw new Error('project unreadable after undo')
 const undone = afterUndo.web.draft.widgets.find((w) => w.id === firstId)?.layout.free
 check('undo restored the previous layer', undone.z === rotated.z, `${layered.z} → ${undone.z}`)
 
@@ -166,9 +182,15 @@ await shot('out-free-canvas-phone')
 step('publish')
 await clickText('.at-bar button', /发布|Publish/)
 await page.waitForTimeout(400)
-await clickText('.sheet .btn-primary', /发布|Publish|Go/)
-await page.locator('.sheet a[href*="/@"]').first().waitFor({ timeout: 30000 })
-const liveUrl = await page.locator('.sheet a[href*="/@"]').first().getAttribute('href')
+await clickText('.sheet .btn-primary', /立即发布|Publish now|发布|Publish|Go/)
+const openLink = page.getByRole('link', { name: /打开我的网站|Open my website/ })
+try {
+  await openLink.waitFor({ timeout: 30000 })
+} catch {
+  const sheet = await page.locator('.sheet').last().textContent().catch(() => '(no sheet)')
+  throw new Error(`publish did not offer a visitor link; sheet=${sheet}`)
+}
+const liveUrl = await openLink.getAttribute('href')
 check('free-canvas draft published to a visitor address', !!liveUrl && liveUrl.includes('/@'), liveUrl ?? '')
 const visitor = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const vp = await visitor.newPage()
