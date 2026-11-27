@@ -170,6 +170,8 @@ export class RoomView {
   private vAz = 0
   private baseRadius = 12
   private basePol = 1.0
+  /** True once the owner has zoomed by hand; after that the framing follows the window, not the house. */
+  private userZoomed = false
   /** 'life' = lower, closer, human-eye feel; 'layout' = higher isometric for arranging. */
   private cameraMode: 'life' | 'layout' = 'life'
   private get modePol() { return this.cameraMode === 'life' ? 1.12 : 0.92 }
@@ -767,6 +769,7 @@ export class RoomView {
   /** Zooms; when zooming in with a screen point (wheel, pinch centre) the view also drifts toward what is under it. */
   zoomBy(f: number, at?: { x: number; y: number }) {
     const before = this.want.radius
+    this.userZoomed = true
     this.want.radius = clamp(before * f, MIN_RADIUS, this.baseRadius * 1.25)
     if (at && f < 1 && this.want.radius < before) {
       const r = this.renderer.domElement.getBoundingClientRect()
@@ -808,6 +811,7 @@ export class RoomView {
     if (!h) return false
     const dist = this.camera.position.distanceTo(h.point)
     this.want.tgt.copy(h.point).clamp(this.panMin, this.panMax)
+    this.userZoomed = true
     this.want.radius = clamp(dist * 0.42, 1.5, this.baseRadius)
     this.want.pol = clamp(this.pol, 0.7, 1.2)
     this.dirty = true
@@ -1195,6 +1199,11 @@ export class RoomView {
     // The floor of the framing scales with the house: a wider home must not be cut off at the sides.
     const house = this.plan.w / 6
     this.baseRadius = Math.max(12.5 * house, asp < 0.8 ? fit * 0.86 : fit)
+    // The framing follows the house and the window — unless the owner has zoomed by hand, which wins.
+    if (!this.userZoomed) {
+      this.want.radius = this.baseRadius * this.modeRadiusFactor
+      this.radius = this.want.radius
+    }
     const oldPol = this.basePol
     const portrait = asp < 0.8
     this.basePol = portrait ? 0.86 : 1.0
