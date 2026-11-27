@@ -1189,7 +1189,7 @@ export class RoomView {
     const asp = w / h
     const old = this.baseRadius
     // Half-extent of the floor being framed: the villa is wider, so it stands further back.
-    const extent = Math.max(this.plan.w, this.plan.d) * 0.77
+    const extent = Math.max(this.plan.w, this.plan.d) * (this.plan.w > 6 ? 0.95 : 0.77)
     const fit = extent / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)
     // Portrait: fit the room itself rather than its outer walls, or a phone shows it tiny in the middle.
     this.baseRadius = Math.max(12.5, asp < 0.8 ? fit * 0.86 : fit)

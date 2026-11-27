@@ -128,6 +128,8 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
     const oldSlab = root.getObjectByName('slab')
     if (oldSlab) oldSlab.visible = false
     const ext = buildVillaExtension(wallId, floorPlan.w)
+    // The bay needs its own light, or the reading nook is a dark corner nobody wants to walk into.
+    lamp(ctx, group, floorPlan.w - 1.1, 2.1, 1.6, 0.55, '#ffd6a3', 7)
     // The extra back-wall segment joins the modelled one, so they fade together when the camera swings behind.
     walls[0]!.group.add(ext.back)
     walls[0]!.point.set(floorPlan.w / 2, 1, 0)
