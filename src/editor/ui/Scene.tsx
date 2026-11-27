@@ -83,6 +83,8 @@ export function Scene(props: SceneProps) {
   /** Why the room is not showing: a model problem, or the GPU context could not be restored. */
   const [problem, setProblem] = useState<null | 'load' | 'gpu'>(null)
   const [attempt, setAttempt] = useState(0)
+  /** True once the 3D room exists, so effects that talk to it can wait for it. */
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     if (!host.current) return
@@ -127,7 +129,7 @@ export function Scene(props: SceneProps) {
       view.enterHome(props.hotspots)
       wasOutside.current = false
     }
-  }, [props.exterior, props.data.house, props.data.wall, props.hotspots])
+  }, [props.exterior, mounted, props.data.house, props.data.wall, props.hotspots])
 
   function mount(titles: () => Map<string, string>): () => void {
     let view: RoomView
@@ -150,6 +152,7 @@ export function Scene(props: SceneProps) {
       return () => {}
     }
     viewRef.current = view
+    setMounted(true)
     // A small read-only handle for support and automated checks (camera pose, wall state).
     ;(window as unknown as { __liRoom?: unknown }).__liRoom = {
       info: () => view.cameraInfo,

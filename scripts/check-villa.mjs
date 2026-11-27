@@ -106,18 +106,28 @@ await page.waitForTimeout(1200)
 const sheetTitle = await page.evaluate(() => document.querySelector('.sheet')?.getAttribute('aria-label') ?? null)
 console.log('boo sheet   ', sheetTitle)
 
-await page.evaluate(() => [...document.querySelectorAll('.btn')].find((b) => /voice|声音/i.test(b.textContent ?? ''))?.click())
-await page.waitForTimeout(500)
-await page.evaluate(() => {
-  const box = [...document.querySelectorAll('.switch-row')].find((r) => /model/i.test(r.textContent ?? ''))
-  const cb = box?.querySelector('input[type="checkbox"]')
-  if (cb && !cb.checked) cb.click()
-})
-await page.waitForTimeout(500)
+await page.evaluate(() => [...document.querySelectorAll('.btn')].find((b) => /voice/i.test(b.textContent ?? ''))?.click())
+await page.waitForSelector('.boo-voice', { timeout: 20000 }).catch(() => {})
+await page.waitForTimeout(400)
+// Turn the model on, and check it really turned on before going further.
+let modelOn = false
+for (let i = 0; i < 4 && !modelOn; i++) {
+  await page.evaluate(() => {
+    const box = [...document.querySelectorAll('.switch-row')].find((r) => /model/i.test(r.textContent ?? ''))
+    const cb = box?.querySelector('input[type="checkbox"]')
+    if (cb && !cb.checked) cb.click()
+  })
+  await page.waitForTimeout(700)
+  modelOn = await page.evaluate(() => {
+    const box = [...document.querySelectorAll('.switch-row')].find((r) => /model/i.test(r.textContent ?? ''))
+    return !!box?.querySelector('input[type="checkbox"]')?.checked
+  })
+}
+console.log('model on   ', modelOn)
 // Chat mode, then "use a model on this computer".
 await page.evaluate(() => [...document.querySelectorAll('.boo-mode button')].find((b) => /conversation|chat|聊天/i.test(b.textContent ?? ''))?.click())
 await page.waitForTimeout(300)
-await page.evaluate(() => [...document.querySelectorAll('.boo-voice .btn')].find((b) => /this computer|本机|这台电脑/i.test(b.textContent ?? ''))?.click())
+await page.evaluate(() => [...document.querySelectorAll('.boo-voice button')].find((b) => /this computer/i.test(b.textContent ?? ''))?.click())
 const probed = await waitFor(async () => (await page.evaluate(() => document.querySelector('.boo-voice .muted.small')?.textContent ?? '')).includes('qwen'), 15000, 'the local model list')
 const modelLine = await page.evaluate(() => [...document.querySelectorAll('.boo-voice .muted.small')].map((e) => e.textContent).join(' | '))
 console.log('models      ', probed !== null, modelLine)
