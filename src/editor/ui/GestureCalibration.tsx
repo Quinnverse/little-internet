@@ -90,7 +90,7 @@ export function GestureCalibration(props: {
               <span class="gc-acts">
                 <button
                   type="button"
-                  class="gc-miss"
+                  class="gc-no"
                   disabled={!props.live || t.fired <= t.noise}
                   onClick={() => props.onNoise(k)}
                   aria-label={`${ta('gc.disown')}: ${ta(`gg.step.${k}`)}`}
