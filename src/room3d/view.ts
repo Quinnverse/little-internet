@@ -552,13 +552,19 @@ export class RoomView {
     const h = this.renderer.domElement.clientHeight
     for (const hot of this.hots) {
       const p = hot.anchor().project(this.camera)
-      let show = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05
+      const rawX = ((p.x + 1) / 2) * w
+      const rawY = ((1 - p.y) / 2) * h
+      // A dot whose centre has left the picture goes with its object; one that is only half out gets nudged in, so
+      // it is never sliced by the edge of the screen.
+      let show = p.z < 1 && rawX > 0 && rawX < w && rawY > 0 && rawY < h
       if (hot.wall !== undefined) show = show && (this.shell.walls[hot.wall]?.alpha ?? 1) > 0.6
       if (this.decorMode && !hot.id.startsWith('memory:')) show = false
       hot.el.style.display = show ? '' : 'none'
       if (show) {
-        const px = ((p.x + 1) / 2) * w
-        hot.el.style.transform = `translate(${px}px, ${((1 - p.y) / 2) * h}px) translate(-50%, -50%)`
+        const inset = hot.el.classList.contains('hotspot-small') ? 10 : 18
+        const px = Math.min(w - inset, Math.max(inset, rawX))
+        const py = Math.min(h - inset, Math.max(inset, rawY))
+        hot.el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`
         // Keep the name tag inside the screen: shift it away from the edge it would cross.
         const half = Math.min(80, hot.el.dataset.tip ? 0 : 70)
         const shift = half ? (px < half + 6 ? half + 6 - px : px > w - half - 6 ? w - half - 6 - px : 0) : 0
