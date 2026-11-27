@@ -663,7 +663,7 @@ button.mail-row { cursor: pointer; }
 
 /* ---------------------------------------------------------------- gesture guide */
 /* Two homes, one look: inside the dark camera card, and standing alone on paper before the camera is on. */
-.gg {
+.gg, .gc {
   --gg-ink: #3d2a1e;
   --gg-dim: #8a7563;
   --gg-line: rgba(0, 0, 0, 0.12);
@@ -679,7 +679,7 @@ button.mail-row { cursor: pointer; }
   color: var(--gg-ink);
   font-size: 12px;
 }
-.gesture-stage .gg {
+.gesture-stage :is(.gg, .gc) {
   --gg-ink: #f3e9da;
   --gg-dim: #b6a693;
   --gg-line: rgba(255, 255, 255, 0.13);
@@ -690,7 +690,7 @@ button.mail-row { cursor: pointer; }
   border-radius: 10px;
 }
 /* With the guide open the card grows; on a short screen it scrolls instead of pushing off the top. */
-.gesture-stage:has(.gg) { max-height: calc(100dvh - 110px); overflow-y: auto; overscroll-behavior: contain; }
+.gesture-stage:has(.gg), .gesture-stage:has(.gc) { max-height: calc(100dvh - 110px); overflow-y: auto; overscroll-behavior: contain; }
 .gg-head { display: flex; align-items: center; gap: 6px; }
 .gg-head strong { font-size: 12.5px; font-weight: 600; }
 .gg-count { font-size: 11px; color: var(--gg-dim); font-variant-numeric: tabular-nums; }
@@ -768,6 +768,95 @@ button.mail-row { cursor: pointer; }
 .gesture-stage .gg-slider input { accent-color: #ffd36e; }
 .gg-slider code { flex: none; width: 3.4em; text-align: right; font-size: 11px; color: var(--gg-dim); }
 .gg-tune .muted { color: var(--gg-dim); font-size: 10.5px; line-height: 1.45; margin: 6px 0 0; }
+
+/* Tabs under the picture: the guide teaches, calibration measures. */
+.gs-panel { display: grid; gap: 6px; }
+.gs-tabs { display: flex; gap: 4px; align-items: center; }
+.gs-tab {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: #b6a693;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.3;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.gs-tab:hover { color: #f3e9da; }
+.gs-tab.is-on { background: rgba(255, 211, 110, 0.16); border-color: rgba(255, 211, 110, 0.42); color: #ffe6b8; }
+/* The same strip standing on paper, before the camera is on. */
+.camera-control > .gs-panel .gs-tab { border-color: rgba(0, 0, 0, 0.14); color: #8a7563; }
+.camera-control > .gs-panel .gs-tab:hover { color: #3d2a1e; }
+.camera-control > .gs-panel .gs-tab.is-on { background: rgba(192, 96, 58, 0.1); border-color: rgba(192, 96, 58, 0.4); color: #a8542f; }
+
+/* Calibration: what actually came through, on this hand, on this device. */
+.gc {
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--gg-line);
+  border-radius: 12px;
+  background: var(--gg-fill);
+  color: var(--gg-ink);
+  font-size: 12px;
+}
+.gesture-stage .gc { padding: 8px; border-radius: 10px; }
+.gc-head { display: flex; align-items: center; gap: 6px; }
+.gc-head strong { font-size: 12.5px; font-weight: 600; }
+.gc-count { font-size: 11px; color: var(--gg-dim); font-variant-numeric: tabular-nums; }
+.gc-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--gg-dim);
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.gc-off { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--gg-dim); }
+.gc-intro { margin: 0; font-size: 11px; line-height: 1.45; color: var(--gg-dim); }
+.gc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 12rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.gc-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px solid transparent; }
+.gc-row.is-hot { border-color: var(--gg-ok); background: rgba(125, 220, 155, 0.14); }
+.gc-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--gg-line); }
+.gc-dot.has { background: var(--gg-ok); }
+.gc-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.gc-name strong { font-size: 11.5px; font-weight: 600; line-height: 1.3; }
+.gc-name em { font-style: normal; font-size: 10.5px; line-height: 1.3; color: var(--gg-dim); }
+.gc-rate { flex: none; font-size: 11.5px; font-variant-numeric: tabular-nums; min-width: 3.1em; text-align: right; }
+.gc-best { flex: none; font-size: 10px; color: var(--gg-dim); font-variant-numeric: tabular-nums; }
+.gc-miss {
+  flex: none;
+  border: 1px solid var(--gg-line);
+  background: transparent;
+  color: var(--gg-dim);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.gc-miss:hover:not(:disabled) { color: var(--gg-ink); border-color: currentColor; }
+.gc-miss:disabled { opacity: 0.4; cursor: default; }
+.gc-sum { margin: 0; font-size: 11px; line-height: 1.45; color: var(--gg-dim); }
+@media (max-width: 720px), (max-height: 720px) {
+  .gc-list { max-height: 9rem; }
+  .gc-best { display: none; }
+}
+
 @media (max-width: 720px), (max-height: 720px) {
   .gg-list { max-height: 8rem; }
   .gg-text em { display: none; }

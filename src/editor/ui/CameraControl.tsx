@@ -5,14 +5,17 @@ import type { Hand, PerceptionEvent } from '../../perception/types.ts'
 import { ta } from '../i18nAtelier.ts'
 import { newClientId } from '../people.ts'
 import { CameraStage } from './CameraStage.tsx'
+import { GestureCalibration } from './GestureCalibration.tsx'
 import { GestureGuide } from './GestureGuide.tsx'
 import { Icon } from './icons.tsx'
 import { GUIDE_SIGNAL, NEW_GUIDE, mark, readGuide, resetGuide, skip, type GuideState, type GuideStep } from '../../perception/guide.ts'
+import { NEW_CALIBRATION, kindOfEvent, readCalibration, record, recordMiss, type CalibKind, type Calibration } from '../../perception/calibrate.ts'
 
 /** Owner-tuned forgiveness, remembered on this device only. */
 type Tuning = { minScore: number; holdMs: number }
 const TUNING_KEY = 'li-gesture-tuning'
 const GUIDE_KEY = 'li-gesture-guide'
+const CALIB_KEY = 'li-gesture-calib'
 const TUNING_DEFAULTS: Tuning = { minScore: 0.6, holdMs: 300 }
 
 function loadTuning(): Tuning {
@@ -31,6 +34,14 @@ function loadGuide(): GuideState {
     return readGuide(JSON.parse(localStorage.getItem(GUIDE_KEY) ?? 'null'))
   } catch {
     return NEW_GUIDE
+  }
+}
+
+function loadCalibration(): Calibration {
+  try {
+    return readCalibration(JSON.parse(localStorage.getItem(CALIB_KEY) ?? 'null'))
+  } catch {
+    return NEW_CALIBRATION
   }
 }
 
@@ -63,8 +74,10 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
   const [hold, setHold] = useState<{ kind: string; p: number } | null>(null)
   const [tuning, setTuning] = useState<Tuning>(loadTuning)
   const [guide, setGuide] = useState<GuideState>(loadGuide)
-  // First time only: the guide opens itself once the camera is really running, never before.
-  const [guideOpen, setGuideOpen] = useState(false)
+  const [cal, setCal] = useState<Calibration>(loadCalibration)
+  const [hot, setHot] = useState<CalibKind | null>(null)
+  // Which panel is showing under the picture. First time only it opens itself, and never before the camera runs.
+  const [panel, setPanel] = useState<'guide' | 'calib' | null>(null)
   const autoShown = useRef(false)
   const saveGuide = (g: GuideState) => {
     setGuide(g)
@@ -72,6 +85,14 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
       localStorage.setItem(GUIDE_KEY, JSON.stringify(g))
     } catch {
       /* a full disk must not break the camera */
+    }
+  }
+  const saveCal = (c: Calibration) => {
+    setCal(c)
+    try {
+      localStorage.setItem(CALIB_KEY, JSON.stringify(c))
+    } catch {
+      /* ignore */
     }
   }
   const tune = (patch: Partial<Tuning>) => {
@@ -113,8 +134,15 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
   useEffect(() => {
     if (state !== 'on' || autoShown.current) return
     autoShown.current = true
-    if (!loadGuide().done.length) setGuideOpen(true)
+    if (!loadGuide().done.length) setPanel('guide')
   }, [state])
+
+  // The row that just fired glows for a moment, then goes quiet again.
+  useEffect(() => {
+    if (!hot) return
+    const id = window.setTimeout(() => setHot(null), 1200)
+    return () => window.clearTimeout(id)
+  }, [hot])
 
   // Loading that silently drags on looks broken. Say so after a few seconds.
   useEffect(() => {
@@ -167,6 +195,19 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
       video.current,
       {
         onEvent: (e: PerceptionEvent) => {
+          const kind = kindOfEvent(e.eventType)
+          if (kind) {
+            setHot(kind)
+            setCal((c) => {
+              const next = record(c, kind, e.confidence)
+              try {
+                localStorage.setItem(CALIB_KEY, JSON.stringify(next))
+              } catch {
+                /* ignore */
+              }
+              return next
+            })
+          }
           setGuide((g) => {
             const { state: next, ticked } = mark(g, e.eventType)
             if (!ticked) return g
@@ -226,22 +267,58 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
     setFolded(false)
   }
   const live = state === 'on' || state === 'loading' || state === 'asking'
-  // One guide, two homes: inside the live card it sits right under the picture; before the camera is on there is
-  // no card, so it stands on its own in the panel. Exactly one of the two is ever mounted.
-  const guideNode = guideOpen ? (
-    <GestureGuide
-      g={guide}
-      live={live}
-      hands={sighting.hands}
-      hold={hold}
-      tuning={tuning}
-      onTuning={tune}
-      onSkip={(s: GuideStep) => saveGuide(skip(guide, s))}
-      onStart={() => void start()}
-      onClose={() => setGuideOpen(false)}
-      onReset={() => saveGuide(resetGuide(guide))}
-    />
-  ) : null
+  // One panel, two homes: inside the live card it sits right under the picture; before the camera is on there is
+  // no card, so it stands on its own in the panel. Exactly one of the two is ever mounted. The tab strip travels
+  // with it, because switching between teaching and measuring should not need the camera.
+  const panelNode =
+    panel === null ? null : (
+      <div class="gs-panel">
+        <div class="gs-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={panel === 'guide'}
+            class={`gs-tab${panel === 'guide' ? ' is-on' : ''}`}
+            onClick={() => setPanel('guide')}
+          >
+            {ta('gg.title')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={panel === 'calib'}
+            class={`gs-tab${panel === 'calib' ? ' is-on' : ''}`}
+            onClick={() => setPanel('calib')}
+          >
+            {ta('gc.title')}
+          </button>
+        </div>
+        {panel === 'guide' ? (
+          <GestureGuide
+            g={guide}
+            live={live}
+            hands={sighting.hands}
+            hold={hold}
+            tuning={tuning}
+            onTuning={tune}
+            onSkip={(s: GuideStep) => saveGuide(skip(guide, s))}
+            onStart={() => void start()}
+            onClose={() => setPanel(null)}
+            onReset={() => saveGuide(resetGuide(guide))}
+          />
+        ) : (
+          <GestureCalibration
+            cal={cal}
+            live={live}
+            hot={hot}
+            onMiss={(k: CalibKind) => saveCal(recordMiss(cal, k))}
+            onReset={() => saveCal(NEW_CALIBRATION)}
+            onStart={() => void start()}
+            onClose={() => setPanel(null)}
+          />
+        )}
+      </div>
+    )
 
   if (!cameraSupported()) return <p class="muted small">{ta('cam.unsupported')}</p>
   return (
@@ -252,7 +329,7 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
             <Icon name="eye" size={16} /> {ta('cam.use')}
           </button>
           {hands && (
-            <button type="button" class="btn btn-small" onClick={() => setGuideOpen(true)}>
+            <button type="button" class="btn btn-small" onClick={() => setPanel('guide')}>
               <Icon name="compass" size={15} /> {ta('gg.title')}
             </button>
           )}
@@ -285,15 +362,15 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
         overlayRef={overlay}
         folded={folded}
         slow={slow}
-        guideOpen={guideOpen}
-        onGuide={() => setGuideOpen((v) => !v)}
+        panelOpen={!!panel}
+        onGuide={() => setPanel((p) => (p ? null : 'guide'))}
         onFold={() => setFolded((v) => !v)}
         onStop={stop}
         onRetry={() => void start()}
       >
-        {guideNode}
+        {panelNode}
       </CameraStage>
-      {!live && guideNode}
+      {!live && panelNode}
     </div>
   )
 }

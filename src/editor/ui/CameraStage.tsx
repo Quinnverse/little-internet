@@ -25,7 +25,7 @@ export function CameraStage(props: {
   overlayRef: { current: HTMLCanvasElement | null }
   folded: boolean
   slow: boolean
-  guideOpen?: boolean
+  panelOpen?: boolean
   onGuide?: () => void
   children?: ComponentChildren
   onFold: () => void
@@ -59,9 +59,9 @@ export function CameraStage(props: {
         {live && !props.folded && props.onGuide && (
           <button
             type="button"
-            class={`gs-icon${props.guideOpen ? ' is-on' : ''}`}
+            class={`gs-icon${props.panelOpen ? ' is-on' : ''}`}
             onClick={props.onGuide}
-            aria-pressed={!!props.guideOpen}
+            aria-pressed={!!props.panelOpen}
             aria-label={ta('gg.title')}
             title={ta('gg.title')}
           >
