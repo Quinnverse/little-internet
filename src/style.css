@@ -930,7 +930,7 @@ button.mail-row { cursor: pointer; }
 /* ---------------------------------------------------------------- first-day journey */
 /* Arrival: a quiet "coming home" veil shown once on a brand-new home. */
 .arrival {
-  position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: 1fr auto; align-content: center;
+  position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: 1fr auto; align-content: center; justify-items: center;
   background: radial-gradient(circle at 50% 32%, #2a2140 0%, #171227 70%);
   color: #f6ead2; cursor: pointer; transition: opacity .6s ease; overflow: hidden;
 }
@@ -965,6 +965,7 @@ button.mail-row { cursor: pointer; }
 .ad-key::after { content: ''; position: absolute; right: -7px; top: 3px; width: 11px; height: 7px; border: 2px solid #e8c15a; border-left: 0; border-radius: 0 7px 7px 0; }
 @keyframes ad-key { 0%,100% { transform: translateX(-50%) rotate(-8deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-4deg) translateY(-4px); } }
 .arrival-enter { margin-bottom: 12px; }
+.arrival-copy small { display: block; margin-top: 2px; }
 .arrival-copy { position: relative; z-index: 1; text-align: center; padding: 0 24px 6vh; max-width: 30rem; }
 .arrival-copy .ar-kicker { letter-spacing: .22em; text-transform: uppercase; font-size: .72rem; opacity: .7; margin: 0 0 14px; }
 .arrival-copy h2 { font-size: 2.4rem; margin: 0 0 12px; font-weight: 700; }
