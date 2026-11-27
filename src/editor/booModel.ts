@@ -71,11 +71,15 @@ export function buildPayload(s: ModelSettings, question: string, localReply: str
   return { model: s.model, temperature: 0.6, max_tokens: 160, messages: [{ role: 'system', content: system }, { role: 'user', content: parts.join('\n\n') }] }
 }
 
-/** The base URL of an OpenAI-compatible endpoint, so we can ask the server what models it has. */
+/**
+ * The base URL of an OpenAI-compatible endpoint, so we can ask the server what models it has.
+ * The path is kept as it is — only the chat part is trimmed — because the model list lives next to it
+ * (…/v1/chat/completions → …/v1/models).
+ */
 export function baseUrlOf(endpoint: string): string | null {
   try {
     const u = new URL(endpoint)
-    return `${u.origin}${u.pathname.replace(/\/v\d+\/chat\/completions\/?$/, '')}`
+    return `${u.origin}${u.pathname.replace(/\/chat\/completions\/?$/, '')}`
   } catch {
     return null
   }
