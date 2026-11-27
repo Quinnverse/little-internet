@@ -550,6 +550,8 @@ export class RoomView {
     if (!this.hots.length) return
     const w = this.renderer.domElement.clientWidth
     const h = this.renderer.domElement.clientHeight
+    // Dots already on screen this frame, so a new one can be pushed clear of them.
+    const placed: { x: number; y: number; half: number }[] = []
     for (const hot of this.hots) {
       const p = hot.anchor().project(this.camera)
       const rawX = ((p.x + 1) / 2) * w
@@ -563,16 +565,24 @@ export class RoomView {
       if (hot.wall !== undefined) show = show && (this.shell.walls[hot.wall]?.alpha ?? 1) > 0.6
       if (this.decorMode && !hot.id.startsWith('memory:')) show = false
       hot.el.style.display = show ? '' : 'none'
-      if (show) {
-        const px = Math.min(w - halfDot - 1, Math.max(halfDot + 1, rawX))
-        const py = Math.min(h - halfDot - 1, Math.max(halfDot + 1, rawY))
-        hot.el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`
-        // Keep the name tag inside the screen: shift it away from the edge it would cross.
-        const half = Math.min(80, hot.el.dataset.tip ? 0 : 70)
-        const shift = half ? (px < half + 6 ? half + 6 - px : px > w - half - 6 ? w - half - 6 - px : 0) : 0
-        hot.el.style.setProperty('--tip-shift', `${Math.round(shift)}px`)
-        if (hot.el.dataset.tip === 'left') hot.el.toggleAttribute('data-flip', px < 150)
+      if (!show) continue
+      const px = Math.min(w - halfDot - 1, Math.max(halfDot + 1, rawX))
+      let py = Math.min(h - halfDot - 1, Math.max(halfDot + 1, rawY))
+      // Two dots on top of each other means one of them cannot be tapped — and the one underneath would open the
+      // wrong room. Push the later dot clear, keeping both inside the picture and both on their own object's side.
+      for (let pass = 0; pass < 3; pass++) {
+        const over = placed.find((q) => Math.abs(q.x - px) < q.half + halfDot && Math.abs(q.y - py) < q.half + halfDot)
+        if (!over) break
+        const step = over.half + halfDot + 2
+        py = Math.min(h - halfDot - 1, Math.max(halfDot + 1, over.y + (py >= over.y ? step : -step)))
       }
+      placed.push({ x: px, y: py, half: halfDot })
+      hot.el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`
+      // Keep the name tag inside the screen: shift it away from the edge it would cross.
+      const half = Math.min(80, hot.el.dataset.tip ? 0 : 70)
+      const shift = half ? (px < half + 6 ? half + 6 - px : px > w - half - 6 ? w - half - 6 - px : 0) : 0
+      hot.el.style.setProperty('--tip-shift', `${Math.round(shift)}px`)
+      if (hot.el.dataset.tip === 'left') hot.el.toggleAttribute('data-flip', px < 150)
     }
   }
 

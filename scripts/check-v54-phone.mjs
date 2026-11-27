@@ -31,7 +31,18 @@ await page.getByRole('button', { name: /move in/i }).click()
 await page.waitForSelector('.home')
 if (await page.locator('.arrival').count()) await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
 await page.waitForTimeout(1200)
-if (await page.locator('.fd-hide').count()) await page.locator('.fd-hide').click({ timeout: 4000 }).catch(() => {})
+// Clear the two cards that sit over the room on a small screen, so the dots are measured as a person would meet them.
+if (await page.locator('.bb-close').count()) await page.locator('.bb-close').click({ timeout: 3000 }).catch(() => {})
+// The card mounts after the arrival beat, so give it a beat and try again rather than clicking nothing.
+for (let i = 0; i < 4; i++) {
+  const open = page.locator('.fd-collapse[aria-expanded="true"]')
+  if (await open.count()) {
+    await open.first().click({ timeout: 3000 }).catch(() => {})
+    break
+  }
+  await page.waitForTimeout(500)
+}
+await page.waitForTimeout(600)
 
 const read = () =>
   page.evaluate(() => {
@@ -77,6 +88,21 @@ for (let i = 0; i < primary.length; i++)
     if (d < 24) close.push(`${primary[i].id}~${primary[j].id} ${Math.round(d)}px`)
   }
 console.log('overlap   ', close.join(' ') || '(none)')
+
+// A dot on screen is not the same as a dot a thumb can reach: ask what is actually on top of its centre.
+const covered = await page.evaluate(() =>
+  [...document.querySelectorAll('button.hotspot')]
+    .filter((el) => !el.dataset.id?.startsWith('memory:') && getComputedStyle(el).display !== 'none')
+    .map((el) => {
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2))
+      const ok = hit === el || el.contains(hit) || (hit?.contains(el) ?? false)
+      const owner = hit?.closest?.('button.hotspot')?.dataset.id ?? hit?.className?.toString().slice(0, 24) ?? 'nothing'
+      return ok ? null : `${el.dataset.id}←${owner}`
+    })
+    .filter(Boolean),
+)
+console.log('covered   ', covered.join(' ') || '(none)')
 await shot('out-v54-phone')
 
 // The four new ones must actually be tappable, not just on screen: tap with touch, then read the sheet.
