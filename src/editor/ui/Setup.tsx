@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { HOUSES, defaultRoom, firstFreeCell, type House } from '../../core/room.ts'
+import { defaultRoom, firstFreeCell, type House } from '../../core/room.ts'
 import { HOME_CHOICES, MOVEIN_STEPS, STARTER_KITS, starterKit, type MoveinStep } from '../../core/movein.ts'
 import { StoryIntro } from './StoryIntro.tsx'
 import { GHOST_COLORS, SITE_SLUG_PATTERN, type Project, type Result } from '../../core/schema.ts'

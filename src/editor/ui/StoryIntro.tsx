@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { getLang } from '../i18n.ts'
-import { MOVEIN_BEATS, type MoveinBeatId } from '../../core/movein.ts'
+import { MOVEIN_BEATS } from '../../core/movein.ts'
 
 /**
  * The opening. Before any form, before any choice: a short look at the town the house sits in.
