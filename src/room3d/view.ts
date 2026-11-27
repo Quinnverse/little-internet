@@ -1192,7 +1192,9 @@ export class RoomView {
     const extent = Math.max(this.plan.w, this.plan.d) * (this.plan.w > 6 ? 0.95 : 0.77)
     const fit = extent / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)
     // Portrait: fit the room itself rather than its outer walls, or a phone shows it tiny in the middle.
-    this.baseRadius = Math.max(12.5, asp < 0.8 ? fit * 0.86 : fit)
+    // The floor of the framing scales with the house: a wider home must not be cut off at the sides.
+    const house = this.plan.w / 6
+    this.baseRadius = Math.max(12.5 * house, asp < 0.8 ? fit * 0.86 : fit)
     const oldPol = this.basePol
     const portrait = asp < 0.8
     this.basePol = portrait ? 0.86 : 1.0
