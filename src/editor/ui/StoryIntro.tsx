@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { getLang } from '../i18n.ts'
+import { beatAt, frameAtTime } from '../../core/composition.ts'
 import { MOVEIN_BEATS } from '../../core/movein.ts'
+import { getLang } from '../i18n.ts'
+
+const FPS = 30
+const BEAT_FRAMES = Math.round(4.2 * FPS)
 
 /**
  * The opening. Before any form, before any choice: a short look at the town the house sits in.
@@ -11,9 +15,10 @@ import { MOVEIN_BEATS } from '../../core/movein.ts'
  */
 export function StoryIntro(props: { onDone: () => void }) {
   const zh = getLang() === 'zh'
-  const [beat, setBeat] = useState(0)
+  const [frame, setFrame] = useState(0)
   const [leaving, setLeaving] = useState(false)
   const done = useRef(false)
+  const lastFrame = useRef(-1)
   const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const finish = () => {
@@ -23,25 +28,32 @@ export function StoryIntro(props: { onDone: () => void }) {
     window.setTimeout(props.onDone, reduce ? 120 : 520)
   }
 
+  // One frame clock drives the whole opening. A QA script can read `data-frame` and predict the picture.
   useEffect(() => {
     if (reduce) return
-    // Each beat gets a few seconds to breathe, then the next one arrives on its own.
-    const id = window.setTimeout(() => {
-      setBeat((b) => {
-        if (b >= MOVEIN_BEATS.length - 1) {
-          finish()
-          return b
-        }
-        return b + 1
-      })
-    }, 4200)
-    return () => window.clearTimeout(id)
-  }, [beat])
+    let raf = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const f = frameAtTime(now - start, FPS)
+      if (f !== lastFrame.current) {
+        lastFrame.current = f
+        setFrame(f)
+      }
+      if (f < MOVEIN_BEATS.length * BEAT_FRAMES) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [reduce])
+
+  const { index: beat, progress } = beatAt(frame, BEAT_FRAMES, MOVEIN_BEATS.length)
+  useEffect(() => {
+    if (!reduce && frame >= MOVEIN_BEATS.length * BEAT_FRAMES) finish()
+  }, [frame, reduce])
 
   const cur = MOVEIN_BEATS[beat]!
 
   return (
-    <div class={`story${leaving ? ' is-leaving' : ''}`} role="dialog" aria-label={zh ? '开场' : 'The opening'}>
+    <div class={`story${leaving ? ' is-leaving' : ''}`} role="dialog" aria-label={zh ? '开场' : 'The opening'} data-frame={frame} data-beat={beat}>
       <div class={`story-art art-${cur.art}`} aria-hidden="true">
         <span class="sky" />
         <span class="hill hill-1" />
@@ -69,6 +81,7 @@ export function StoryIntro(props: { onDone: () => void }) {
       </div>
 
       <div class="story-foot">
+        <span class="story-progress" aria-hidden="true"><i style={{ width: `${Math.round(progress * 100)}%` }} /></span>
         <ol class="story-dots" aria-label={zh ? '进度' : 'progress'}>
           {MOVEIN_BEATS.map((b, i) => (
             <li key={b.id} class={i === beat ? 'is-now' : i < beat ? 'is-done' : ''} />

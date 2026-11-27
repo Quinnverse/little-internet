@@ -27,11 +27,17 @@ for (let i = 0; i < 3; i++) {
     title: document.querySelector('.story-copy h2')?.textContent ?? '',
     body: document.querySelector('.story-copy p')?.textContent ?? '',
     now: document.querySelector('.story-dots li.is-now') ? true : false,
+    frame: Number(document.querySelector('.story')?.getAttribute('data-frame') ?? -1),
+    beat: Number(document.querySelector('.story')?.getAttribute('data-beat') ?? -1),
   })))
   await shot(`out-movein-beat${i + 1}`)
   await page.waitForTimeout(4500)
 }
 console.log('beats     ', beats.map((b) => b.title).join(' | '))
+console.log('frames    ', beats.map((b) => `${b.beat}@${b.frame}`).join(' → '))
+const frameClockWorks = beats.every((b, i) => b.beat === i && b.frame >= 0) && beats[2].frame > beats[0].frame
+console.log(frameClockWorks ? 'PASS  deterministic frame clock exposes beat and frame' : 'FAIL  deterministic frame clock')
+if (!frameClockWorks) process.exitCode = 1
 console.log('skip button', await page.evaluate(() => document.querySelector('.story-skip')?.textContent ?? '(none)'))
 
 // 2. the three steps
