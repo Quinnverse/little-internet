@@ -12,8 +12,9 @@ import { color, httpUrl, id, isoDate, line, text } from './validators.ts'
  *
  * Widgets never copy diary text. They point at content by id (postIds, the welcome recording, links,
  * memory objects) and the generator resolves those ids against the PUBLIC projection only.
- * Layout is a responsive column grid (span 1–4, mobile full/half/hidden); there is no free absolute
- * positioning, so nothing can overflow a phone screen.
+ * Layout has two modes. `grid` is the responsive column template (span 1–4, mobile full/half/hidden).
+ * `free` is a Canva-like canvas where widgets can overlap, rotate and stack; phones fall back to a
+ * readable single column so a personal site never becomes unusable on a small screen.
  */
 
 export const DESIGN_VERSION = 1
@@ -80,6 +81,20 @@ export const MAX_WIDGETS = 120
 export const MAX_DECORATIONS = 60
 export const PAGE_SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,22}[a-z0-9])?$/
 
+/** The free canvas uses one fixed design width; percentages keep it fluid on wide screens. */
+export const FREE_CANVAS = {
+  width: 960,
+  minHeight: 720,
+  maxX: 1200,
+  maxY: 4000,
+  minW: 120,
+  maxW: 960,
+  minH: 60,
+  maxH: 1200,
+  minZ: 0,
+  maxZ: 999,
+} as const
+
 // ------------------------------------------------------------------ schemas
 
 const heading = line(80)
@@ -128,6 +143,17 @@ export const WidgetContentSchema = z.discriminatedUnion('type', [
 ])
 export type WidgetContent = z.infer<typeof WidgetContentSchema>
 
+/** Position, size, rotation and stacking order on a free canvas. All values are bounded integers. */
+export const FreeLayoutSchema = z.object({
+  x: z.number().int().min(0).max(FREE_CANVAS.maxX),
+  y: z.number().int().min(0).max(FREE_CANVAS.maxY),
+  w: z.number().int().min(FREE_CANVAS.minW).max(FREE_CANVAS.maxW),
+  h: z.number().int().min(FREE_CANVAS.minH).max(FREE_CANVAS.maxH),
+  rot: z.number().int().min(-30).max(30),
+  z: z.number().int().min(FREE_CANVAS.minZ).max(FREE_CANVAS.maxZ),
+})
+export type FreeLayout = z.infer<typeof FreeLayoutSchema>
+
 export const WidgetLayoutSchema = z.object({
   /** Columns this widget spans on wide screens (clamped to the page's column count). */
   span: z.number().int().min(1).max(4),
@@ -135,6 +161,8 @@ export const WidgetLayoutSchema = z.object({
   mobile: z.enum(['full', 'half', 'hide']),
   desktop: z.enum(['show', 'hide']),
   align: z.enum(['left', 'center', 'right']),
+  /** Present once a page has been switched to the free canvas. Kept when switching back. */
+  free: FreeLayoutSchema.optional(),
 })
 
 export const WidgetStyleSchema = z.object({
@@ -162,8 +190,11 @@ export const SitePageSchema = z.object({
   title: line(40),
   nav: z.boolean(),
   columns: z.number().int().min(1).max(4),
+  /** Missing means `grid`, so old saves and old exports keep working. */
+  layout: z.enum(['grid', 'free']).optional(),
 })
 export type SitePage = z.infer<typeof SitePageSchema>
+export type PageLayout = NonNullable<SitePage['layout']>
 
 export const ThemeTokensSchema = z.object({
   bg: color,
@@ -603,6 +634,57 @@ export function defaultSpan(type: WidgetType): number {
     default:
       return 2
   }
+}
+
+// ------------------------------------------------------------------ free canvas
+
+export const pageLayout = (p: SitePage): PageLayout => p.layout ?? 'grid'
+
+const clampInt = (v: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, Math.round(Number.isFinite(v) ? v : min)))
+
+/** Keeps hand-edited coordinates inside the schema, so pointer drags cannot create invalid saves. */
+export function clampFree(f: FreeLayout): FreeLayout {
+  return {
+    x: clampInt(f.x, 0, FREE_CANVAS.maxX),
+    y: clampInt(f.y, 0, FREE_CANVAS.maxY),
+    w: clampInt(f.w, FREE_CANVAS.minW, FREE_CANVAS.maxW),
+    h: clampInt(f.h, FREE_CANVAS.minH, FREE_CANVAS.maxH),
+    rot: clampInt(f.rot, -30, 30),
+    z: clampInt(f.z, FREE_CANVAS.minZ, FREE_CANVAS.maxZ),
+  }
+}
+
+/** A relaxed first placement: full-width pieces start at the left, small pieces make two columns. */
+export function defaultFree(index: number, type: WidgetType): FreeLayout {
+  const span = defaultSpan(type)
+  const full = span >= 4
+  const small = span <= 1
+  const w = full ? 880 : small ? 220 : 420
+  const row = Math.floor(Math.max(0, index) / (full ? 1 : 2))
+  return clampFree({
+    x: full ? 40 : 40 + (Math.max(0, index) % 2) * 500,
+    y: 40 + row * (small ? 180 : 260),
+    w,
+    h: small ? 120 : 220,
+    rot: 0,
+    z: Math.max(0, index),
+  })
+}
+
+/** The free placement of a widget, giving old widgets a stable place when a page changes mode. */
+export function widgetFree(w: SiteWidget, index: number): FreeLayout {
+  return clampFree(w.layout.free ?? defaultFree(index, w.content.type))
+}
+
+/** Height of a free page's canvas in design pixels, covering the lowest visible widget. */
+export function pageFreeHeight(d: SiteDesign, pageId: string): number {
+  let bottom: number = FREE_CANVAS.minHeight
+  for (const [i, w] of pageWidgets(d, pageId).entries()) {
+    const f = widgetFree(w, i)
+    bottom = Math.max(bottom, f.y + f.h + 80)
+  }
+  return Math.min(bottom, FREE_CANVAS.maxY + FREE_CANVAS.maxH)
 }
 
 function starterDrafts(style: StyleId, lang: 'en' | 'zh'): Draft[] {

@@ -413,6 +413,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .at-grip:active { cursor: grabbing; }
 .at-grip-move { left: -13px; top: -13px; }
 .at-grip-wide { right: -13px; top: 50%; margin-top: -13px; cursor: ew-resize; }
+.at-grip-size { right: -13px; bottom: -13px; cursor: nwse-resize; }
+.at-grip-rotate { left: 50%; top: -34px; margin-left: -13px; cursor: crosshair; }
 .at-grips.is-dragging { outline-style: dashed; }
 .at-grip-hint {
   position: absolute; right: 0; top: -32px; padding: 5px 8px; border-radius: 6px;
@@ -426,6 +428,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .color-pick input[type='color'] { width: 44px; min-height: 36px; height: 36px; padding: 2px; border-radius: 8px; }
 .color-pick code { margin-left: auto; font-size: 0.75rem; color: var(--muted); }
 .at-range input[type='range'] { min-height: 32px; padding: 0; border: 0; accent-color: var(--accent); }
+.free-fields { padding: 10px; border: 1px dashed var(--line); border-radius: 12px; background: rgba(255, 106, 61, 0.04); }
+.free-nudge { display: flex; gap: 8px; margin-bottom: 6px; }
 .field select { min-height: 44px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font: inherit; }
 .switch-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .switch-row input { width: 20px; min-height: 20px; height: 20px; flex: none; }

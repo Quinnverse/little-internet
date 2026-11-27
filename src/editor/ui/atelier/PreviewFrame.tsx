@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { clampFree, FREE_CANVAS, type FreeLayout } from '../../../core/design.ts'
 import { renderPreviewPage } from '../../../core/generate.ts'
 import { MIME_EXT, type Project } from '../../../core/schema.ts'
 import { blobUrl } from '../common.tsx'
@@ -52,6 +53,8 @@ export function PreviewFrame(props: {
   title: string
   onSelect: (id: string | null) => void
   onWidth: (id: string, span: number) => void
+  onFree: (id: string, patch: Partial<FreeLayout>) => void
+  free: boolean
   order: string[]
   onMove: (id: string, to: number) => void
 }) {
@@ -122,6 +125,85 @@ export function PreviewFrame(props: {
   }
 
   const spanNow = () => props.project.web.draft.widgets.find((w) => w.id === props.selected)?.layout.span ?? 1
+  const freeNow = (): FreeLayout | null => props.project.web.draft.widgets.find((w) => w.id === props.selected)?.layout.free ?? null
+  const scale = () => (ref.current?.getBoundingClientRect().width ?? FREE_CANVAS.width) / FREE_CANVAS.width
+
+  const dragFreeMove = (e: PointerEvent) => {
+    const id = props.selected
+    const start = freeNow()
+    if (!id || !start) return
+    e.preventDefault()
+    setDrag('move')
+    const x0 = e.clientX
+    const y0 = e.clientY
+    const s = scale()
+    const at = (ev: PointerEvent) =>
+      clampFree({ ...start, x: start.x + (ev.clientX - x0) / s, y: start.y + (ev.clientY - y0) / s })
+    const move = (ev: PointerEvent) => {
+      const f = at(ev)
+      setHint(`${f.x}, ${f.y}`)
+    }
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setDrag(null)
+      setHint('')
+      const f = at(ev)
+      props.onFree(id, { x: f.x, y: f.y })
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  const dragFreeResize = (e: PointerEvent) => {
+    const id = props.selected
+    const start = freeNow()
+    if (!id || !start) return
+    e.preventDefault()
+    setDrag('wide')
+    const x0 = e.clientX
+    const y0 = e.clientY
+    const s = scale()
+    const at = (ev: PointerEvent) =>
+      clampFree({ ...start, w: start.w + (ev.clientX - x0) / s, h: start.h + (ev.clientY - y0) / s })
+    const move = (ev: PointerEvent) => {
+      const f = at(ev)
+      setHint(`${f.w} × ${f.h}`)
+    }
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setDrag(null)
+      setHint('')
+      const f = at(ev)
+      props.onFree(id, { w: f.w, h: f.h })
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  const dragFreeRotate = (e: PointerEvent) => {
+    const id = props.selected
+    const start = freeNow()
+    if (!id || !start || !box) return
+    e.preventDefault()
+    setDrag('wide')
+    const cx = box.x + box.w / 2
+    const cy = box.y + box.h / 2
+    const a0 = Math.atan2(e.clientY - cy, e.clientX - cx)
+    const at = (ev: PointerEvent) =>
+      clampFree({ ...start, rot: start.rot + Math.round(((Math.atan2(ev.clientY - cy, ev.clientX - cx) - a0) * 180) / Math.PI) })
+    const move = (ev: PointerEvent) => setHint(`${at(ev).rot}°`)
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setDrag(null)
+      setHint('')
+      props.onFree(id, { rot: at(ev).rot })
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
 
   const dragWide = (e: PointerEvent) => {
     const id = props.selected
@@ -251,23 +333,48 @@ export function PreviewFrame(props: {
             type="button"
             class="at-grip at-grip-move"
             title={props.title}
-            aria-label={`${props.labels[props.selected] ?? ''} — move`}
-            onPointerDown={dragMove}
+            aria-label={`${props.labels[props.selected] ?? ''} — ${props.free ? 'move on canvas' : 'move'}`}
+            onPointerDown={props.free ? dragFreeMove : dragMove}
           >
             <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
               <circle cx="3" cy="3" r="1.1" /><circle cx="9" cy="3" r="1.1" /><circle cx="3" cy="9" r="1.1" /><circle cx="9" cy="9" r="1.1" />
             </svg>
           </button>
-          <button
-            type="button"
-            class="at-grip at-grip-wide"
-            aria-label={`${props.labels[props.selected] ?? ''} — width`}
-            onPointerDown={dragWide}
-          >
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <path d="M2 8h12M2 8l3-3M2 8l3 3M14 8l-3-3M14 8l-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-            </svg>
-          </button>
+          {props.free ? (
+            <>
+              <button
+                type="button"
+                class="at-grip at-grip-size"
+                aria-label={`${props.labels[props.selected] ?? ''} — resize`}
+                onPointerDown={dragFreeResize}
+              >
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M4 4h8v8M4 4l8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="at-grip at-grip-rotate"
+                aria-label={`${props.labels[props.selected] ?? ''} — rotate`}
+                onPointerDown={dragFreeRotate}
+              >
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M13 8a5 5 0 1 1-2-4M13 2v4H9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              class="at-grip at-grip-wide"
+              aria-label={`${props.labels[props.selected] ?? ''} — width`}
+              onPointerDown={dragWide}
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M2 8h12M2 8l3-3M2 8l3 3M14 8l-3-3M14 8l-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+            </button>
+          )}
           {hint && <span class="at-grip-hint">{hint}</span>}
         </div>
       )}

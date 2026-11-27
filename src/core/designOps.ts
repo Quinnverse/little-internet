@@ -1,15 +1,20 @@
 import {
+  clampFree,
+  defaultFree,
   defaultSpan,
   DEFAULT_LAYOUT,
   DEFAULT_STYLE,
   MAX_PAGES,
   MAX_WIDGETS,
   newWidgetContent,
+  pageLayout,
   pageWidgets,
   renumber,
   STARTER_TOKENS,
   starterWidgets,
   type DecorationAsset,
+  type FreeLayout,
+  type PageLayout,
   type SiteDesign,
   type SitePage,
   type SiteWidget,
@@ -29,6 +34,17 @@ export type DesignOp = (d: SiteDesign) => SiteDesign
 
 const widgetsOf = (d: SiteDesign, pageId: string) => pageWidgets(d, pageId)
 
+/** Gives every widget on a page a free-canvas placement before the page is switched to free. */
+function ensureFreeOnPage(d: SiteDesign, pageId: string): SiteDesign {
+  const list = widgetsOf(d, pageId)
+  if (list.every((w) => w.layout.free)) return d
+  return withOrder(
+    d,
+    pageId,
+    list.map((w, i) => (w.layout.free ? w : { ...w, layout: { ...w.layout, free: defaultFree(i, w.content.type) } })),
+  )
+}
+
 /** Adds a widget at `index` on a page (end of page when omitted). */
 export const addWidget =
   (id: string, pageId: string, type: WidgetType, lang: 'en' | 'zh', index?: number, content?: WidgetContent): DesignOp =>
@@ -38,12 +54,19 @@ export const addWidget =
     if (!d.pages.some((p) => p.id === pageId)) throw new Error('No such page')
     const list = widgetsOf(d, pageId)
     const at = index === undefined ? list.length : Math.max(0, Math.min(index, list.length))
+    const isFree = pageLayout(d.pages.find((p) => p.id === pageId)!) === 'free'
+    const free = isFree ? defaultFree(at, type) : undefined
     const w: SiteWidget = {
       id,
       pageId,
       order: 0,
       hidden: false,
-      layout: { ...DEFAULT_LAYOUT, span: defaultSpan(type), mobile: defaultSpan(type) === 1 ? 'half' : 'full' },
+      layout: {
+        ...DEFAULT_LAYOUT,
+        span: defaultSpan(type),
+        mobile: defaultSpan(type) === 1 ? 'half' : 'full',
+        ...(free ? { free } : {}),
+      },
       style: { ...DEFAULT_STYLE },
       content: content ?? newWidgetContent(type, lang),
     }
@@ -70,8 +93,16 @@ export const moveWidgetToPage =
   (id: string, pageId: string): DesignOp =>
   (d) => {
     const w = d.widgets.find((x) => x.id === id)
-    if (!w || w.pageId === pageId || !d.pages.some((p) => p.id === pageId)) return d
-    const moved = { ...w, pageId, order: widgetsOf(d, pageId).length }
+    const target = d.pages.find((p) => p.id === pageId)
+    if (!w || w.pageId === pageId || !target) return d
+    const at = widgetsOf(d, pageId).length
+    const free = pageLayout(target) === 'free' && !w.layout.free ? defaultFree(at, w.content.type) : w.layout.free
+    const moved = {
+      ...w,
+      pageId,
+      order: at,
+      layout: free ? { ...w.layout, free } : w.layout,
+    }
     return { ...d, widgets: renumber(d.widgets.map((x) => (x.id === id ? moved : x))) }
   }
 
@@ -100,8 +131,38 @@ export const setWidgetContent =
   })
 
 export const setWidgetLayout =
-  (id: string, patch: Partial<SiteWidget['layout']>): DesignOp =>
-  (d) => ({ ...d, widgets: d.widgets.map((w) => (w.id === id ? { ...w, layout: { ...w.layout, ...patch } } : w)) })
+  (id: string, patch: Partial<Omit<SiteWidget['layout'], 'free'>> & { free?: Partial<FreeLayout> }): DesignOp =>
+  (d) => ({
+    ...d,
+    widgets: d.widgets.map((w) => {
+      if (w.id !== id) return w
+      const { free, ...rest } = patch
+      const merged = { ...w.layout, ...rest }
+      if (!free) return { ...w, layout: merged }
+      const index = widgetsOf(d, w.pageId).findIndex((x) => x.id === id)
+      return { ...w, layout: { ...merged, free: clampFree({ ...defaultFree(index, w.content.type), ...w.layout.free, ...free }) } }
+    }),
+  })
+
+/** Moves/resizes/rotates one widget on the free canvas; coordinates are clamped before saving. */
+export const setWidgetFree =
+  (id: string, patch: Partial<FreeLayout>): DesignOp =>
+  (d) => {
+    const w = d.widgets.find((x) => x.id === id)
+    if (!w) return d
+    const index = widgetsOf(d, w.pageId).findIndex((x) => x.id === id)
+    const next = clampFree({ ...defaultFree(index, w.content.type), ...w.layout.free, ...patch })
+    return { ...d, widgets: d.widgets.map((x) => (x.id === id ? { ...x, layout: { ...x.layout, free: next } } : x)) }
+  }
+
+/** Raises or lowers a widget in the free canvas's stacking order. */
+export const shiftWidgetLayer =
+  (id: string, delta: number): DesignOp =>
+  (d) => {
+    const w = d.widgets.find((x) => x.id === id)
+    if (!w || !w.layout.free) return d
+    return setWidgetFree(id, { z: w.layout.free.z + delta })(d)
+  }
 
 export const setWidgetStyle =
   (id: string, patch: Partial<Omit<SiteWidget['style'], 'bg' | 'fg'>> & { bg?: string | null; fg?: string | null }): DesignOp =>
@@ -150,7 +211,8 @@ export const applyStyle =
     }
     const others = d.widgets.filter((w) => w.pageId !== opts.pageId)
     const fresh = starterWidgets(style, opts.lang, opts.pageId, opts.newId)
-    return { ...restyled, widgets: renumber([...others, ...fresh]) }
+    const next = { ...restyled, widgets: renumber([...others, ...fresh]) }
+    return pageLayout(d.pages.find((p) => p.id === opts.pageId)!) === 'free' ? ensureFreeOnPage(next, opts.pageId) : next
   }
 
 // ------------------------------------------------------------------ pages
@@ -172,8 +234,15 @@ export const updatePage =
       if (isHome) throw new Error('The home page address cannot change')
       if (patch.slug === 'index' || d.pages.some((p) => p.id !== id && p.slug === patch.slug)) throw new Error('That page address is taken')
     }
-    return { ...d, pages: d.pages.map((p) => (p.id === id ? { ...p, ...patch, id } : p)) }
+    const next = { ...d, pages: d.pages.map((p) => (p.id === id ? { ...p, ...patch, id } : p)) }
+    return patch.layout === 'free' ? ensureFreeOnPage(next, id) : next
   }
+
+/** Switches a page between the responsive template and the free canvas, without losing either layout. */
+export const setPageLayout =
+  (id: string, layout: PageLayout): DesignOp =>
+  (d) =>
+    updatePage(id, { layout })(d)
 
 /** Removes a page and its components. The home page stays. */
 export const removePage =

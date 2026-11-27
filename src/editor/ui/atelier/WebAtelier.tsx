@@ -4,12 +4,14 @@ import {
   DIVIDERS,
   FONTS,
   LOOKS,
+  pageLayout,
   pageWidgets,
   PAGE_SLUG_PATTERN,
   PATTERNS,
   STICKERS,
   STYLES,
   STARTER_TOKENS,
+  widgetFree,
   type DecorationAsset,
   type SiteDesign,
   type SiteWidget,
@@ -306,10 +308,12 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
             title={ta('at.previewLabel')}
             onSelect={select}
             onWidth={(id, span) => apply(D.setWidgetLayout(id, { span }))}
+            onFree={(id, patch) => apply(D.setWidgetFree(id, patch), `free:${id}:${Object.keys(patch).join(',')}`)}
+            free={pageLayout(page) === 'free'}
             order={pageWidgets(d, page.id).map((w) => w.id)}
             onMove={(id, to) => apply(D.moveWidget(id, to))}
           />
-          <p class="at-note muted small">{ta('at.canvasHint')}</p>
+          <p class="at-note muted small">{pageLayout(page) === 'free' ? ta('at.canvasHintFree') : ta('at.canvasHint')}</p>
           <p class="at-note muted small">{ta('at.onlyPublic')}</p>
         </main>
 
@@ -566,7 +570,10 @@ function PageSettings(props: { d: SiteDesign; apply: Apply; pageId: string; onRe
           />
         </Field>
       )}
-      <Seg label={ta('pg.columns')} value={pg.columns} options={[[1, '1'], [2, '2'], [3, '3'], [4, '4']]} onChange={(v) => apply(D.updatePage(pg.id, { columns: v }))} />
+      <Seg label={ta('pg.layout')} value={pageLayout(pg)} options={[['grid', ta('pg.grid')], ['free', ta('pg.free')]]} onChange={(v) => apply(D.setPageLayout(pg.id, v))} />
+      {pageLayout(pg) === 'grid' && (
+        <Seg label={ta('pg.columns')} value={pg.columns} options={[[1, '1'], [2, '2'], [3, '3'], [4, '4']]} onChange={(v) => apply(D.updatePage(pg.id, { columns: v }))} />
+      )}
       <label class="switch-row">
         <input type="checkbox" checked={pg.nav} onChange={(e) => apply(D.updatePage(pg.id, { nav: e.currentTarget.checked }))} />
         <span>{ta('pg.inNav')}</span>
@@ -666,7 +673,10 @@ function Inspector(props: { ctx: Ctx; w: SiteWidget; d: SiteDesign; apply: Apply
   const c = w.content
   const setC = (next: WidgetContent, key: string) => apply(D.setWidgetContent(w.id, next), `c:${w.id}:${key}`)
   const pub = publicProjection(ctx.project, 'draft')
-  const pageCols = d.pages.find((x) => x.id === w.pageId)?.columns ?? 4
+  const ownerPage = d.pages.find((x) => x.id === w.pageId)
+  const pageCols = ownerPage?.columns ?? 4
+  const isFree = !!ownerPage && pageLayout(ownerPage) === 'free'
+  const free = isFree ? widgetFree(w, i) : null
 
   return (
     <div class="inspector">
@@ -696,6 +706,27 @@ function Inspector(props: { ctx: Ctx; w: SiteWidget; d: SiteDesign; apply: Apply
         <Seg label={ta('ed.onPhone')} value={w.layout.mobile} options={[['full', ta('ed.full')], ['half', ta('ed.half')], ['hide', ta('ed.hide')]]} onChange={(v) => apply(D.setWidgetLayout(w.id, { mobile: v }))} />
         <Seg label={ta('ed.onDesktop')} value={w.layout.desktop} options={[['show', ta('ed.show')], ['hide', ta('ed.hide')]]} onChange={(v) => apply(D.setWidgetLayout(w.id, { desktop: v }))} />
         <Seg label={ta('ed.align')} value={w.layout.align} options={[['left', ta('st.left')], ['center', ta('st.center')], ['right', ta('st.right')]]} onChange={(v) => apply(D.setWidgetLayout(w.id, { align: v }))} />
+        {isFree && free && (
+          <div class="free-fields">
+            <p class="muted small">{ta('ed.freeHint')}</p>
+            <div class="free-nudge">
+              <button type="button" class="btn btn-small" onClick={() => apply(D.setWidgetFree(w.id, { x: 0 }))}>{ta('ed.alignLeft')}</button>
+              <button type="button" class="btn btn-small" onClick={() => apply(D.setWidgetFree(w.id, { y: 0 }))}>{ta('ed.alignTop')}</button>
+            </div>
+            <Range label={ta('ed.x')} value={free.x} min={0} max={1200} unit="px" onChange={(v) => apply(D.setWidgetFree(w.id, { x: v }), `free:${w.id}:x`)} />
+            <Range label={ta('ed.y')} value={free.y} min={0} max={4000} unit="px" onChange={(v) => apply(D.setWidgetFree(w.id, { y: v }), `free:${w.id}:y`)} />
+            <Range label={ta('ed.w')} value={free.w} min={120} max={960} unit="px" onChange={(v) => apply(D.setWidgetFree(w.id, { w: v }), `free:${w.id}:w`)} />
+            <Range label={ta('ed.h')} value={free.h} min={60} max={1200} unit="px" onChange={(v) => apply(D.setWidgetFree(w.id, { h: v }), `free:${w.id}:h`)} />
+            <Range label={ta('ed.rotate')} value={free.rot} min={-30} max={30} unit="°" onChange={(v) => apply(D.setWidgetFree(w.id, { rot: v }), `free:${w.id}:rot`)} />
+            <div class="field">
+              <span class="field-label">{ta('ed.layer')} <span class="muted">{free.z}</span></span>
+              <div class="choice-row">
+                <button type="button" class="btn btn-small" onClick={() => apply(D.shiftWidgetLayer(w.id, -1))}>{ta('ed.back')}</button>
+                <button type="button" class="btn btn-small" onClick={() => apply(D.shiftWidgetLayer(w.id, 1))}>{ta('ed.front')}</button>
+              </div>
+            </div>
+          </div>
+        )}
         {d.pages.length > 1 && (
           <Select
             label={ta('ed.movePage')}

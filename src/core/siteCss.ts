@@ -1,11 +1,22 @@
-import { FONT_STACKS, pageWidgets, type DividerId, type PatternId, type SiteDesign, type ThemeTokens } from './design.ts'
+import {
+  FREE_CANVAS,
+  FONT_STACKS,
+  pageLayout,
+  pageWidgets,
+  widgetFree,
+  type DividerId,
+  type PatternId,
+  type SiteDesign,
+  type ThemeTokens,
+} from './design.ts'
 import { ROOM_CSS } from './roomCss.ts'
 import { assetPath, type Project } from './schema.ts'
 
 /**
  * style.css for a design. Every value placed in CSS comes from an enum, a validated #rrggbb colour,
  * a bounded integer, or a validated id, so owner input cannot break out of a declaration.
- * Layout is a CSS grid: N columns on wide screens, 2 on phones. No absolute positioning.
+ * Grid pages use a CSS grid: N columns on wide screens, 2 on phones. Free pages use a fixed-width
+ * design canvas with bounded percentages; phones fall back to a readable single column.
  */
 export function designCss(pub: Project, url: (path: string) => string): string {
   const d = pub.web.draft
@@ -100,6 +111,8 @@ img{max-width:100%}
 .small{font-size:.85em}
 .page-grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:14px;align-items:start}
 .cols-1{--cols:1}.cols-2{--cols:2}.cols-3{--cols:3}.cols-4{--cols:4}
+.page-free{position:relative;width:100%;height:var(--free-h,720px)}
+.page-free>.w{position:absolute;box-sizing:border-box}
 .w{min-width:0;grid-column:span 1}
 .w h2{font-family:var(--hfont);font-size:1.2em;line-height:1.2;margin:0 0 8px}
 .w p{margin:0 0 8px}
@@ -170,7 +183,7 @@ figcaption{font-size:.85em;opacity:.8;margin-top:6px}
 .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .site-footer{margin-top:28px;color:var(--muted);font-size:.9em;text-align:center}
 .webring a{margin:0 6px}
-@media (max-width:640px){.page-grid{--cols:2!important;gap:12px}.wrap{padding:14px 12px 28px}.about-photo{width:42%}}
+@media (max-width:640px){.page-grid{--cols:2!important;gap:12px}.page-free{height:auto;display:grid;gap:12px}.page-free>.w{position:static;width:auto!important;min-height:0!important;transform:none!important}.wrap{padding:14px 12px 28px}.about-photo{width:42%}}
 @media (prefers-reduced-motion:reduce){.welcome-banner span{animation:none;padding-left:0}.motion-bob svg,.motion-bob img,.motion-spin svg,.motion-spin img,.motion-blink svg,.motion-blink img,.px-boo{animation:none}}
 `
 
@@ -256,18 +269,33 @@ function widgetRules(d: SiteDesign): string {
   const phone: string[] = []
   const desk: string[] = []
   for (const page of d.pages) {
-    for (const w of pageWidgets(d, page.id)) {
+    const freePage = pageLayout(page) === 'free'
+    const list = pageWidgets(d, page.id)
+    for (const [i, w] of list.entries()) {
       const sel = `.w-${w.id}`
-      const span = Math.min(w.layout.span, page.columns)
-      const decl = [`grid-column:span ${span}`]
+      const decl = freePage
+        ? (() => {
+            const f = widgetFree(w, i)
+            const rot = f.rot + (w.style.tilt ? w.style.tilt * 0.8 : 0)
+            return [
+              `left:${(f.x / FREE_CANVAS.width) * 100}%`,
+              `top:${f.y}px`,
+              `width:${(f.w / FREE_CANVAS.width) * 100}%`,
+              `min-height:${f.h}px`,
+              `z-index:${f.z}`,
+              ...(rot ? [`transform:rotate(${rot}deg)`] : []),
+            ]
+          })()
+        : [`grid-column:span ${Math.min(w.layout.span, page.columns)}`]
       if (w.style.bg) decl.push(`background:${w.style.bg}`)
       if (w.style.fg) decl.push(`color:${w.style.fg}`)
-      if (w.style.tilt) decl.push(`transform:rotate(${w.style.tilt * 0.8}deg)`)
+      if (!freePage && w.style.tilt) decl.push(`transform:rotate(${w.style.tilt * 0.8}deg)`)
       if (w.layout.align !== 'left') decl.push(`text-align:${w.layout.align}`, `--j:${w.layout.align === 'center' ? 'center' : 'flex-end'}`)
       else decl.push('--j:flex-start')
       wide.push(`${sel}{${decl.join(';')}}`)
       if (w.style.fg) wide.push(`${sel} a,${sel} h2{color:inherit}`)
       if (w.layout.mobile === 'hide') phone.push(`${sel}{display:none}`)
+      else if (freePage) phone.push(`${sel}{grid-column:1/-1}`)
       else phone.push(`${sel}{grid-column:span ${w.layout.mobile === 'half' ? 1 : 2}}`)
       if (w.layout.desktop === 'hide') desk.push(`${sel}{display:none}`)
     }
