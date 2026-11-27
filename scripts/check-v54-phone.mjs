@@ -64,7 +64,7 @@ const read = () =>
 const { vw, vh, dockTop, spots } = await read()
 const primary = spots.filter((s) => !s.id.startsWith('memory:'))
 console.log('viewport  ', `${vw}×${vh}`, '| dock top', dockTop)
-console.log('hotspots  ', primary.length, '|', primary.map((s) => s.id).join(' '))
+console.log('hotspots  ', primary.length, '|', primary.map((s) => `${s.id}(${s.w}×${s.h})`).join(' '))
 console.log('off-screen', primary.filter((s) => !s.onScreen).map((s) => `${s.id}@${s.x},${s.y}`).join(' ') || '(none)')
 console.log('hidden    ', primary.filter((s) => s.hidden).map((s) => s.id).join(' ') || '(none)')
 console.log('under bar ', primary.filter((s) => dockTop !== null && s.y + 30 > dockTop).map((s) => `${s.id}@${s.cy}`).join(' ') || '(none)')

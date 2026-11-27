@@ -134,6 +134,7 @@ const fired = await waitFor(
   'a fire',
 )
 const strip = await page.evaluate(() => ({
+  now: document.querySelector('.gs-now')?.textContent ?? '',
   what: document.querySelector('.gs-fire-what')?.textContent ?? '',
   button: document.querySelector('.gs-fire-no')?.textContent ?? '',
 }))

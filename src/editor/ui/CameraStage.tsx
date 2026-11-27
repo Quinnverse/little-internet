@@ -109,15 +109,17 @@ export function CameraStage(props: {
             <span style={{ width: `${Math.round((props.hold?.p ?? 0) * 100)}%` }} />
           </div>
           <p class="gs-now">
-            {props.hold && props.hold.p < 1
-              ? ta('cam.holding', { what: ta(`cam.g.${props.hold.kind}`) })
-              : props.seen
-                ? ta('cam.seen', { what: props.seen })
-                : props.mode === 'draw'
-                  ? props.pen
-                    ? ta('cam.penDown')
-                    : ta('cam.penUp')
-                  : ta('cam.waiting')}
+            {props.fire
+              ? ta('cam.fireNow')
+              : props.hold && props.hold.p < 1
+                ? ta('cam.holding', { what: ta(`cam.g.${props.hold.kind}`) })
+                : props.seen
+                  ? ta('cam.seen', { what: props.seen })
+                  : props.mode === 'draw'
+                    ? props.pen
+                      ? ta('cam.penDown')
+                      : ta('cam.penUp')
+                    : ta('cam.waiting')}
           </p>
           {props.fire && props.onDisown && (
             <p class="gs-fire">

@@ -63,7 +63,7 @@ export type ViewOptions = {
   onContextRestored?: () => void
 }
 
-type Hot = { id: string; el: HTMLButtonElement; anchor: () => THREE.Vector3; wall?: number }
+type Hot = { id: string; el: HTMLButtonElement; anchor: () => THREE.Vector3; wall?: number; half?: number }
 
 const TARGET = new THREE.Vector3(3, 1.0, 3)
 /** Closest the camera may get to its target: close enough to read a diary page or a mug's pattern. */
@@ -554,16 +554,18 @@ export class RoomView {
       const p = hot.anchor().project(this.camera)
       const rawX = ((p.x + 1) / 2) * w
       const rawY = ((1 - p.y) / 2) * h
-      // A dot whose centre has left the picture goes with its object; one that is only half out gets nudged in, so
-      // it is never sliced by the edge of the screen.
-      let show = p.z < 1 && rawX > 0 && rawX < w && rawY > 0 && rawY < h
+      // The dot's own half size: measured once, so the clamp matches whatever touch target the CSS gives it.
+      if (!hot.half) hot.half = hot.el.offsetWidth / 2 || 22
+      const halfDot = hot.half
+      // A dot whose object has left the picture goes with it. Half a dot of slack, so something just off the edge
+      // still says "here I am"; anything further is nudged back inside and never sliced by the frame.
+      let show = p.z < 1 && rawX > -halfDot && rawX < w + halfDot && rawY > -halfDot && rawY < h + halfDot
       if (hot.wall !== undefined) show = show && (this.shell.walls[hot.wall]?.alpha ?? 1) > 0.6
       if (this.decorMode && !hot.id.startsWith('memory:')) show = false
       hot.el.style.display = show ? '' : 'none'
       if (show) {
-        const inset = hot.el.classList.contains('hotspot-small') ? 10 : 18
-        const px = Math.min(w - inset, Math.max(inset, rawX))
-        const py = Math.min(h - inset, Math.max(inset, rawY))
+        const px = Math.min(w - halfDot - 1, Math.max(halfDot + 1, rawX))
+        const py = Math.min(h - halfDot - 1, Math.max(halfDot + 1, rawY))
         hot.el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%)`
         // Keep the name tag inside the screen: shift it away from the edge it would cross.
         const half = Math.min(80, hot.el.dataset.tip ? 0 : 70)
