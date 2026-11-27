@@ -47,5 +47,8 @@ export function publicProjection(p: Project, which: DesignChoice = 'published'):
     guestbook: p.web.guestbook,
   }
   void shareableIds
-  return { ...p, posts, gifts, assets, recordings, room, web }
+  // Moments are the owner's own time — a birthday, a private note on a reel. They are never part of
+  // anything that leaves the device, so the projection carries an empty shelf.
+  const { moments: _privateMoments, ...rest } = p
+  return { ...rest, moments: { calendar: [], rites: [], reels: [] }, posts, gifts, assets, recordings, room, web }
 }

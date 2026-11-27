@@ -23,6 +23,7 @@ export function toStored(p: Project): { stored: StoredProject; files: Map<string
     links: p.links,
     webring: p.webring,
     room: p.room,
+    moments: p.moments,
     assets,
     recordings,
   }

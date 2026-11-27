@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { FIELD_KEYS, MAX_TAGS, POST_KINDS, TAG_PATTERN } from './archive.ts'
 import { LetterSchema } from './letter.ts'
 import { designFromLegacy, designIssues, WebStateSchema, type WebState } from './design.ts'
+import { EMPTY_MOMENTS, migrateMoments, MomentsSchema, type Moments } from './moments.ts'
 import { defaultRoom, migrateRoomInput, RoomSchema, roomIssues, type Room } from './room.ts'
 import { httpUrl, id, isoDate, line, text } from './validators.ts'
 
@@ -152,10 +153,13 @@ const ProjectShape = {
   gifts: z.array(GiftSchema).max(300).default([]),
   // Added with the 3D home: older saves have no room and load with the default one.
   room: z.preprocess(migrateRoomInput, RoomSchema).default(() => defaultRoom()),
+  // Moments (V6.1): the days that matter, the rites you keep, the reels on the shelf. Never published.
+  moments: z.preprocess((v) => migrateMoments(v ?? EMPTY_MOMENTS), MomentsSchema).default(() => EMPTY_MOMENTS),
 }
 
 type Refinable = {
   room: Room
+  moments: Moments
   recordings: { id: string }[]
   web: WebState
   posts: z.infer<typeof PostSchema>[]

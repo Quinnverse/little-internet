@@ -24,6 +24,7 @@ import { Sheet } from './common.tsx'
 import { PEOPLE_ON, PeopleSheet } from './PeopleSheet.tsx'
 import {CameraControl} from './CameraControl.tsx'
 import { LivingClock } from './LivingClock.tsx'
+import { MomentStudio } from './MomentStudio.tsx'
 import { BooBubble, type BubbleTone } from './BooBubble.tsx'
 import { FirstDay } from './FirstDay.tsx'
 import { DailyGoals } from './DailyGoals.tsx'
@@ -63,6 +64,7 @@ type Panel =
   | { kind: 'light' }
   | { kind: 'people'; startTab?: 'inbox' | 'friends' | 'sent' }
   | { kind: 'living'; scene: LivingScene }
+  | { kind: 'moments' }
 
 const ASSIST_KEY = 'li-assist'
 const assistPref = () => {
@@ -662,6 +664,9 @@ export function Home(props: { ctx: Ctx }) {
                   </button>
                 </>
               )}
+              <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); open({ kind: 'moments' }) }}>
+                <Icon name="cassette" size={18} /><span>{lang === 'zh' ? '纪念日与仪式' : 'Dates and little rites'}</span>
+              </button>
               <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); open({ kind: 'settings' }) }}>
                 <Icon name="gear" size={18} /><span>{t('hud.settings')}</span>
               </button>
@@ -745,6 +750,7 @@ export function Home(props: { ctx: Ctx }) {
       )}
       {panel?.kind === 'people' && <PeopleSheet ctx={ctx} heartDraft={heartLetter} startTab={panel.startTab} onClose={()=>{setHeartLetter(false);close()}} onUnread={setUnread} />}
       {panel?.kind === 'light' && <LightSheet ctx={ctx} onClose={close} />}
+      {panel?.kind === 'moments' && <MomentStudio ctx={ctx} onClose={close} />}
       {previewing && <Preview project={ctx.project} design={previewing} onClose={() => setPreviewing(false)} />}
       {atelier && (
         <WebAtelier

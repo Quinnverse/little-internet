@@ -6,6 +6,7 @@ import { strToU8, unzipSync, zipSync } from 'fflate'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { exportSite } from '../src/core/exportZip.ts'
 import { starterDesign } from '../src/core/design.ts'
+import { EMPTY_MOMENTS } from '../src/core/moments.ts'
 import { defaultRoom } from '../src/core/room.ts'
 import type { Project } from '../src/core/schema.ts'
 import { createApp } from '../server/index.ts'
@@ -23,6 +24,7 @@ const project = (slug: string, extra: Partial<Project> = {}): Project => ({
   webring: {},
   gifts: [],
   room: defaultRoom(),
+  moments: EMPTY_MOMENTS,
   assets: [],
   recordings: [],
   ...extra,

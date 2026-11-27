@@ -1,6 +1,7 @@
 // Pure editor commands. Every data change in the UI goes through one of these and is
 // then validated by `parseProject` in the store (Requirement 3.1).
 import type { PostKind } from '../core/archive.ts'
+import { EMPTY_MOMENTS, newId, type Moments } from '../core/moments.ts'
 import { designAssetRefs, starterDesign, type GuestNote, type SiteDesign, type StyleId } from '../core/design.ts'
 import type { DesignOp } from '../core/designOps.ts'
 import type {
@@ -59,6 +60,7 @@ export function createProject(input: NewProjectInput): Project {
     webring: {},
     gifts: [],
     room: defaultRoom(),
+    moments: EMPTY_MOMENTS,
     assets: [],
     recordings: [],
   }
@@ -485,3 +487,33 @@ export const setWelcome =
     const { welcomeRecordingId: _w, ...room } = p.room
     return { ...p, room: recordingId === null ? room : { ...room, welcomeRecordingId: recordingId } }
   }
+
+// ------------------------------------------------------------------ moments
+
+/** Every edit below is a pure function of the previous project: undo works without special cases. */
+export const setMoments =
+  (fn: (m: Moments) => Moments): Command =>
+  (p) => ({ ...p, moments: fn(p.moments) })
+
+export const addMomentDay =
+  (input: { title: string; date: string; yearly?: boolean; note?: string }): Command =>
+  (p) => ({
+    ...p,
+    moments: {
+      ...p.moments,
+      calendar: [
+        ...p.moments.calendar,
+        {
+          id: newId('day'),
+          title: input.title.trim().slice(0, 60),
+          date: input.date,
+          yearly: input.yearly ?? true,
+          note: (input.note ?? '').slice(0, 280),
+        },
+      ],
+    },
+  })
+
+export const removeMomentDay =
+  (id: string): Command =>
+  (p) => ({ ...p, moments: { ...p.moments, calendar: p.moments.calendar.filter((d) => d.id !== id) } })

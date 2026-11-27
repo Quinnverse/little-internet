@@ -361,6 +361,39 @@ function roomArb(postIds: string[], recordingIds: string[]): fc.Arbitrary<Room> 
     })
 }
 
+/** A few real moments: valid dates only, titles never empty, so the schema accepts them. */
+export const momentsArb = fc.record({
+  calendar: fc.array(
+    fc.record({
+      id: fc.stringMatching(/^[a-z0-9-]{3,12}$/),
+      title: lineArb(60).map((t) => t.trim() || 'a day'),
+      date: fc.constantFrom('2026-11-28', '1998-04-12', '2027-01-01', '2025-02-28'),
+      yearly: fc.boolean(),
+      note: lineArb(200),
+    }),
+    { maxLength: 3 },
+  ).map((xs) => xs.filter((x, i, all) => all.findIndex((y) => y.id === x.id) === i)),
+  rites: fc.array(
+    fc.record({
+      id: fc.stringMatching(/^[a-z0-9-]{3,12}$/),
+      kind: fc.constantFrom('candle', 'tea', 'window', 'record', 'bath', 'letter'),
+      note: lineArb(140),
+      days: fc.array(fc.constantFrom('2026-11-28', '2026-11-27', '2026-01-02'), { maxLength: 4 }),
+    }),
+    { maxLength: 3 },
+  ),
+  reels: fc.array(
+    fc.record({
+      id: fc.stringMatching(/^[a-z0-9-]{3,12}$/),
+      title: lineArb(60).map((t) => t.trim() || 'a reel'),
+      kind: fc.constantFrom('film', 'tape', 'song'),
+      note: lineArb(300),
+      hue: fc.integer({ min: 0, max: 359 }),
+    }),
+    { maxLength: 3 },
+  ),
+})
+
 export const projectArb: fc.Arbitrary<Project> = fc
   .record({
     site: fc.record({
@@ -392,8 +425,9 @@ export const projectArb: fc.Arbitrary<Project> = fc
         designArb(bases.map((p) => p.id), decoIds, rest.site.title),
         designArb(bases.map((p) => p.id), decoIds, rest.site.title),
         roomArb(bases.map((p) => p.id), rest.recordings.map((r) => r.id)),
+        momentsArb,
       )
-      .map(([images, draft, pubDesign, room]) => ({
+      .map(([images, draft, pubDesign, room, moments]) => ({
         schemaVersion: 2 as const,
         ...rest,
         assets: [...assets, ...decorations],
@@ -403,6 +437,7 @@ export const projectArb: fc.Arbitrary<Project> = fc
           guestbook,
         },
         room,
+        moments,
         posts: bases.map((p, i) => ({ ...p, imageIds: images[i]! })),
       }))
       .map((proj) => {

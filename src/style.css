@@ -1719,3 +1719,185 @@ button.mail-row { cursor: pointer; }
   .living, .desk-stars i, .desk-lamp-glow, .desk-leaf, .desk-shooting, .record-vinyl, .letter-bulb, .sky-candle b { animation: none !important; }
 }
 
+
+/* ------------------------------------------------------------------ Moment Studio (V6.1)
+   The part of the home that keeps time: days that matter, small rites, the reel shelf.
+   Paper, warm ink, no neon — it should feel like a corkboard, not a dashboard. */
+.moment { display: grid; gap: 14px; }
+.moment-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(224, 138, 93, .12); }
+.moment-tab {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 10px; border: 0; border-radius: 999px; background: transparent;
+  font: inherit; font-size: .9rem; font-weight: 700; color: var(--muted); cursor: pointer;
+}
+.moment-tab.is-on { background: var(--card); color: var(--ink); box-shadow: 0 2px 10px rgba(60, 35, 20, .12); }
+.moment-n { font-size: .7rem; font-weight: 700; opacity: .72; padding: 1px 6px; border-radius: 999px; background: rgba(60, 35, 20, .08); }
+.moment-body { display: grid; gap: 14px; }
+
+.moment-hero {
+  display: grid; justify-items: center; gap: 2px; padding: 18px 16px 16px;
+  border-radius: 18px; border: 1px solid var(--line);
+  background: radial-gradient(120% 120% at 50% 0%, #fff7e6 0%, #fbeed7 55%, #f6e4c8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.moment-hero.is-today { background: radial-gradient(120% 120% at 50% 0%, #ffe9c9 0%, #fbd9b4 55%, #f6c9a0 100%); }
+.moment-hero-k { margin: 0; font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.moment-hero-n { font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.moment-hero-l { margin: 0; font-size: .8rem; color: var(--muted); }
+.moment-hero-t { margin: 8px 0 0; font-size: 1.02rem; font-weight: 800; color: var(--ink); }
+.moment-hero-d { margin: 0; font-size: .76rem; color: var(--muted); }
+.moment-empty { margin: 0; font-size: .86rem; color: var(--muted); text-align: center; max-width: 34ch; line-height: 1.5; }
+
+.moment-form { display: grid; grid-template-columns: minmax(0, 1fr) 148px; gap: 8px; align-items: end; }
+/* Field, then date; checkbox on the left of the second row, its button on the right. */
+.moment-form .btn { grid-column: -2 / -1; justify-self: stretch; }
+.moment-field { display: grid; gap: 4px; min-width: 0; }
+.moment-field > span { font-size: .74rem; font-weight: 700; color: var(--muted); }
+.moment-field input, .moment-field select {
+  width: 100%; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--ink); font: inherit; font-size: .9rem;
+}
+.moment-check { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; color: var(--muted); align-self: center; }
+.moment-check input { width: 18px; height: 18px; margin: 0; flex: none; }
+.moment-form .btn { padding: 10px 16px; }
+.moment-kind { max-width: 148px; }
+
+.moment-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.moment-row {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) 36px; gap: 10px; align-items: center;
+  padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+}
+.moment-row.is-today { border-color: #e6a878; background: #fff4e4; }
+.moment-when { display: grid; gap: 1px; }
+.moment-when b { font-size: .86rem; color: var(--ink); }
+.moment-when small { font-size: .72rem; color: var(--accent); font-weight: 700; }
+.moment-what { display: grid; gap: 2px; min-width: 0; }
+.moment-what strong { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moment-what small { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.moment-lede { margin: 0; font-size: .84rem; line-height: 1.55; color: var(--muted); }
+.rite-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.rite-card { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.rite-card.is-done { border-color: #e2a274; background: linear-gradient(180deg, #fff6e8, #fdeada); }
+.rite-do {
+  position: relative; display: grid; justify-items: start; gap: 3px; padding: 0; border: 0;
+  background: transparent; text-align: left; cursor: pointer; color: var(--ink); font: inherit;
+}
+.rite-do strong { font-size: .9rem; }
+.rite-do small { font-size: .72rem; color: var(--muted); line-height: 1.35; }
+.rite-art { position: relative; width: 52px; height: 52px; border-radius: 14px; margin-bottom: 3px; background: #f4e6cf; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .65); overflow: hidden; }
+.rite-art::before, .rite-art::after { content: ''; position: absolute; }
+
+/* a candle: wax body, a live flame, a wick */
+.rite-candle .rite-art { background: linear-gradient(180deg, #fdf1d8 0 100%); }
+.rite-candle .rite-art::before {
+  left: 50%; bottom: 9px; width: 16px; height: 24px; margin-left: -8px; border-radius: 3px;
+  background: linear-gradient(180deg, #fff6e2, #f0dcb6); box-shadow: inset -3px 0 0 rgba(180, 140, 90, .18);
+}
+.rite-candle .rite-art::after {
+  left: 50%; top: 11px; width: 9px; height: 13px; margin-left: -4.5px; border-radius: 50% 50% 45% 45%/62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 70%, #fff3b0 0 30%, #ffab3d 31% 70%, #f07b28 71% 100%);
+  box-shadow: 0 0 10px rgba(255, 168, 66, .7);
+}
+
+/* tea: a cup with a handle and a saucer */
+.rite-tea .rite-art { background: linear-gradient(180deg, #fdf2dd 0 100%); }
+.rite-tea .rite-art::before {
+  left: 50%; top: 18px; width: 24px; height: 16px; margin-left: -12px;
+  border-radius: 0 0 11px 11px; background: linear-gradient(180deg, #e7c49a, #d5a970);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .55);
+}
+.rite-tea .rite-art::after {
+  left: 50%; top: 37px; width: 30px; height: 4px; margin-left: -15px; border-radius: 3px;
+  background: #dcc6a4; box-shadow: 0 -2px 0 -1px #efe0c8;
+}
+
+/* a window: two panes, a cross bar, a sill */
+.rite-window .rite-art { background: linear-gradient(180deg, #cfe7f4 0 70%, #f0e2c6 71% 100%); box-shadow: inset 0 0 0 3px #fff8ec; }
+.rite-window .rite-art::before {
+  left: 50%; top: 0; bottom: 14px; width: 3px; margin-left: -1.5px; background: #fff8ec;
+}
+.rite-window .rite-art::after {
+  left: 0; right: 0; top: 24px; height: 3px; background: #fff8ec;
+}
+
+/* a record: vinyl, label, spindle hole */
+.rite-record .rite-art { background: linear-gradient(180deg, #fdf2dd 0 100%); }
+.rite-record .rite-art::before {
+  left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%;
+  background: repeating-radial-gradient(circle at 50% 50%, #34261d 0 2px, #453328 2px 3px);
+  box-shadow: 0 2px 6px rgba(60, 35, 20, .35);
+}
+.rite-record .rite-art::after {
+  left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #f4e6cf 0 22%, #d4795a 23% 100%);
+}
+
+/* a bath: the tub and the water line */
+.rite-bath .rite-art { background: linear-gradient(180deg, #fdf2dd 0 100%); }
+.rite-bath .rite-art::before {
+  left: 50%; top: 22px; width: 30px; height: 15px; margin-left: -15px;
+  border-radius: 4px 4px 12px 12px; background: linear-gradient(180deg, #cfe3ec, #a8c9d8);
+  box-shadow: inset 0 5px 0 #fff8ec;
+}
+.rite-bath .rite-art::after {
+  left: 50%; top: 15px; width: 22px; height: 6px; margin-left: -11px; border-radius: 6px;
+  background: rgba(160, 200, 216, .55);
+}
+
+/* a letter: envelope, flap, stamp */
+.rite-letter .rite-art { background: linear-gradient(180deg, #fdf5e6 0 100%); }
+.rite-letter .rite-art::before {
+  left: 50%; top: 50%; width: 34px; height: 22px; margin: -11px 0 0 -17px; border-radius: 3px;
+  background: linear-gradient(180deg, #fffdf7, #f2e6cf); box-shadow: inset 0 1px 0 #fff, 0 2px 5px rgba(60, 35, 20, .18);
+}
+.rite-letter .rite-art::after {
+  left: 50%; top: 50%; width: 34px; height: 11px; margin: -11px 0 0 -17px;
+  background: linear-gradient(180deg, #efe0c6, transparent 92%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: .9;
+}
+
+.rite-mark {
+  position: absolute; right: 0; top: 0; width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center; font-size: .72rem; font-weight: 800; color: #fff;
+  background: var(--accent); opacity: 0; transform: scale(.7); transition: opacity .18s ease, transform .18s ease;
+}
+.rite-card.is-done .rite-mark { opacity: 1; transform: scale(1); }
+.rite-note {
+  width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px;
+  background: #fffdf7; color: var(--ink); font: inherit; font-size: .78rem;
+}
+.rite-count { margin: 0; font-size: .7rem; color: var(--muted); }
+
+.reel-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+.reel-spine { display: grid; gap: 6px; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; }
+.reel-cover {
+  position: relative; display: block; height: 76px; border-radius: 8px;
+  background: linear-gradient(135deg, hsl(var(--reel-hue, 28) 64% 74%), hsl(calc(var(--reel-hue, 28) + 24) 46% 48%));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 6px 14px rgba(60, 35, 20, .18);
+}
+.reel-cover::after {
+  content: ''; position: absolute; left: 9px; top: 0; bottom: 0; width: 4px;
+  background: rgba(255, 255, 255, .5); border-radius: 2px;
+}
+.reel-spine.is-on .reel-cover { box-shadow: inset 0 0 0 2px var(--accent), 0 8px 18px rgba(60, 35, 20, .22); }
+.reel-meta { display: grid; gap: 1px; }
+.reel-meta strong { font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reel-meta small { font-size: .72rem; color: var(--muted); }
+.reel-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fffdf7; }
+.reel-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.reel-card textarea {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--ink); font: inherit; font-size: .86rem; resize: vertical;
+}
+.reel-card-actions { display: flex; gap: 8px; }
+.moment-privacy { margin: 0; font-size: .72rem; color: var(--muted); text-align: center; }
+
+@media (max-width: 640px) {
+  .moment-form { grid-template-columns: 1fr; }
+  .moment-check { padding-bottom: 0; }
+  .moment-row { grid-template-columns: 74px minmax(0, 1fr) 32px; }
+  .rite-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .moment-hero-n { font-size: 40px; }
+}
