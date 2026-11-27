@@ -33,10 +33,10 @@ export type LightMode = (typeof LIGHTS)[number]
 export type DecorKind = (typeof DECOR_KINDS)[number]
 export type MemoryKind = (typeof MEMORY_KINDS)[number]
 
-export const MAX_DECOR = 12
+export const MAX_DECOR = 16
 export const MAX_MEMORY_OBJECTS = 40
 
-type SlotGroup = 'shelf' | 'desk' | 'sill' | 'wall' | 'cabinet'
+type SlotGroup = 'shelf' | 'desk' | 'sill' | 'wall' | 'cabinet' | 'ledge'
 
 export const SLOT_GROUPS: Record<SlotGroup, readonly string[]> = {
   shelf: ['shelf-1', 'shelf-2', 'shelf-3', 'shelf-4', 'shelf-5', 'shelf-6'],
@@ -45,6 +45,8 @@ export const SLOT_GROUPS: Record<SlotGroup, readonly string[]> = {
   wall: ['wall-1', 'wall-2', 'wall-3', 'wall-4'],
   // The dresser top: a drawer/cabinet surface for small keepsakes, clear of the window sill.
   cabinet: ['cabinet-1', 'cabinet-2', 'cabinet-3'],
+  // The villa's partition top: two extra keepsake spots that only exist in the bigger home.
+  ledge: ['ledge-1', 'ledge-2'],
 }
 
 export const SLOTS: readonly string[] = [
@@ -53,18 +55,54 @@ export const SLOTS: readonly string[] = [
   ...SLOT_GROUPS.sill,
   ...SLOT_GROUPS.wall,
   ...SLOT_GROUPS.cabinet,
+  ...SLOT_GROUPS.ledge,
 ]
 
 /** Which slot groups each memory kind may use, in order of preference. */
 export const KIND_GROUPS: Record<MemoryKind, readonly SlotGroup[]> = {
-  shell: ['shelf', 'sill', 'desk', 'cabinet'],
-  candle: ['desk', 'shelf', 'sill', 'cabinet'],
-  book: ['shelf', 'desk', 'cabinet'],
-  flower: ['sill', 'desk', 'shelf', 'cabinet'],
-  cassette: ['shelf', 'desk', 'cabinet'],
+  shell: ['shelf', 'sill', 'desk', 'cabinet', 'ledge'],
+  candle: ['desk', 'shelf', 'sill', 'cabinet', 'ledge'],
+  book: ['shelf', 'desk', 'cabinet', 'ledge'],
+  flower: ['sill', 'desk', 'shelf', 'cabinet', 'ledge'],
+  cassette: ['shelf', 'desk', 'cabinet', 'ledge'],
   postcard: ['wall', 'cabinet'],
   photo: ['wall', 'desk', 'shelf', 'cabinet'],
   ticket: ['wall', 'cabinet'],
+}
+
+/**
+ * The two homes are not a colour swap. These numbers are the promise each one makes,
+ * and they are enforced: the cabin is one open room with 12 pieces of furniture and 18
+ * keepsake spots; the villa divides into a main room and a reading nook, holds 16 pieces
+ * and 20 keepsakes (two of them on the partition ledge).
+ */
+export type HouseSpec = {
+  /** Floor cells that can hold furniture (36 minus the built-in furniture). */
+  cells: number
+  /** Rooms the home is divided into. */
+  areas: 1 | 2
+  /** Furniture pieces allowed. */
+  decor: number
+  /** Keepsake spots available. */
+  slots: number
+}
+
+export const HOUSE_SPECS: Record<House, HouseSpec> = {
+  cabin: { cells: 26, areas: 1, decor: 12, slots: SLOTS.length - SLOT_GROUPS.ledge.length },
+  villa: { cells: 26, areas: 2, decor: 16, slots: SLOTS.length },
+}
+
+export function maxDecorFor(house: House): number {
+  return HOUSE_SPECS[house].decor
+}
+
+/** Slots that physically exist in this home. */
+export function slotsFor(house: House): readonly string[] {
+  return house === 'villa' ? SLOTS : SLOTS.filter((s) => !SLOT_GROUPS.ledge.includes(s))
+}
+
+export function slotCountFor(house: House): number {
+  return slotsFor(house).length
 }
 
 /** Cells taken by built-in furniture (x to the right, z toward the viewer). */
@@ -139,6 +177,9 @@ export function roomIssues(room: Room): string[] {
   const issues: string[] = []
   const seenCells = new Set<string>()
   const ids = new Set<string>()
+  const maxDecor = maxDecorFor(room.house)
+  if (room.decor.length > maxDecor) issues.push(`${room.house} holds ${maxDecor} pieces of furniture, not ${room.decor.length}`)
+  const slotsHere = slotsFor(room.house)
   for (const d of room.decor) {
     if (ids.has(d.id)) issues.push(`duplicate decor id ${d.id}`)
     ids.add(d.id)
@@ -154,8 +195,25 @@ export function roomIssues(room: Room): string[] {
     memIds.add(m.id)
     if (slots.has(m.slot)) issues.push(`slot ${m.slot} holds two objects`)
     slots.add(m.slot)
-    if (!slotAllowed(m.kind, m.slot)) issues.push(`${m.kind} cannot sit in ${m.slot}`)
+    if (!slotsHere.includes(m.slot)) issues.push(`${m.slot} does not exist in a ${room.house}`)
+    else if (!slotAllowed(m.kind, m.slot)) issues.push(`${m.kind} cannot sit in ${m.slot}`)
   }
+  return issues
+}
+
+/**
+ * What stops this room from moving into another house right now, in plain words.
+ * Switching home never silently throws the owner's things away: they are told what
+ * to put away first, and nothing changes until they decide.
+ */
+export function houseSwitchIssues(room: Room, house: House): string[] {
+  if (room.house === house) return []
+  const issues: string[] = []
+  const maxDecor = maxDecorFor(house)
+  if (room.decor.length > maxDecor) issues.push(`furniture:${room.decor.length - maxDecor}`)
+  const slotsHere = slotsFor(house)
+  const orphans = room.memory.filter((m) => !slotsHere.includes(m.slot))
+  if (orphans.length) issues.push(`keepsakes:${orphans.length}`)
   return issues
 }
 
@@ -171,15 +229,16 @@ export function slotAllowed(kind: MemoryKind, slot: string): boolean {
 /** Slots a kind may use that are not taken (optionally ignoring one object, for moves). */
 export function freeSlotsFor(room: Room, kind: MemoryKind, ignoreId?: string): string[] {
   const taken = new Set(room.memory.filter((m) => m.id !== ignoreId).map((m) => m.slot))
+  const here = slotsFor(room.house)
   const out: string[] = []
-  for (const g of KIND_GROUPS[kind]) for (const s of SLOT_GROUPS[g]) if (!taken.has(s)) out.push(s)
+  for (const g of KIND_GROUPS[kind]) for (const s of SLOT_GROUPS[g]) if (!taken.has(s) && here.includes(s)) out.push(s)
   return out
 }
 
-/** How many keepsake spots (shelves, desk, sill, wall) are still empty. */
+/** How many keepsake spots are still empty in this home. */
 export function freeSlotsAll(room: Room): number {
   const taken = new Set(room.memory.map((m) => m.slot))
-  return SLOTS.filter((x) => !taken.has(x)).length
+  return slotsFor(room.house).filter((x) => !taken.has(x)).length
 }
 
 export function autoSlot(room: Room, kind: MemoryKind): string | undefined {

@@ -3,7 +3,7 @@ import { publicProjection } from '../../core/privacy.ts'
 import type { Post, Project } from '../../core/schema.ts'
 import type { RoomView } from '../../room3d/view.ts'
 import { moveDecor, updateRoomSkin, updateSite, type Command } from '../commands.ts'
-import { getLang, setLang, t, useLang } from '../i18n.ts'
+import { getLang, setLang, t, useLang, type Key } from '../i18n.ts'
 import { run, type Ctx } from './common.tsx'
 import { Decorate } from './Decorate.tsx'
 import { EntrySheet } from './EntrySheet.tsx'
@@ -19,7 +19,7 @@ import { WebAtelier } from './atelier/WebAtelier.tsx'
 import { ComputerSheet, DoorSheet, MoveSheet, republish, WalkSheet, type ComputerChoice } from './Neighbourhood.tsx'
 import { ta } from '../i18nAtelier.ts'
 import { hasKey, savedServer, siteStatus, siteUrl } from '../publish.ts'
-import { LIGHTS } from '../../core/room.ts'
+import { LIGHTS, maxDecorFor } from '../../core/room.ts'
 import { Sheet } from './common.tsx'
 import { PEOPLE_ON, PeopleSheet } from './PeopleSheet.tsx'
 import {CameraControl} from './CameraControl.tsx'
@@ -33,9 +33,12 @@ import {
   completeStep,
   loadOnboarding,
   notedWalk,
+  replayJourney,
   saveOnboarding,
+  setPaused,
+  skipStep,
   type DailyGoal,
-  type FirstDayStep,
+  type JourneyStep,
   type Onboarding,
 } from '../../core/onboarding.ts'
 import { flushOutbox, inbox as fetchInbox } from '../people.ts'
@@ -82,6 +85,8 @@ export function Home(props: { ctx: Ctx }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [view, setView] = useState<RoomView | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
+  /** Dollhouse view: walls cut away so the whole room can be arranged or photographed. */
+  const [cutWalls, setCutWalls] = useState(false)
   const [cameraMode, setCameraMode] = useState<'life' | 'layout'>('life')
   const toggleCameraMode = () => {
     const next = cameraMode === 'life' ? 'layout' : 'life'
@@ -114,28 +119,72 @@ export function Home(props: { ctx: Ctx }) {
     setBooTone(tone)
     setBooLine(line)
   }
-  const markStep = (step: FirstDayStep) => {
+  const markStep = (step: JourneyStep) => {
     const wasDone = onboardingRef.current.done.includes(step)
     updateOnboarding((o) => completeStep(o, step))
     if (!wasDone) {
-      const praise: Record<FirstDayStep, string> = {
-        walk: getLang() === 'zh' ? '你走得很稳！家里每个角落都看看。' : 'Nice walking! Every corner is yours to see.',
-        diary: getLang() === 'zh' ? '写下来了。这是只属于你的记录。' : 'You wrote it down. That record is just yours.',
-        pet: getLang() === 'zh' ? '有你陪着，真好。' : 'It’s nice having you here.',
-        decorate: getLang() === 'zh' ? '家里变样了，我很喜欢。' : 'The place looks different. I like it.',
-        website: getLang() === 'zh' ? '你的网站工坊打开了，随心布置吧。' : 'Your website studio is open. Make it yours.',
-        publish: getLang() === 'zh' ? '门开了。想来的人可以进来了。' : 'The door is open. People can come in now.',
+      const praise: Record<JourneyStep, string> = {
+        arrive: getLang() === 'zh' ? '门开了。欢迎回来。' : 'The door is open. Welcome back.',
+        key: getLang() === 'zh' ? '钥匙收好了。这里是你的。' : 'The key is yours. This place is yours.',
+        name: getLang() === 'zh' ? '名字挺好听的。' : 'That name suits you.',
+        house: getLang() === 'zh' ? '这个家很合你。' : 'This home suits you.',
+        enter: getLang() === 'zh' ? '你走得很稳！家里每个角落都看看。' : 'Nice walking! Every corner is yours to see.',
+        boo: getLang() === 'zh' ? '有你陪着，真好。' : 'It’s nice having you here.',
+        place: getLang() === 'zh' ? '家里变样了，我很喜欢。' : 'The place looks different. I like it.',
+        write: getLang() === 'zh' ? '写下来了。这是只属于你的记录。' : 'You wrote it down. That record is just yours.',
+        computer: getLang() === 'zh' ? '你的网站就在这台电脑里。' : 'Your website lives in this computer.',
+        web: getLang() === 'zh' ? '你的网站工坊打开了，随心布置吧。' : 'Your website studio is open. Make it yours.',
+        mail: getLang() === 'zh' ? '信箱在这边。朋友的来信都放这儿。' : 'The mailbox is here. Letters from friends land here.',
+        camera: getLang() === 'zh' ? '我在看着你的手呢。' : 'I can see your hands now.',
       }
       sayBoo(praise[step], 'happy')
     }
   }
+  // Arriving, the key, the name and the house choice happen before this screen exists.
+  // Mark them honestly once, so the journey starts where the person really is.
+  useEffect(() => {
+    const o = onboardingRef.current
+    const known: JourneyStep[] = o.introSeen ? ['arrive', 'key', 'name', 'house'] : ['key', 'name', 'house']
+    if (known.every((s) => o.done.includes(s))) return
+    updateOnboarding((cur) => known.reduce((acc, s) => completeStep(acc, s), cur))
+    // Runs once per home: these steps are facts about the home, not user actions.
+  }, [])
   const markGoal = (goal: DailyGoal) => updateOnboarding((o) => completeGoal(o, goal))
-  const openAtelier = () => { markStep('website'); setAtelier(true) }
+  const openAtelier = () => { markStep('web'); setAtelier(true) }
   const handleGoal = (g: DailyGoal) => {
     if (g === 'write') onPick('diary')
     else if (g === 'company') onPick('pet')
     else if (g === 'neighbour') open({ kind: 'walk' })
     else if (g === 'mail') open({ kind: 'people' })
+  }
+  /** Tapping a step in the guide takes you to the real place it happens — no tutorial popups. */
+  const handleGo = (s: JourneyStep) => {
+    switch (s) {
+      case 'arrive':
+        return setArrival(true)
+      case 'key':
+      case 'name':
+        return open({ kind: 'settings' })
+      case 'house':
+        return startDecorate()
+      case 'enter':
+        return sayBoo(lang === 'zh' ? '点一下地板，我就跟着你走过去。' : 'Tap the floor and I’ll walk over with you.', 'hint')
+      case 'boo':
+        return onPick('pet')
+      case 'place':
+        return startDecorate()
+      case 'write':
+        return onPick('diary')
+      case 'computer':
+        return onPick('computer')
+      case 'web':
+        return openAtelier()
+      case 'mail':
+        return open({ kind: 'people' })
+      case 'camera':
+        if (!perceive) togglePerceive()
+        return
+    }
   }
   const handleWalk = () => {
     const before = onboardingRef.current
@@ -143,10 +192,16 @@ export function Home(props: { ctx: Ctx }) {
     onboardingRef.current = after
     setOnboarding(after)
     saveOnboarding(slug, after)
-    if (!before.done.includes('walk') && after.done.includes('walk')) markStep('walk')
+    if (!before.done.includes('enter') && after.done.includes('enter')) markStep('enter')
   }
   // Letters: the server is contacted only after the owner has opened People once on this device.
   const [perceive,setPerceive]=useState(false)
+  /** Turning the camera on is a real action; what it can see is reported by the camera card itself. */
+  const togglePerceive = () => {
+    const next = !perceive
+    setPerceive(next)
+    if (next) markStep('camera')
+  }
   const [caught,setCaught]=useState(false)
   const [heartLetter,setHeartLetter]=useState(false)
   const [unread, setUnread] = useState(0)
@@ -206,6 +261,7 @@ export function Home(props: { ctx: Ctx }) {
   const finishArrival = () => {
     setArrival(false)
     updateOnboarding((o) => ({ ...o, introSeen: true }))
+    markStep('arrive')
     sayBoo(getLang() === 'zh' ? '欢迎回家！我是 Boo。四处走走吧，点地板我就能跟上。' : 'Welcome home! I’m Boo. Walk around — tap the floor and I’ll follow.', 'greet')
   }
   // Detect first-day steps from real product state — never fake completion.
@@ -215,14 +271,14 @@ export function Home(props: { ctx: Ctx }) {
   useEffect(() => {
     const p = ctx.project
     if (p.posts.length > prevPostCount.current) {
-      markStep('diary')
+      markStep('write')
       markGoal('write')
     }
     prevPostCount.current = p.posts.length
-    if (p.room.decor.length > prevDecorCount.current) markStep('decorate')
+    if (p.room.decor.length > prevDecorCount.current) markStep('place')
     prevDecorCount.current = p.room.decor.length
     if (p.web.published && !prevPublished.current) {
-      markStep('publish')
+      markStep('computer')
       markGoal('neighbour')
     }
     prevPublished.current = !!p.web.published
@@ -237,7 +293,7 @@ export function Home(props: { ctx: Ctx }) {
     const before = ctx.project
     const r = ctx.apply(cmd)
     if (!r.ok) {
-      ctx.toast(r.reason, 'error')
+      ctx.toast(houseReason(r.reason), 'error')
       return false
     }
     history.current.push(before)
@@ -279,7 +335,10 @@ export function Home(props: { ctx: Ctx }) {
 
   const open = (p: Panel, focus?: string) => {
     setBooLine('')
-    if (p && p.kind === 'people') markGoal('mail')
+    if (p && p.kind === 'people') {
+      markGoal('mail')
+      markStep('mail')
+    }
     if (focus) view?.focus(focus)
     // Boo walks over to keep you company where you are working.
     const spot = focus && ({ diary: 'desk', computer: 'desk', voice: 'desk', shelf: 'shelf', window: 'window', door: 'door' } as Record<string, 'desk' | 'shelf' | 'window' | 'door'>)[focus]
@@ -291,6 +350,11 @@ export function Home(props: { ctx: Ctx }) {
     view?.pet.nudge()
     if (decorating) {
       if (id.startsWith('decor:') || id.startsWith('memory:')) setSelected(id === selected ? null : id)
+      return
+    }
+    // Tapping a piece of furniture in the life view looks closer at it instead of doing nothing.
+    if (id.startsWith('decor:')) {
+      view?.focusObject(id)
       return
     }
     if (id.startsWith('memory:')) {
@@ -318,7 +382,7 @@ export function Home(props: { ctx: Ctx }) {
       case 'voice':
         return open({ kind: 'voice' }, 'voice')
       case 'pet':
-        markStep('pet')
+        markStep('boo')
         markGoal('company')
         view?.pet.respond('happy')
         if (unread) return open({kind:'people'}, 'pet')
@@ -409,7 +473,7 @@ export function Home(props: { ctx: Ctx }) {
   const flatMode = flat || !!(view === null && sceneFailed())
 
   return (
-    <div class={`home${assistAlways || peek ? ' assist' : ''}${decorating ? ' is-decorating' : ''}`}>
+    <div class={`home${assistAlways || peek ? ' assist' : ''}${decorating ? ' is-decorating' : ''}${perceive ? ' has-camera' : ''}`}>
       {arrival && <Arrival onDone={finishArrival} />}
       {flatMode ? (
         <FlatHome ctx={ctx} onPick={onPick} />
@@ -450,7 +514,7 @@ export function Home(props: { ctx: Ctx }) {
             <Icon name={cameraMode === 'life' ? 'home' : 'sofa'} size={17} />
             <span class="cam-mode-text">{cameraMode === 'life' ? (lang === 'zh' ? '生活' : 'Life') : (lang === 'zh' ? '布置' : 'Layout')}</span>
           </button>
-          <button class="round" aria-label="Boo perception" aria-pressed={perceive} onClick={()=>setPerceive(!perceive)}><Icon name="eye" size={18}/></button>
+          <button class="round" aria-label="Boo perception" aria-pressed={perceive} onClick={togglePerceive}><Icon name="eye" size={18}/></button>
           <button type="button" class="round" onClick={toggleLang} aria-label={t('hud.lang')} title={t('hud.lang')}>
             <Icon name="globe" size={18} /><span class="lang-text">{lang === 'en' ? '中文' : 'EN'}</span>
           </button>
@@ -461,7 +525,14 @@ export function Home(props: { ctx: Ctx }) {
       </header>
 
       {!arrival && !decorating && !atelier && !panel && !onboarding.dismissed && (
-        <FirstDay onboarding={onboarding} onHide={() => updateOnboarding((o) => ({ ...o, dismissed: true }))} />
+        <FirstDay
+          onboarding={onboarding}
+          onHide={() => updateOnboarding((o) => ({ ...o, dismissed: true }))}
+          onPause={(p) => updateOnboarding((o) => setPaused(o, p))}
+          onReplay={() => updateOnboarding(replayJourney)}
+          onSkip={(s) => updateOnboarding((o) => skipStep(o, s))}
+          onGo={handleGo}
+        />
       )}
       {!arrival && !decorating && !atelier && !panel && (
         <DailyGoals onboarding={onboarding} onGoal={handleGoal} />
@@ -499,6 +570,19 @@ export function Home(props: { ctx: Ctx }) {
                   </button>
                   <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); view?.rotateBy(Math.PI / 4) }}>
                     <Icon name="rotr" size={18} /><span>{t('hud.rotateR')}</span>
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); view?.lookCloser() }}>
+                    <Icon name="search" size={18} /><span>{lang === 'zh' ? '看近一点' : 'Look closer'}</span>
+                  </button>
+                  <button type="button" role="menuitem" aria-pressed={cutWalls} onClick={() => {
+                    const next = !cutWalls
+                    setCutWalls(next)
+                    view?.setWallsCut(next)
+                  }}>
+                    <Icon name="layers" size={18} /><span>{lang === 'zh' ? (cutWalls ? '恢复墙' : '剖开墙看') : cutWalls ? 'Bring the walls back' : 'Cut the walls away'}</span>
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); view?.resetView() }}>
+                    <Icon name="reset" size={18} /><span>{lang === 'zh' ? '复位视角' : 'Reset the view'}</span>
                   </button>
                 </>
               )}
@@ -576,6 +660,23 @@ export function Home(props: { ctx: Ctx }) {
       )}
     </div>
   )
+}
+
+/**
+ * A refused house move becomes a sentence that says exactly what to put away.
+ * The command never deletes the owner's things, so the message is the whole story.
+ */
+function houseReason(reason: string): string {
+  if (!reason.startsWith('house-busy:')) return reason
+  const [, target = 'cabin', rest = ''] = reason.split(':')
+  const count = (k: string) => Number(rest.split(',').find((x) => x.startsWith(k))?.slice(k.length + 1) ?? 0)
+  const house = target === 'villa' ? 'villa' : 'cabin'
+  return t('house.busy', {
+    house: t(`house.${house}` as Key),
+    decor: maxDecorFor(house),
+    extra: count('furniture'),
+    keepsakes: count('keepsakes'),
+  })
 }
 
 function DockBtn(props: { icon: IconName; label: string; onClick: () => void; text?: boolean; badge?: number }) {

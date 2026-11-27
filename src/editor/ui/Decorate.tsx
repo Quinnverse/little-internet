@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { DECOR_KINDS, FLOORS, HOUSES, LIGHTS, MAX_DECOR, WALLS, freeSlotsFor } from '../../core/room.ts'
+import { DECOR_KINDS, FLOORS, HOUSE_SPECS, HOUSES, LIGHTS, WALLS, freeSlotsAll, freeSlotsFor, maxDecorFor } from '../../core/room.ts'
 import { FLOOR_SWATCH, WALL_SWATCH } from '../../room3d/materials.ts'
 import {
   addDecor,
@@ -40,7 +40,7 @@ export function Decorate(props: {
   const selMemory = sel?.type === 'memory' ? room.memory.find((m) => m.id === sel.id) : undefined
 
   const add = (kind: (typeof DECOR_KINDS)[number]) => {
-    if (room.decor.length >= MAX_DECOR) return ctx.toast(t('deco.full'), 'error')
+    if (room.decor.length >= maxDecorFor(room.house)) return ctx.toast(t('deco.full'), 'error')
     const id = randomId()
     if (apply(addDecor(id, kind))) props.setSelected(`decor:${id}`)
   }
@@ -84,6 +84,15 @@ export function Decorate(props: {
               ))}
             </div>
           </div>
+          {/* The choice is a real trade, so it is stated in numbers, not adjectives. */}
+          <p class="deco-spec">
+            {t('house.spec', {
+              cells: HOUSE_SPECS[room.house].cells,
+              areas: t(room.house === 'villa' ? 'house.area2' : 'house.area1'),
+              decor: HOUSE_SPECS[room.house].decor,
+              slots: HOUSE_SPECS[room.house].slots,
+            })}
+          </p>
           <div class="deco-row">
             <span class="deco-label">{t('deco.wall')}</span>
             <div class="choice-row">
@@ -142,6 +151,9 @@ export function Decorate(props: {
             ))}
           </div>
           {!sel && <p class="muted small">{t('deco.selectHint')}</p>}
+          <p class="deco-spec">
+            {t('deco.count', { n: room.decor.length, max: maxDecorFor(room.house), free: freeSlotsAll(room) })}
+          </p>
           {selDecor && (
             <div class="deco-sel">
               <strong>{t(`kind.${selDecor.kind}` as Key)}</strong>

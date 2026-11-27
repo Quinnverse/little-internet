@@ -123,8 +123,7 @@ function siteRenderer(pub: Project, m: RenderMode) {
 
   type Doc = { title: string; prefix: string; main: string; bodyClass: string; room?: boolean; current?: string }
 
-  function doc({ title, prefix, main, bodyClass, room, current }: Doc): string {
-    const roomScripts =
+  function doc({ title, prefix, main, bodyClass, room, current }: Doc): string {    const roomScripts =
       room && !preview
         ? `<script type="application/json" id="room-data">${jsonForScript(roomData(pub))}</script>\n` +
           `<script src="${prefix}room.js" defer></script>\n`
@@ -153,7 +152,7 @@ ${icon}<link rel="alternate" type="application/rss+xml" title="${h(pub.site.titl
 ${siteScript}${ghost}${roomScripts}</head>
 <body class="${bodyClass} style-${d.style}">
 <div class="wrap">
-${header(prefix, current)}
+${header(prefix, current, !!room)}
 ${main}
 ${footer(prefix)}
 </div>
@@ -162,7 +161,7 @@ ${footer(prefix)}
 `
   }
 
-  function header(prefix: string, current: string | undefined): string {
+  function header(prefix: string, current: string | undefined, room = false): string {
     const navPages = d.pages.filter((p) => p.nav)
     const nav =
       navPages.length > 1
@@ -175,9 +174,14 @@ ${footer(prefix)}
         : ''
     const welcome = d.welcome ? `<p class="welcome-banner"><span>${h(d.welcome)}</span></p>\n` : ''
     const demo = pub.site.demo ? `<p class="demo-banner">${h(T('demoBanner'))}</p>\n` : ''
+    // The website comes first. The 3D home is one deliberate step away — never an ambush on load.
+    // It stays hidden until room.js is ready, so a browser without WebGL sees a clean site and no dead button.
+    const inside = room
+      ? `<p class="step-inside-row"><button type="button" class="step-inside" data-room-open hidden title="${h(T('stepInsideHint'))}">${h(T('stepInside'))}</button></p>\n`
+      : ''
     return `<header class="site-header">
 ${demo}<p class="site-title"><a href="${prefix}index.html">${h(pub.site.title)}</a></p>
-${pub.site.tagline ? `<p class="tagline">${h(pub.site.tagline)}</p>\n` : ''}${welcome}${nav}</header>`
+${pub.site.tagline ? `<p class="tagline">${h(pub.site.tagline)}</p>\n` : ''}${welcome}${nav}${inside}</header>`
   }
 
   function footer(prefix: string): string {

@@ -49,3 +49,6 @@ public/vision/wasm/
 .shots-letter/
 .probe/
 .e2e-camera/
+
+# Screenshots written by the QA scripts (scripts/check-*.mjs)
+scripts/out-*.png

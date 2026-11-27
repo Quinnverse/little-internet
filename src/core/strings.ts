@@ -27,6 +27,8 @@ const en = {
   video: 'Video',
   // 3D room (visitor)
   someonesHome: 'Someone’s home',
+  stepInside: 'Step inside the home',
+  stepInsideHint: 'Walk around the 3D room, read what is on the shelf, ring the doorbell.',
   ring: 'Ring the doorbell',
   skip: 'Skip to website',
   website: 'Website',
@@ -106,6 +108,8 @@ const zh: Record<SiteKey, string> = {
   fallbackName: '小幽灵',
   video: '视频',
   someonesHome: '有人的家',
+  stepInside: '走进这个家',
+  stepInsideHint: '在三维房间里走走，看看架子上有什么，也可以按门铃。',
   ring: '按门铃',
   skip: '直接看网站',
   website: '网站',

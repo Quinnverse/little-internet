@@ -182,7 +182,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
   backdrop-filter: blur(8px); box-shadow: 0 2px 10px rgba(60, 35, 20, 0.18);
 }
 .round.small { width: 38px; height: 38px; }
-.lang-text { font-weight: 800; font-size: 0.8rem; }
+.lang-text { font-weight: 800; font-size: 0.8rem; white-space: nowrap; }
+@media (max-width: 560px) { .round:has(.lang-text) .lang-text { display: none; } .round:has(.lang-text) { padding: 0; min-width: 44px; } }
 .round:has(.lang-text) { width: auto; min-width: 44px; padding: 0 12px; gap: 4px; display: inline-flex; align-items: center; justify-content: center; }
 .hot-tip { translate: var(--tip-shift, 0px) 0; }
 .hotspot[data-tip='left'][data-flip] .hot-tip { right: auto; left: 100%; margin: 0 0 0 -2px; }
@@ -222,6 +223,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .deco-row { margin-bottom: 8px; }
 .deco-label { display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+/* What this home can hold, in numbers — the cabin/villa choice is a real trade. */
+.deco-spec { margin: -2px 0 10px; font-size: 0.72rem; line-height: 1.4; color: #7b6650; }
 .kind-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
 .kind-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); font-size: 0.8rem; font-weight: 600; color: var(--ink); }
 .kind-btn .icon { color: var(--accent); }
@@ -703,13 +706,32 @@ button.mail-row { cursor: pointer; }
 .fd-progress { height: 6px; border-radius: 99px; background: #eadcc4; overflow: hidden; margin-bottom: 10px; }
 .fd-bar { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #d98a6a, #e8b45c); transition: width .4s ease; }
 .fd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-.fd-steps li { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: #8a745e; padding: 3px 5px; border-radius: 8px; }
+.fd-steps li { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: #8a745e; padding: 0; border-radius: 8px; }
 .fd-steps li.is-next { background: #fff2de; color: #6a4a30; font-weight: 600; }
 .fd-steps li.is-done { color: #b09a80; text-decoration: line-through; text-decoration-color: #d8c7ae; }
 .fd-check { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #f0e3cd; }
 .fd-steps li.is-done .fd-check { background: #f6d99a; color: #8a5a2a; }
 .fd-complete { margin: 10px 2px 0; font-size: .8rem; color: #a5642a; font-weight: 600; }
 .fd-hide { margin-top: 10px; border: 0; background: transparent; color: #9c8a76; font-size: .72rem; cursor: pointer; padding: 0; }
+/* The journey: one card, twelve steps, one highlighted next step. Nothing is a popup. */
+.fd-count { margin-left: 8px; padding: 1px 7px; border-radius: 99px; background: #f7e6c6; color: #a5642a; font-size: .68rem; font-weight: 700; vertical-align: 1px; }
+.fd-step { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 5px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fd-step:hover:not(:disabled), .fd-step:focus-visible { background: #f7ecda; }
+.fd-step:disabled { cursor: default; }
+.fd-step .fd-label { flex: 1; min-width: 0; }
+.fd-opt { margin-left: 6px; padding: 0 6px; border: 1px dashed #d8c7ae; border-radius: 99px; font-size: .62rem; color: #b39a7f; white-space: nowrap; }
+.fd-skip { flex: none; padding: 2px 4px; border: 0; background: transparent; color: #b39a7f; font-size: .66rem; cursor: pointer; }
+.fd-skip:hover, .fd-skip:focus-visible { color: #a5642a; text-decoration: underline; }
+.fd-steps li.is-skipped { color: #b09a80; }
+.fd-steps li.is-skipped .fd-check { background: transparent; border: 1px dashed #d8c7ae; }
+.fd-next { margin: 8px 2px 0; font-size: .71rem; color: #a5642a; }
+.fd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
+.fd-act { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: #8a745e; font-size: .72rem; cursor: pointer; }
+.fd-act:hover, .fd-act:focus-visible { color: #4a3224; }
+.fd-foot .fd-hide { margin: 0 0 0 auto; }
+/* Paused: the guide stays readable but stops pointing at the next thing. */
+.first-day.is-paused .fd-bar { background: #d8c7ae; }
+.first-day.is-paused .fd-steps li.is-next { background: transparent; font-weight: 400; }
 .home:has(.scene.is-night) .first-day { background: rgba(38,30,60,.92); border-color: rgba(255,255,255,.14); }
 .home:has(.scene.is-night) .fd-head strong,
 .home:has(.scene.is-night) .fd-steps li.is-next,
@@ -722,9 +744,23 @@ button.mail-row { cursor: pointer; }
 
 @media (max-width: 899px) {
   .first-day { top: auto; bottom: calc(84px + var(--safe-bottom)); right: 10px; left: 10px; width: auto; max-width: none; padding: 10px 12px; }
-  .fd-steps { grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+  .fd-steps { grid-template-columns: 1fr 1fr; gap: 2px 8px; max-height: 34dvh; overflow: auto; }
+  .fd-step { padding: 3px 2px; }
+  .fd-skip { font-size: .62rem; }
   .boo-bubble { bottom: calc(150px + var(--safe-bottom)); }
   .arrival-copy h2 { font-size: 2rem; }
+  /* One overlay at a time: when the camera card is open it owns the bottom of the screen. */
+  .home.has-camera .first-day, .home.has-camera .daily-goals, .home.has-camera .hud-hint { display: none; }
+  .home-title h1 { font-size: 1.24rem; max-width: 54vw; }
+}
+@media (max-width: 640px) {
+  /* The walking hint and Boo's bubble both live above the dock; with the guide open that is one row too many. */
+  .hud-hint { display: none; }
+  .boo-bubble { bottom: calc(150px + var(--safe-bottom)); max-width: calc(100vw - 24px); }
+}
+@media (max-width: 480px) {
+  .fd-count { display: none; }
+  .fd-sub { font-size: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arrival, .boo-bubble, .fd-bar { animation: none; transition: none; }

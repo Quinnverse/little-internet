@@ -20,7 +20,8 @@ import {
   defaultRoom,
   firstFreeCell,
   freeSlotsFor,
-  MAX_DECOR,
+  houseSwitchIssues,
+  maxDecorFor,
   type DecorKind,
   type MemoryKind,
   type Room,
@@ -392,13 +393,21 @@ export const deleteRecording =
 
 export const updateRoomSkin =
   (patch: Partial<Pick<Room, 'house' | 'wall' | 'floor' | 'light'>>): Command =>
-  (p) => ({ ...p, room: { ...p.room, ...patch } })
+  (p) => {
+    // Each home holds a different number of things. Refuse the move with a countable
+    // reason instead of quietly deleting the owner's furniture or keepsakes.
+    if (patch.house && patch.house !== p.room.house) {
+      const stops = houseSwitchIssues(p.room, patch.house)
+      if (stops.length) throw new Error(`house-busy:${patch.house}:${stops.join(',')}`)
+    }
+    return { ...p, room: { ...p.room, ...patch } }
+  }
 
 /** Puts a new decor item on the first free floor cell. Throws when the room is full. */
 export const addDecor =
   (id: string, kind: DecorKind): Command =>
   (p) => {
-    if (p.room.decor.length >= MAX_DECOR) throw new Error('The room is full')
+    if (p.room.decor.length >= maxDecorFor(p.room.house)) throw new Error('The room is full')
     if (p.room.decor.some((d) => d.id === id)) throw new Error('Duplicate id')
     const spot = firstFreeCell(p.room)
     if (!spot) throw new Error('No free floor space')

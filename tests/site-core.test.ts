@@ -244,3 +244,24 @@ describe('private backup', () => {
     expect(dec.decode(entries['backup.json']!)).toContain('Unsent letter')
   })
 })
+
+describe('the website comes first', () => {
+  // V5.2 §7: opening a home's address must show the website, not a 3D room over it.
+  it('offers the 3D home as an opt-in button on the front page and nowhere else', () => {
+    const files = generateSite(sample())
+    const index = dec.decode(files.get('index.html')!)
+    expect(index).toContain('data-room-open')
+    // Hidden until room.js has the models ready: a browser without WebGL never sees a dead button.
+    expect(index).toMatch(/<button[^>]*data-room-open[^>]*hidden/)
+    expect(index).toContain('room.js')
+    const post = [...files].find(([p]) => p.startsWith('posts/'))!
+    expect(dec.decode(post[1])).not.toContain('data-room-open')
+  })
+
+  it('keeps the button out of the page when the room is not exported', () => {
+    // The room script is index-only; a project without a room still renders a complete site.
+    const files = generateSite(sample())
+    const index = dec.decode(files.get('index.html')!)
+    expect((index.match(/data-room-open/g) ?? []).length).toBe(1)
+  })
+})

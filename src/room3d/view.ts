@@ -163,6 +163,8 @@ export class RoomView {
   private panning = false
   private lastTap = { t: 0, x: 0, y: 0 }
   private mid = { x: 0, y: 0 }
+  /** Owner asked to see the room with the walls cut away (dollhouse view). */
+  private wallsCut = false
 
   constructor(opts: ViewOptions) {
     this.opts = opts
@@ -311,39 +313,41 @@ export class RoomView {
   }
 
   /**
-   * A visible structural difference between the two house types, without a new
-   * schema or moving any furniture: the villa gets a low partition that divides
-   * the open plan into a reading nook, the cabin stays open. Purely decorative
-   * geometry added to the static room; not pickable and not a navigation wall.
+   * The villa is not a recoloured cabin: it is divided into two rooms. A partition with a
+   * display ledge separates the reading nook from the main room, and the ledge carries two
+   * keepsake spots that only exist in this home (see HOUSE_SPECS in core/room.ts).
+   * The partition sits exactly on the grid line x=4 so it never occupies a furniture cell.
    */
   private addHouseCharacter(data: HomeData) {
     if (data.house !== 'villa') return
     const g = new THREE.Group()
     const wallMat = mat('#f4efe4', { roughness: 0.9 })
     const capMat = mat('#d9c7a8', { roughness: 0.75 })
-    // Low partition along x=3.15, from the back wall toward the middle, leaving a wide gap to walk through.
+    const PART_X = 3.98
     const part = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.82, 1.9), wallMat)
-    part.position.set(3.15, 0.41, 1.95)
+    part.position.set(PART_X, 0.41, 1.95)
     part.castShadow = true
     part.receiveShadow = true
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 2.0), capMat)
-    cap.position.set(3.15, 0.85, 1.95)
+    // A slightly wider cap doubles as the nook's display ledge (slots ledge-1 / ledge-2).
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 2.0), capMat)
+    cap.position.set(PART_X, 0.85, 1.95)
     cap.castShadow = true
+    cap.receiveShadow = true
     g.add(part, cap)
-    // A short perpendicular return makes an L, hinting at a separate nook.
-    const ret = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.82, 0.14), wallMat)
-    ret.position.set(2.6, 0.41, 2.9)
+    // A short perpendicular return makes an L, defining the nook on two sides.
+    const ret = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.82, 0.14), wallMat)
+    ret.position.set(3.48, 0.41, 2.98)
     ret.castShadow = true
-    const retCap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.2), capMat)
-    retCap.position.set(2.6, 0.85, 2.9)
+    const retCap = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.24), capMat)
+    retCap.position.set(3.48, 0.85, 2.98)
     g.add(ret, retCap)
-    // A raised rug tone marks the nook floor.
+    // A raised rug tone marks the nook floor: cells x 4..5, z 1..2.
     const nook = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.3, 2.2),
+      new THREE.PlaneGeometry(1.94, 1.94),
       new THREE.MeshStandardMaterial({ color: '#e8dcc4', roughness: 1 }),
     )
     nook.rotation.x = -Math.PI / 2
-    nook.position.set(4.72, 0.012, 2.0)
+    nook.position.set(5.0, 0.012, 1.99)
     nook.receiveShadow = true
     g.add(nook)
     g.userData.houseCharacter = true
@@ -714,6 +718,34 @@ export class RoomView {
     this.dirty = true
   }
 
+  /**
+   * One tap closer: fly to what the pointer last touched (or to the middle of the room)
+   * at a height where a book spine, a cup or a photo can actually be read.
+   */
+  lookCloser() {
+    const id = this.lastHover
+    const anchored = id
+      ? this.anchorsKit.get(id)?.clone() ?? (ANCHORS[id] ? new THREE.Vector3(...ANCHORS[id]!) : null)
+      : null
+    if (anchored) this.want.tgt.copy(anchored).clamp(PAN_MIN, PAN_MAX)
+    this.want.radius = clamp(this.baseRadius * 0.4, 4.2, 6)
+    this.want.pol = clamp(1.14, 0.7, 1.2)
+    this.dirty = true
+  }
+
+  /**
+   * "Cut the walls away": a dollhouse view for arranging furniture and photographing the room.
+   * Automatic fading still applies when it is off, so the front wall never blocks the view.
+   */
+  setWallsCut(on: boolean) {
+    this.wallsCut = on
+    this.dirty = true
+  }
+
+  get wallsCutNow() {
+    return this.wallsCut
+  }
+
   private clampModePol(p: number) {
     return clamp(p, 0.7, 1.2)
   }
@@ -750,9 +782,22 @@ export class RoomView {
     this.dirty = true
   }
 
+  /**
+   * Close-up on one thing in the room (a chair, a plant, a keepsake): tapping furniture used to do
+   * nothing at all in the life view. The camera eases in, so the move is readable rather than a cut.
+   */
+  focusObject(id: string) {
+    const o = this.objects.get(id)
+    if (!o) return
+    this.want.tgt.copy(o.position).add(new THREE.Vector3(0, 0.5, 0)).clamp(PAN_MIN, PAN_MAX)
+    // Close enough to read the object, far enough to still see where it stands.
+    this.want.radius = clamp(this.baseRadius * 0.35, 3.8, 5.4)
+    this.want.pol = clamp(1.16, 0.7, 1.2)
+    this.dirty = true
+  }
+
   /** Sets the camera instantly (used by the visitor intro). */
-  jump(az: number, pol: number, radius: number, tgt: THREE.Vector3) {
-    this.az = this.want.az = az
+  jump(az: number, pol: number, radius: number, tgt: THREE.Vector3) {    this.az = this.want.az = az
     this.pol = this.want.pol = pol
     this.radius = this.want.radius = radius
     this.tgt.copy(tgt)
@@ -1006,7 +1051,9 @@ export class RoomView {
     // Portrait screens stand farther back (and look more from above) to fit the whole room.
     const asp = w / h
     const old = this.baseRadius
-    this.baseRadius = Math.max(12.5, 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp))
+    const fit = 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)
+    // Portrait: fit the room itself rather than its outer walls, or a phone shows it tiny in the middle.
+    this.baseRadius = Math.max(12.5, asp < 0.8 ? fit * 0.86 : fit)
     const oldPol = this.basePol
     const portrait = asp < 0.8
     this.basePol = portrait ? 0.86 : 1.0
@@ -1047,7 +1094,7 @@ export class RoomView {
     let fading = false
     for (const w of this.shell?.walls ?? []) {
       const dot = this.camera.position.clone().sub(w.point).dot(w.inward)
-      const target = dot > 0.2 ? 1 : 0
+      const target = this.wallsCut ? 0 : dot > 0.2 ? 1 : 0
       const next = w.alpha + (target - w.alpha) * Math.min(1, dt * 10)
       if (Math.abs(next - w.alpha) > 0.002) {
         fading = true
@@ -1140,6 +1187,11 @@ export class RoomView {
   /** For tests: the current camera azimuth in radians. */
   get azimuth() {
     return this.az
+  }
+
+  /** For tests and support: where the camera is and how the room is being shown. */
+  get cameraInfo() {
+    return { az: this.az, pol: this.pol, radius: this.radius, mode: this.cameraMode, wallsCut: this.wallsCut, walls: (this.shell?.walls ?? []).map((w) => Math.round(w.alpha * 100) / 100) }
   }
 }
 

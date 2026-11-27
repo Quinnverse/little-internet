@@ -59,6 +59,12 @@ function stopStream(s: MediaStream) {
  * Runs `make()` with a deadline. If the model is still loading at the deadline, the late result is closed so it
  * cannot keep memory (or a GPU context) alive behind a camera that the owner has already given up on.
  */
+/**
+ * Waits for a slow-but-real initialisation instead of throwing it away. The hand model plus the vision
+ * wasm is about 18 MB; on a thin connection that is minutes, not milliseconds. A deadline that kills the
+ * work means the owner waits twice, so the first attempt gets a generous one and the CPU fallback is
+ * only there for a delegate that is genuinely stuck.
+ */
 async function withDeadline<T extends { close(): void }>(make: () => Promise<T>, ms: number): Promise<T> {
   let late = false
   const work = make()
@@ -166,10 +172,10 @@ export class CameraSession {
         if (this.cb.hands !== false) {
           // A model that never finishes loading is the worst outcome: the light is on and nothing happens.
           // Give the GPU delegate a deadline, fall back to CPU once, then give up loudly and release the camera.
-          const tracker = await withDeadline(() => createHandTracker('VIDEO', this.cb.preferCPU), 60000)
+          const tracker = await withDeadline(() => createHandTracker('VIDEO', this.cb.preferCPU), 240000)
             .catch((e) => {
               if (this.cb.preferCPU) throw e
-              return withDeadline(() => createHandTracker('VIDEO', true), 60000)
+              return withDeadline(() => createHandTracker('VIDEO', true), 180000)
             })
           if (epoch !== this.epoch) return tracker.close()
           this.tracker = tracker

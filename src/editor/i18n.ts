@@ -25,6 +25,10 @@ const en = {
   'setup.open': 'Open {what}?',
 
   'house.cabin': 'Cabin',
+  'house.area1': 'one open room',
+  'house.area2': 'main room + reading nook',
+  'house.spec': '{cells} tiles · {areas} · up to {decor} pieces of furniture · {slots} keepsake spots',
+  'house.busy': 'A {house} holds {decor} pieces and has no nook ledge. Put away {extra} pieces and take down {keepsakes} keepsakes first.',
   'house.villa': 'Villa',
   'wall.cream': 'Cream',
   'wall.sage': 'Sage',
@@ -242,6 +246,7 @@ const en = {
   'deco.blocked': 'Built-in furniture is there.',
   'deco.occupied': 'Something is already there.',
   'deco.full': 'The room is full.',
+  'deco.count': '{n}/{max} pieces of furniture · {free} keepsake spots free',
   'deco.keepsake': 'Keepsake: {title}',
 
   'light.title': 'Light',
@@ -293,6 +298,10 @@ const zh: Record<Key, string> = {
   'setup.open': '打开 {what}？',
 
   'house.cabin': '木屋',
+  'house.area1': '一个开放空间',
+  'house.area2': '主厅 + 阅读角',
+  'house.spec': '{cells} 个可布置格 · {areas} · 最多 {decor} 件家具 · {slots} 个收藏位',
+  'house.busy': '{house}最多放 {decor} 件家具，也没有阅读角搁板。请先收走 {extra} 件家具、取下 {keepsakes} 件收藏。',
   'house.villa': '别墅',
   'wall.cream': '奶油',
   'wall.sage': '鼠尾草',
@@ -510,6 +519,7 @@ const zh: Record<Key, string> = {
   'deco.blocked': '那里有固定家具。',
   'deco.occupied': '那里已经有东西了。',
   'deco.full': '房间已经放满了。',
+  'deco.count': '已放 {n}/{max} 件家具 · 还剩 {free} 个收藏位',
   'deco.keepsake': '纪念物：{title}',
 
   'light.title': '光线',

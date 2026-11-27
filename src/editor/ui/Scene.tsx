@@ -123,6 +123,8 @@ export function Scene(props: SceneProps) {
       return () => {}
     }
     viewRef.current = view
+    // A small read-only handle for support and automated checks (camera pose, wall state).
+    ;(window as unknown as { __liRoom?: unknown }).__liRoom = { info: () => view.cameraInfo }
     view.setData(latest.current.data)
     view.setDecorMode(latest.current.decorate)
     props.onView?.(view)

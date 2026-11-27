@@ -42,6 +42,7 @@ const PATHS = {
   cloud: 'M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5 4.5 4.5 0 0 1 17.5 18zM12 17v-6M9.5 13.5l2.5-2.5 2.5 2.5',
   computer: 'M4 4.5h16v11H4zM9 20h6M12 15.5V20M7 8h6',
   play: 'M8 5l11 7-11 7z',
+  pause: 'M9 5v14M15 5v14',
   stop: 'M7 7h10v10H7z',
   rotate: 'M20 12a8 8 0 1 1-3-6.2M20 4v4h-4',
   // keepsakes

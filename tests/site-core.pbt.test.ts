@@ -35,6 +35,9 @@ const ALLOWED_ATTRS = new Set([
   'shape-rendering', 'x', 'y', 'width', 'height', 'fill', 'hidden', 'maxlength', 'placeholder', 'required',
   'tabindex', 'autocomplete', 'readonly', 'rows', 'data-badge-code', 'data-file', 'data-prefix', 'data-title',
   'data-abs', 'data-copy', 'data-gb', 'data-gb-list', 'data-gb-status',
+  // The "step inside the home" hook. A static attribute written by the generator; user text
+  // still never reaches an attribute name, which is what this property actually guards.
+  'data-room-open',
 ])
 
 function htmlFiles(files: Map<string, Uint8Array>) {

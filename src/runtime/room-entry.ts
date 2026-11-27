@@ -1,7 +1,7 @@
 // Visitor runtime shipped inside every exported site as room.js.
 // Rules: no network except the optional guestbook on the platform copy, no platform URLs,
 // DOM built with textContent only, every value from room-data validated before use.
-import { DECOR_KINDS, FLOORS, HOUSES, LIGHTS, MEMORY_KINDS, SLOTS, WALLS } from '../core/room.ts'
+import { DECOR_KINDS, FLOORS, HOUSES, LIGHTS, MAX_DECOR, MEMORY_KINDS, SLOTS, WALLS } from '../core/room.ts'
 import type { RoomData } from '../core/roomData.ts'
 import { fmt } from '../core/strings.ts'
 import { svgIcon, type IconKey } from '../room3d/iconPaths.ts'
@@ -69,7 +69,7 @@ function clean(raw: unknown): Clean | null {
     : undefined
   const pet = (d.pet ?? {}) as Record<string, unknown>
   const decor: HomeData['decor'] = []
-  for (const x of Array.isArray(d.decor) ? d.decor.slice(0, 12) : []) {
+  for (const x of Array.isArray(d.decor) ? d.decor.slice(0, MAX_DECOR) : []) {
     const o = x as Record<string, unknown>
     decor.push({ id: `d${decor.length}`, kind: oneOf(DECOR_KINDS, o.kind, 'plant'), x: int(o.x, 0, 5), z: int(o.z, 0, 5), rot: int(o.rot, 0, 3) })
   }
@@ -135,7 +135,7 @@ function chime() {
   }
 }
 
-function start(c: Clean) {
+function start(c: Clean, trigger: HTMLElement | null) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   const page = document.querySelector('.wrap') as (HTMLElement & { inert?: boolean }) | null
   const root = el('div', 'li-room li-labels')
@@ -169,7 +169,8 @@ function start(c: Clean) {
     document.documentElement.classList.remove('li-lock')
     if (page) page.inert = false
     document.removeEventListener('keydown', onKey)
-    ;(document.querySelector('.site-title a') as HTMLElement | null)?.focus()
+    if (trigger) trigger.focus()
+    else (document.querySelector('.site-title a') as HTMLElement | null)?.focus()
   }
 
   const closeCard = () => {
@@ -444,24 +445,34 @@ function run() {
   }
   const c = clean(raw)
   if (!c) return
-  if (!webglAvailable()) return // the page below is already a complete website
-  // The models are embedded in this file; parse them before the door appears.
-  // Whatever goes wrong, the page underneath is a complete website: release it and stay out of the way.
-  const release = () => {
-    document.querySelector('.li-room')?.remove()
-    document.documentElement.classList.remove('li-lock')
-    const page = document.querySelector('.wrap') as (HTMLElement & { inert?: boolean }) | null
-    if (page) page.inert = false
+  if (!webglAvailable()) return // the page is already a complete website
+  // The website is the front door now. The 3D home opens only when the visitor asks for it
+  // (the "step inside" button, `?room=1`, or #home) — never as an overlay on arrival.
+  const trigger = document.querySelector('[data-room-open]') as HTMLButtonElement | null
+  let busy = false
+  const open = () => {
+    if (busy) return
+    busy = true
+    try {
+      start(c, trigger)
+    } catch {
+      busy = false
+      /* the site underneath is untouched */
+    }
+    window.setTimeout(() => { busy = false }, 1200)
   }
+  // The models are embedded in this file; parse them before offering the door.
+  // Whatever goes wrong, the page underneath is a complete website.
   preloadModels().then(
     () => {
-      try {
-        start(c)
-      } catch {
-        release()
+      if (trigger) {
+        trigger.hidden = false
+        trigger.addEventListener('click', open)
       }
+      const params = new URLSearchParams(location.search)
+      if (params.get('room') === '1' || location.hash === '#home') open()
     },
-    release,
+    () => undefined,
   )
 }
 

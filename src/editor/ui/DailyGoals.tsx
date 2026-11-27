@@ -37,7 +37,8 @@ const GOAL_ICON: Record<DailyGoal, IconName> = {
 export function DailyGoals(props: { onboarding: Onboarding; onGoal: (g: DailyGoal) => void }) {
   const zh = getLang() === 'zh'
   const c = zh ? COPY.zh : COPY.en
-  const [open, setOpen] = useState(true)
+  // On a phone the card starts folded: one line, one tap to open. Desktop keeps it open.
+  const [open, setOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 640)
   const o = props.onboarding
   const completed = o.daily.length
   return (

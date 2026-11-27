@@ -24,6 +24,9 @@ export const SLOT_POSES: Record<string, SlotPose> = {
   'wall-2': { x: 0.03, y: 1.9, z: 2.15, rotY: Math.PI / 2, wall: true },
   'wall-3': { x: 0.03, y: 1.9, z: 2.95, rotY: Math.PI / 2, wall: true },
   'wall-4': { x: 0.03, y: 1.9, z: 3.65, rotY: Math.PI / 2, wall: true },
+  // The villa's partition ledge (only this home has it), standing on the cap at y = 0.88.
+  'ledge-1': { x: 3.98, y: 0.9, z: 1.5, rotY: 0.12, wall: false },
+  'ledge-2': { x: 3.98, y: 0.9, z: 2.45, rotY: -0.18, wall: false },
 }
 
 export function cellCenter(x: number, z: number): [number, number] {
