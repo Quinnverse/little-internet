@@ -56,6 +56,7 @@ export function StoryIntro(props: { onDone: () => void }) {
         <span class="mail">
           <span class="stamp" />
         </span>
+        <span class="mat" />
         <span class="key" />
         <span class="spark s1" />
         <span class="spark s2" />

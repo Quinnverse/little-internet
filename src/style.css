@@ -1355,9 +1355,13 @@ button.mail-row { cursor: pointer; }
   animation: story-fly 7s ease-in-out infinite;
 }
 .story-art .mail .stamp { position: absolute; right: 3px; top: 3px; width: 8px; height: 10px; background: #d98d7a; border-radius: 2px; }
+.story-art .mat {
+  position: absolute; left: 50%; bottom: 11%; width: 76px; height: 16px; border-radius: 4px;
+  background: #a85a48; transform: translateX(6px); opacity: .9; box-shadow: 0 6px 16px rgba(0,0,0,.35);
+}
 .story-art .key {
-  position: absolute; left: 50%; bottom: 12%; width: 30px; height: 12px; border-radius: 6px;
-  background: #e8c15a; transform: translateX(28px) rotate(-14deg);
+  position: absolute; left: 50%; bottom: 15%; width: 30px; height: 12px; border-radius: 6px;
+  background: #e8c15a; transform: translateX(-4px) rotate(-14deg);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
 }
 .story-art .key::after { content: ''; position: absolute; right: -6px; top: 3px; width: 10px; height: 6px; border: 2px solid #e8c15a; border-left: 0; border-radius: 0 6px 6px 0; }
@@ -1366,6 +1370,7 @@ button.mail-row { cursor: pointer; }
 .story-art .s2 { left: 68%; top: 30%; animation: story-float 6.5s ease-in-out infinite 0.6s; }
 .story-art .s3 { left: 52%; top: 22%; animation: story-float 7.5s ease-in-out infinite 1.2s; }
 .art-town .house { transform: translateX(-120%) scale(0.72); }
+.art-town .key, .art-town .mat, .art-house .key, .art-house .mat { opacity: 0; }
 .art-house .house { transform: translateX(-50%) scale(1); }
 .art-door .house { transform: translateX(-50%) scale(1.9) translateY(12%); }
 .art-door .sky { opacity: 0.55; }
@@ -1414,13 +1419,16 @@ button.mail-row { cursor: pointer; }
 .kit-card:hover, .home-card:hover { transform: translateY(-2px); }
 .kit-card.is-on, .home-card.is-on { border-color: #ffb75e; box-shadow: 0 6px 18px rgba(255, 183, 94, 0.28); background: #fff8ee; }
 .kit-art { width: 100%; height: 74px; border-radius: 10px; background: linear-gradient(180deg, #f3e7d2, #e6d3b3); position: relative; overflow: hidden; }
-.kit-art::after {
-  content: ''; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
-  width: 26px; height: 40px; border-radius: 8px 8px 3px 3px; background: #8a6b4d;
-}
-.kit-plant::after { width: 30px; height: 34px; border-radius: 50% 50% 40% 40%; background: #6d9c5a; }
-.kit-armchair::after { width: 40px; height: 30px; border-radius: 12px 12px 4px 4px; background: #c2705f; }
-.kit-floorlamp::after { width: 6px; height: 44px; border-radius: 3px; background: #6d5a44; box-shadow: 0 -16px 0 -4px #ffd98a, 0 20px 0 -1px #6d5a44; }
+.kit-art::before, .kit-art::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); }
+/* A lamp: a shade, a pole and a base. */
+.kit-floorlamp::before { top: 12px; width: 34px; height: 22px; background: #ffd98a; clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%); border-radius: 3px; }
+.kit-floorlamp::after { bottom: 10px; width: 5px; height: 36px; background: #6d5a44; box-shadow: 0 34px 0 -1px #6d5a44; }
+/* A chair: a back, a seat and two legs. */
+.kit-armchair::before { top: 16px; width: 34px; height: 24px; border-radius: 9px 9px 3px 3px; background: #c2705f; }
+.kit-armchair::after { bottom: 14px; width: 44px; height: 14px; border-radius: 5px; background: #d98d78; box-shadow: -18px 13px 0 -3px #7a4b3a, 18px 13px 0 -3px #7a4b3a; }
+/* A plant: a pot and leaves. */
+.kit-plant::before { bottom: 10px; width: 26px; height: 20px; background: #b5714c; clip-path: polygon(6% 0, 94% 0, 78% 100%, 22% 100%); }
+.kit-plant::after { top: 14px; width: 34px; height: 30px; background: #6d9c5a; border-radius: 50% 50% 45% 45%; box-shadow: 12px 8px 0 -6px #7fae68, -12px 6px 0 -6px #5f8b4e; }
 .home-art { width: 100%; height: 92px; border-radius: 10px; background: linear-gradient(180deg, #dfe8f2, #cfd9e6); position: relative; overflow: hidden; }
 .home-art::before {
   content: ''; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
