@@ -136,6 +136,7 @@ export function DeskScene(props: { ctx: Ctx; onAtelier: () => void; onWebsite: (
         <div class="desk-mouse" aria-hidden="true" />
       </div>
 
+      <div class="desk-mat" aria-hidden="true" />
       <div class="desk-books" aria-hidden="true">
         <span class="desk-book b1" /><span class="desk-book b2" /><span class="desk-book b3" /><span class="desk-book b4" />
       </div>

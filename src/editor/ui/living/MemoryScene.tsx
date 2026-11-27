@@ -134,7 +134,7 @@ export function MemoryScene(props: { ctx: Ctx }) {
             <div
               key={c.id}
               class={`memory-card${selected === c.id ? ' is-selected' : ''}${c.note ? ' is-note' : ''}`}
-              style={{ left: c.x, top: c.y, width: c.w, height: c.h, zIndex: c.z, transform: `rotate(${c.rot}deg)` }}
+              style={{ left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px`, zIndex: c.z, transform: `rotate(${c.rot}deg)` }}
               onPointerDown={(e) => drag(e as unknown as PointerEvent, c.id, 'move')}
             >
               {c.fasten === 'tape' ? <span class="memory-tape" aria-hidden="true" /> : <span class="memory-pin" aria-hidden="true" />}

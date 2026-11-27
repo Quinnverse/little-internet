@@ -29,16 +29,6 @@ export function LetterScene() {
     <div class="letter-scene">
       <div class="letter-wall" aria-hidden="true" />
       <div class="letter-frame">
-        <div class="letter-string" aria-hidden="true">
-          <svg viewBox="0 0 860 240" preserveAspectRatio="none">
-            <path d="M10 42 C160 92 300 18 430 62 C560 106 700 34 850 70" fill="none" stroke="#4a3a2c" stroke-width="2" opacity=".75" />
-            <path d="M10 132 C160 182 300 108 430 152 C560 196 700 124 850 160" fill="none" stroke="#4a3a2c" stroke-width="2" opacity=".75" />
-          </svg>
-          {Array.from({ length: 22 }, (_, i) => (
-            <span key={i} class={`letter-bulb b${i}`} style={{ background: COLORS[i % COLORS.length] }} />
-          ))}
-        </div>
-
         <div class="letter-rows">
           {ROWS.map((row, r) => (
             <div class="letter-row" key={row}>
@@ -66,7 +56,7 @@ export function LetterScene() {
           <input
             value={phrase}
             maxLength={26}
-            onChange={(e) => setPhrase(e.currentTarget.value)}
+            onInput={(e) => setPhrase(e.currentTarget.value)}
             placeholder={zh ? '输入几个字母或一句晚安' : 'a few letters, or good night'}
           />
         </label>
