@@ -44,6 +44,8 @@ export function SkyScene() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const particles = useRef<Particle[]>([])
   const frame = useRef(0)
+  const wishRef = useRef(zh ? '生日快乐' : 'HAPPY BIRTHDAY')
+  const celebrateAt = useRef(0)
   const [wish, setWish] = useState(zh ? '生日快乐' : 'HAPPY BIRTHDAY')
   const [blowing, setBlowing] = useState(false)
   const [count, setCount] = useState(0)
@@ -135,6 +137,20 @@ export function SkyScene() {
       }
       g.globalAlpha = 1
       g.globalCompositeOperation = 'source-over'
+      const elapsed = now - celebrateAt.current
+      if (celebrateAt.current && elapsed > 420 && elapsed < 5600) {
+        const fade = Math.min(1, (elapsed - 420) / 700) * Math.max(0, (5600 - elapsed) / 1400)
+        g.save()
+        g.globalAlpha = fade
+        g.textAlign = 'center'
+        g.textBaseline = 'middle'
+        g.font = `700 ${Math.min(76, Math.max(34, w * 0.072))}px "Kaiti SC", system-ui, sans-serif`
+        g.shadowColor = 'rgba(255,190,230,.95)'
+        g.shadowBlur = 28
+        g.fillStyle = '#fff7e6'
+        g.fillText(wishRef.current, w / 2, h * 0.2)
+        g.restore()
+      }
       if (!reduce) raf = requestAnimationFrame(draw)
     }
     raf = requestAnimationFrame(draw)
@@ -184,6 +200,8 @@ export function SkyScene() {
   }
 
   const celebrate = () => {
+    wishRef.current = wish.trim().slice(0, 14) || (zh ? '生日快乐' : 'HAPPY BIRTHDAY')
+    celebrateAt.current = performance.now()
     setBlowing(true)
     const el = canvas.current
     if (el) {

@@ -21,7 +21,7 @@ const keyOf = (slug: string) => `li-memory-wall:${slug}`
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, Math.round(n)))
 
 function starterCards(assets: readonly Asset[], titles: readonly string[]): Card[] {
-  return Array.from({ length: Math.min(7, Math.max(3, titles.length)) }, (_, i) => {
+  return Array.from({ length: 7 }, (_, i) => {
     const asset = assets[i % Math.max(1, assets.length)]
     return {
       id: `seed-${i}`,
@@ -127,13 +127,13 @@ export function MemoryScene(props: { ctx: Ctx }) {
     <div class="memory-scene">
       <div class="memory-cork" aria-hidden="true" />
       <div class="memory-board" ref={board}>
-        {cards.map((c) => {
+        {cards.map((c, ci) => {
           const a = c.assetId ? assetById.get(c.assetId) : undefined
           const src = a ? blobUrl(a.data, a.mime) : ''
           return (
             <div
               key={c.id}
-              class={`memory-card${selected === c.id ? ' is-selected' : ''}${c.note ? ' is-note' : ''}`}
+              class={`memory-card${selected === c.id ? ' is-selected' : ''}${c.note ? ' is-note' : ''}${!src && !c.note ? ` is-art art-${ci % 5}` : ''}`}
               style={{ left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px`, zIndex: c.z, transform: `rotate(${c.rot}deg)` }}
               onPointerDown={(e) => drag(e as unknown as PointerEvent, c.id, 'move')}
             >

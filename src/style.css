@@ -1638,6 +1638,7 @@ button.mail-row { cursor: pointer; }
 .letter-rows { position: absolute; inset: 12% 8%; display: flex; flex-direction: column; justify-content: center; gap: 6%; }
 .letter-row { position: relative; display: flex; justify-content: space-around; padding-top: 18px; }
 .letter-row::before { content: ''; position: absolute; left: -2%; right: -2%; top: 4px; height: 18px; border-top: 2px solid rgba(74, 58, 44, .78); border-radius: 50% 50% 0 0; pointer-events: none; }
+.letter-row::after { content: ''; position: absolute; left: 0; right: 0; top: 1px; height: 14px; pointer-events: none; filter: drop-shadow(0 0 5px rgba(255, 210, 130, .7)); background: radial-gradient(circle at 5% 45%, #ff6b6b 0 4px, transparent 5px), radial-gradient(circle at 15% 60%, #ffd166 0 4px, transparent 5px), radial-gradient(circle at 25% 35%, #8bd49c 0 4px, transparent 5px), radial-gradient(circle at 35% 55%, #7fc8ff 0 4px, transparent 5px), radial-gradient(circle at 45% 40%, #d7a7ff 0 4px, transparent 5px), radial-gradient(circle at 55% 60%, #ff6b6b 0 4px, transparent 5px), radial-gradient(circle at 65% 35%, #ffd166 0 4px, transparent 5px), radial-gradient(circle at 75% 55%, #8bd49c 0 4px, transparent 5px), radial-gradient(circle at 85% 40%, #7fc8ff 0 4px, transparent 5px), radial-gradient(circle at 95% 58%, #d7a7ff 0 4px, transparent 5px); }
 .letter-char { position: relative; width: 7%; min-width: 30px; border: 0; background: transparent; color: #3a2d25; font: 700 clamp(20px, 3vw, 34px)/1 "Bradley Hand", "Comic Sans MS", "Kaiti SC", cursive; transform: rotate(var(--rot)); cursor: pointer; }
 .letter-char i { position: absolute; left: 50%; top: -18px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--bulb); box-shadow: 0 0 12px 3px var(--bulb); transition: background .3s, box-shadow .3s; }
 .letter-char.is-said { color: #1e1712; text-shadow: 0 0 14px var(--bulb); }
@@ -1654,6 +1655,11 @@ button.mail-row { cursor: pointer; }
 .memory-card:active { cursor: grabbing; }
 .memory-card.is-selected { outline: 3px solid #ffb75e; outline-offset: 4px; box-shadow: 0 14px 26px rgba(30, 20, 12, .45); }
 .memory-card img { width: 100%; height: 72%; object-fit: cover; pointer-events: none; }
+.memory-card.is-art::before { content: ''; position: absolute; left: 10px; right: 10px; top: 10px; height: 68%; background: linear-gradient(180deg, #bfe0ec, #e8d6b8 58%, #7f9d6a); box-shadow: inset 0 0 18px rgba(60, 40, 30, .2); }
+.memory-card.is-art.art-1::before { background: linear-gradient(180deg, #f3c8b4, #cfa7b8 50%, #5d5a86); }
+.memory-card.is-art.art-2::before { background: linear-gradient(180deg, #d8e5bd, #9dbf91 50%, #54745f); }
+.memory-card.is-art.art-3::before { background: linear-gradient(180deg, #ffd9a0, #e59b76 55%, #6c4b5e); }
+.memory-card.is-art.art-4::before { background: linear-gradient(180deg, #c8d9f2, #8fa3c8 50%, #3f4a70); }
 .memory-caption { margin-top: auto; color: #5b4030; font: 700 13px "Kaiti SC", serif; text-align: center; }
 .memory-caption span { display: block; font-weight: 400; font-size: 11px; opacity: .8; }
 .memory-card.is-note { background: #fff2a8; padding: 18px 12px; justify-content: center; }
