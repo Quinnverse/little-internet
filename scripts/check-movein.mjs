@@ -2,8 +2,11 @@
 // and the thing you carried is really on the floor of the room you walk into.
 // Usage: node scripts/check-movein.mjs [base]
 import { writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4331'
 
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -15,7 +18,7 @@ page.on('pageerror', (e) => errors.push(e.message))
 const cdp = await context.newCDPSession(page)
 const shot = async (name) => {
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
-  writeFileSync(`scripts/${name}.png`, Buffer.from(data, 'base64'))
+  writeFileSync(join(ROOT, 'scripts', `${name}.png`), Buffer.from(data, 'base64'))
 }
 
 // 1. the opening
