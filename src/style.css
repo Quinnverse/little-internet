@@ -930,12 +930,12 @@ button.mail-row { cursor: pointer; }
 /* ---------------------------------------------------------------- first-day journey */
 /* Arrival: a quiet "coming home" veil shown once on a brand-new home. */
 .arrival {
-  position: absolute; inset: 0; z-index: 40; display: grid; place-items: center;
-  background: radial-gradient(circle at 50% 42%, #2a2140 0%, #171227 70%);
+  position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: 1fr auto; align-content: center;
+  background: radial-gradient(circle at 50% 32%, #2a2140 0%, #171227 70%);
   color: #f6ead2; cursor: pointer; transition: opacity .6s ease; overflow: hidden;
 }
 .arrival.is-leaving { opacity: 0; pointer-events: none; }
-.arrival-door-art { position: absolute; inset: 0; display: grid; place-items: center; }
+.arrival-door-art { position: relative; height: min(52vh, 400px); display: grid; place-items: center; }
 .ad-glow {
   position: absolute; width: min(460px, 84vw); aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle, rgba(255,214,140,.5), transparent 68%); opacity: .25;
@@ -953,19 +953,19 @@ button.mail-row { cursor: pointer; }
 .arrival-door.is-open .ad-left { transform: perspective(900px) rotateY(-58deg); }
 .arrival-door.is-open .ad-right { transform: perspective(900px) rotateY(58deg); }
 .ad-mat {
-  position: absolute; bottom: 12%; width: min(280px, 62vw); height: 44px; border-radius: 10px;
+  position: absolute; bottom: 2%; width: min(280px, 62vw); height: 44px; border-radius: 10px;
   background: #b5614a; opacity: .85; transform: translateX(-50%); left: 50%;
   box-shadow: 0 12px 30px rgba(0,0,0,.4);
 }
 .ad-key {
-  position: absolute; bottom: 15%; left: 50%; width: 34px; height: 13px; border-radius: 7px;
+  position: absolute; bottom: 5%; left: 50%; width: 34px; height: 13px; border-radius: 7px;
   background: #e8c15a; transform: translateX(-50%) rotate(-8deg);
   box-shadow: 0 6px 14px rgba(0,0,0,.45); animation: ad-key 2.6s ease-in-out infinite;
 }
 .ad-key::after { content: ''; position: absolute; right: -7px; top: 3px; width: 11px; height: 7px; border: 2px solid #e8c15a; border-left: 0; border-radius: 0 7px 7px 0; }
 @keyframes ad-key { 0%,100% { transform: translateX(-50%) rotate(-8deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-4deg) translateY(-4px); } }
 .arrival-enter { margin-bottom: 12px; }
-.arrival-copy { position: relative; z-index: 1; text-align: center; padding: 0 24px; max-width: 30rem; }
+.arrival-copy { position: relative; z-index: 1; text-align: center; padding: 0 24px 6vh; max-width: 30rem; }
 .arrival-copy .ar-kicker { letter-spacing: .22em; text-transform: uppercase; font-size: .72rem; opacity: .7; margin: 0 0 14px; }
 .arrival-copy h2 { font-size: 2.4rem; margin: 0 0 12px; font-weight: 700; }
 .arrival-copy p { font-size: 1.05rem; opacity: .92; margin: 0 0 28px; }
