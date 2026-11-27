@@ -829,15 +829,27 @@ button.mail-row { cursor: pointer; }
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.gc-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; border: 1px solid transparent; }
+.gc-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-areas: 'dot name score' 'dot acts acts';
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 3px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
 .gc-row.is-hot { border-color: var(--gg-ok); background: rgba(125, 220, 155, 0.14); }
-.gc-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--gg-line); }
+.gc-dot { grid-area: dot; align-self: start; margin-top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--gg-line); }
 .gc-dot.has { background: var(--gg-ok); }
-.gc-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.gc-name { grid-area: name; min-width: 0; display: grid; gap: 1px; }
 .gc-name strong { font-size: 11.5px; font-weight: 600; line-height: 1.3; }
 .gc-name em { font-style: normal; font-size: 10.5px; line-height: 1.3; color: var(--gg-dim); }
-.gc-rate { flex: none; font-size: 11.5px; font-variant-numeric: tabular-nums; min-width: 3.1em; text-align: right; }
-.gc-best { flex: none; font-size: 10px; color: var(--gg-dim); font-variant-numeric: tabular-nums; }
+.gc-score { grid-area: score; display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.gc-score b { font-size: 12px; font-weight: 600; }
+.gc-score i { font-style: normal; font-size: 9.5px; color: var(--gg-dim); }
+.gc-acts { grid-area: acts; display: flex; gap: 4px; justify-content: flex-end; }
 .gc-miss {
   flex: none;
   border: 1px solid var(--gg-line);
@@ -853,8 +865,7 @@ button.mail-row { cursor: pointer; }
 .gc-miss:disabled { opacity: 0.4; cursor: default; }
 .gc-sum { margin: 0; font-size: 11px; line-height: 1.45; color: var(--gg-dim); }
 @media (max-width: 720px), (max-height: 720px) {
-  .gc-list { max-height: 9rem; }
-  .gc-best { display: none; }
+  .gc-list { max-height: 10rem; }
 }
 
 @media (max-width: 720px), (max-height: 720px) {
@@ -1198,6 +1209,20 @@ button.mail-row { cursor: pointer; }
 .gs-meter { height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .gs-meter span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd36e, #c2546a); transition: width 0.12s linear; }
 .gs-now { margin: 0; font-size: 12px; color: #ffe6b8; min-height: 15px; }
+.gs-fire { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11.5px; color: #ffe6b8; }
+.gs-fire-what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-fire-no {
+  flex: none;
+  border: 1px solid rgba(255, 211, 110, 0.45);
+  background: rgba(255, 211, 110, 0.14);
+  color: #ffe6b8;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.gs-fire-no:hover { background: rgba(255, 211, 110, 0.26); }
 .gs-coach { margin: 0; font-size: 11.5px; line-height: 1.45; color: #e8c9a0; }
 .gs-privacy { margin: 0; font-size: 10.5px; line-height: 1.4; opacity: 0.5; }
 .cam-options summary { font-size: 11.5px; opacity: 0.7; cursor: pointer; }

@@ -9,7 +9,7 @@ import { GestureCalibration } from './GestureCalibration.tsx'
 import { GestureGuide } from './GestureGuide.tsx'
 import { Icon } from './icons.tsx'
 import { GUIDE_SIGNAL, NEW_GUIDE, mark, readGuide, resetGuide, skip, type GuideState, type GuideStep } from '../../perception/guide.ts'
-import { NEW_CALIBRATION, kindOfEvent, readCalibration, record, recordMiss, type CalibKind, type Calibration } from '../../perception/calibrate.ts'
+import { NEW_CALIBRATION, kindOfEvent, readCalibration, record, recordMiss, recordNoise, type CalibKind, type Calibration } from '../../perception/calibrate.ts'
 
 /** Owner-tuned forgiveness, remembered on this device only. */
 type Tuning = { minScore: number; holdMs: number }
@@ -76,6 +76,8 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
   const [guide, setGuide] = useState<GuideState>(loadGuide)
   const [cal, setCal] = useState<Calibration>(loadCalibration)
   const [hot, setHot] = useState<CalibKind | null>(null)
+  // The fire you can still take back. It only ever points at the most recent one, and it expires on its own.
+  const [fire, setFire] = useState<{ kind: CalibKind; conf: number; seq: number } | null>(null)
   // Which panel is showing under the picture. First time only it opens itself, and never before the camera runs.
   const [panel, setPanel] = useState<'guide' | 'calib' | null>(null)
   const autoShown = useRef(false)
@@ -144,6 +146,13 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
     return () => window.clearTimeout(id)
   }, [hot])
 
+  // "Not me" is only offered for a few seconds: after that the fire is history and guessing would be dishonest.
+  useEffect(() => {
+    if (!fire) return
+    const id = window.setTimeout(() => setFire(null), 5000)
+    return () => window.clearTimeout(id)
+  }, [fire])
+
   // Loading that silently drags on looks broken. Say so after a few seconds.
   useEffect(() => {
     if (state !== 'loading') return setSlow(false)
@@ -198,6 +207,7 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
           const kind = kindOfEvent(e.eventType)
           if (kind) {
             setHot(kind)
+            setFire({ kind, conf: e.confidence, seq: Date.now() })
             setCal((c) => {
               const next = record(c, kind, e.confidence)
               try {
@@ -312,6 +322,7 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
             live={live}
             hot={hot}
             onMiss={(k: CalibKind) => saveCal(recordMiss(cal, k))}
+            onNoise={(k: CalibKind) => saveCal(recordNoise(cal, k))}
             onReset={() => saveCal(NEW_CALIBRATION)}
             onStart={() => void start()}
             onClose={() => setPanel(null)}
@@ -363,6 +374,11 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
         folded={folded}
         slow={slow}
         panelOpen={!!panel}
+        fire={fire}
+        onDisown={() => {
+          if (fire) saveCal(recordNoise(cal, fire.kind))
+          setFire(null)
+        }}
         onGuide={() => setPanel((p) => (p ? null : 'guide'))}
         onFold={() => setFolded((v) => !v)}
         onStop={stop}

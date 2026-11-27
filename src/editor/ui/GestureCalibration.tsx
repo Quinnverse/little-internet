@@ -1,26 +1,38 @@
-import { CALIB_ORDER, average, coverage, rate, type CalibKind, type Calibration } from '../../perception/calibrate.ts'
+import {
+  CALIB_ORDER,
+  average,
+  coverage,
+  good,
+  precision,
+  rate,
+  type CalibKind,
+  type Calibration,
+} from '../../perception/calibrate.ts'
 import { ta } from '../i18nAtelier.ts'
 import { Icon } from './icons.tsx'
 
 /**
- * Calibration: one row per gesture, three numbers each — how often it fired, how often it did not, and the best
- * confidence seen. It answers the only question the guide cannot: does this work on *this* hand?
+ * Calibration: one row per gesture — how often it fired, how often it did not, how often you disowned a fire,
+ * the best confidence seen, and the two rates that follow. It answers the only question the guide cannot: does
+ * this work on *this* hand?
  *
- * Every count comes from a real recogniser event or from the owner pressing "didn't work". Nothing is simulated,
- * and the numbers never leave the device.
+ * Every count comes from a real recogniser event or from the owner pressing a button. Nothing is simulated, and
+ * the numbers never leave the device.
  */
 export function GestureCalibration(props: {
   cal: Calibration
   live: boolean
   hot: CalibKind | null
   onMiss: (k: CalibKind) => void
+  onNoise: (k: CalibKind) => void
   onReset: () => void
   onStart: () => void
   onClose: () => void
 }) {
   const cov = coverage(props.cal)
   const totalTries = cov.fired + cov.missed
-  const overall = totalTries === 0 ? null : cov.fired / totalTries
+  const real = Math.max(0, cov.fired - cov.noise)
+  const overall = totalTries === 0 ? null : real / Math.max(1, real + cov.missed)
 
   return (
     <section class="gc" aria-label={ta('gc.title')}>
@@ -53,32 +65,48 @@ export function GestureCalibration(props: {
         {CALIB_ORDER.map((k) => {
           const t = props.cal[k]
           const r = rate(t)
+          const p = precision(t)
           const best = average(t)
+          const detail = t.fired
+            ? `${ta('gc.hits', { n: good(t) })}${t.noise ? ` · ${ta('gc.noiseN', { n: t.noise })}` : ''}`
+            : t.missed
+              ? ta('gc.missedCount', { n: t.missed })
+              : ta('gc.never')
           return (
             <li class={`gc-row${props.hot === k ? ' is-hot' : ''}`} key={k}>
-              <span class={`gc-dot${t.fired ? ' has' : ''}`} aria-hidden="true" />
+              <span class={`gc-dot${good(t) ? ' has' : ''}`} aria-hidden="true" />
               <span class="gc-name">
                 <strong>{ta(`gg.step.${k}`)}</strong>
                 <em>
-                  {t.fired ? ta('gc.hits', { n: t.fired }) : t.missed ? ta('gc.missedCount', { n: t.missed }) : ta('gc.never')}
+                  {detail}
                   {t.fired && t.missed ? ` · ${ta('gc.missedCount', { n: t.missed })}` : ''}
+                  {best === null ? '' : ` · ${ta('gc.bestShort', { pct: Math.round(Math.min(1, best) * 100) })}`}
                 </em>
               </span>
-              <span class="gc-rate" title={ta('gc.rateHint')}>
-                {r === null ? '—' : `${Math.round(r * 100)}%`}
+              <span class="gc-score">
+                <b title={ta('gc.rateHint')}>{r === null ? '—' : `${Math.round(r * 100)}%`}</b>
+                <i title={ta('gc.precHint')}>{p === null || p >= 1 ? '' : ta('gc.prec', { pct: Math.round(p * 100) })}</i>
               </span>
-              <span class="gc-best" title={ta('gc.bestHint')}>
-                {best === null ? '' : `best ${Math.round(Math.min(1, best) * 100)}%`}
+              <span class="gc-acts">
+                <button
+                  type="button"
+                  class="gc-miss"
+                  disabled={!props.live || t.fired <= t.noise}
+                  onClick={() => props.onNoise(k)}
+                  aria-label={`${ta('gc.disown')}: ${ta(`gg.step.${k}`)}`}
+                >
+                  {ta('gc.disown')}
+                </button>
+                <button
+                  type="button"
+                  class="gc-miss"
+                  disabled={!props.live}
+                  onClick={() => props.onMiss(k)}
+                  aria-label={`${ta('gc.miss')}: ${ta(`gg.step.${k}`)}`}
+                >
+                  {ta('gc.miss')}
+                </button>
               </span>
-              <button
-                type="button"
-                class="gc-miss"
-                disabled={!props.live}
-                onClick={() => props.onMiss(k)}
-                aria-label={`${ta('gc.miss')}: ${ta(`gg.step.${k}`)}`}
-              >
-                {ta('gc.miss')}
-              </button>
             </li>
           )
         })}
@@ -89,7 +117,9 @@ export function GestureCalibration(props: {
           ? ta('gc.empty')
           : overall === null
             ? ta('gc.onlyMisses')
-            : ta('gc.summary', { fired: cov.fired, missed: cov.missed, pct: Math.round(overall * 100) })}
+            : cov.noise > 0
+              ? ta('gc.summaryNoise', { fired: cov.fired, noise: cov.noise, missed: cov.missed, pct: Math.round(overall * 100) })
+              : ta('gc.summary', { fired: cov.fired, missed: cov.missed, pct: Math.round(overall * 100) })}
       </p>
     </section>
   )

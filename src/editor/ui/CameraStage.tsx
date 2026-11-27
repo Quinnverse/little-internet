@@ -26,6 +26,8 @@ export function CameraStage(props: {
   folded: boolean
   slow: boolean
   panelOpen?: boolean
+  fire?: { kind: string; conf: number } | null
+  onDisown?: () => void
   onGuide?: () => void
   children?: ComponentChildren
   onFold: () => void
@@ -117,6 +119,16 @@ export function CameraStage(props: {
                     : ta('cam.penUp')
                   : ta('cam.waiting')}
           </p>
+          {props.fire && props.onDisown && (
+            <p class="gs-fire">
+              <span class="gs-fire-what">
+                {ta(`cam.g.${props.fire.kind}`)} · {Math.round(props.fire.conf * 100)}%
+              </span>
+              <button type="button" class="gs-fire-no" onClick={props.onDisown}>
+                {ta('gc.disown')}
+              </button>
+            </p>
+          )}
           {props.hint === 'no-hand' && <p class="gs-coach">{ta('cam.coach')}</p>}
           {props.children}
           <p class="gs-privacy">{ta('cam.privacyShort')}</p>
