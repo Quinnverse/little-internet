@@ -930,12 +930,17 @@ button.mail-row { cursor: pointer; }
 /* ---------------------------------------------------------------- first-day journey */
 /* Arrival: a quiet "coming home" veil shown once on a brand-new home. */
 .arrival {
-  position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: 1fr auto; align-content: center; justify-items: center;
+  position: absolute; inset: auto 0 0 0; z-index: 40; display: grid; justify-items: center; align-content: end;
   background: radial-gradient(circle at 50% 32%, #2a2140 0%, #171227 70%);
   color: #f6ead2; cursor: pointer; transition: opacity .6s ease; overflow: hidden;
 }
 .arrival.is-leaving { opacity: 0; pointer-events: none; }
-.arrival-door-art { position: relative; height: min(52vh, 400px); display: grid; place-items: center; }
+.arrival-panel {
+  background: linear-gradient(180deg, rgba(23, 18, 39, 0) 0%, rgba(23, 18, 39, 0.72) 38%, rgba(23, 18, 39, 0.92) 100%);
+  padding: 18vh 24px 5vh;
+}
+.arrival-fade { position: absolute; inset: 0; z-index: 45; background: #171227; animation: arrival-fade .45s ease both; pointer-events: none; }
+@keyframes arrival-fade { from { opacity: 0; } to { opacity: 1; } }
 .ad-glow {
   position: absolute; width: min(460px, 84vw); aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle, rgba(255,214,140,.5), transparent 68%); opacity: .25;
@@ -966,10 +971,10 @@ button.mail-row { cursor: pointer; }
 @keyframes ad-key { 0%,100% { transform: translateX(-50%) rotate(-8deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-4deg) translateY(-4px); } }
 .arrival-enter { margin-bottom: 12px; }
 .arrival-copy small { display: block; margin-top: 2px; }
-.arrival-copy { position: relative; z-index: 1; text-align: center; padding: 0 24px 6vh; max-width: 30rem; }
+.arrival-copy { position: relative; z-index: 1; text-align: center; padding: 0 24px; max-width: 30rem; }
 .arrival-copy .ar-kicker { letter-spacing: .22em; text-transform: uppercase; font-size: .72rem; opacity: .7; margin: 0 0 14px; }
-.arrival-copy h2 { font-size: 2.4rem; margin: 0 0 12px; font-weight: 700; }
-.arrival-copy p { font-size: 1.05rem; opacity: .92; margin: 0 0 28px; }
+.arrival-copy h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); margin: 0 0 10px; font-weight: 700; }
+.arrival-copy p { font-size: .98rem; opacity: .9; margin: 0 0 18px; }
 .arrival-copy small { opacity: .5; font-size: .75rem; }
 
 /* Boo's speech bubble, floating above the dock. */

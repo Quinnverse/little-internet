@@ -137,11 +137,12 @@ export class Avatar {
     this.target.copy(this.path[0]!)
   }
 
-  /** Instant placement (entry / reset). */
-  place(x: number, z: number) {
+  /** Instant placement (entry / reset). The heading is where the character looks. */
+  place(x: number, z: number, heading?: number) {
     this.pos.set(x, 0, z)
     this.target.copy(this.pos)
     this.group.position.set(x, 0, z)
+    if (heading !== undefined) this.heading = heading
     this.path = []
     this.pathIndex = 0
   }

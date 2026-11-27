@@ -69,6 +69,8 @@ export type SceneProps = {
   onView?: (v: RoomView | null) => void
   /** The hotspot the guide points at right now (null when nothing is pending). */
   goal?: string | null
+  /** True while the owner is still outside their own door. */
+  exterior?: boolean
 }
 
 /** The 3D room with its DOM hotspots. Falls back to nothing when WebGL is unavailable. */
@@ -112,6 +114,20 @@ export function Scene(props: SceneProps) {
   useEffect(() => {
     viewRef.current?.setGoal(props.goal ?? null)
   }, [props.goal])
+
+  // Outside the door, or inside the room: the same view, two faces of the house.
+  const wasOutside = useRef(false)
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view) return
+    if (props.exterior && !wasOutside.current) {
+      view.showExterior(props.data.house, props.data.wall)
+      wasOutside.current = true
+    } else if (!props.exterior && wasOutside.current) {
+      view.enterHome(props.hotspots)
+      wasOutside.current = false
+    }
+  }, [props.exterior, props.data.house, props.data.wall, props.hotspots])
 
   function mount(titles: () => Map<string, string>): () => void {
     let view: RoomView

@@ -698,7 +698,9 @@ export class RoomView {
     }
     this.root.visible = false
     this.dynamic.visible = false
-    this.avatar.group.visible = false
+    // The owner stands on the path in front of their own door, looking at it.
+    this.avatar.group.visible = true
+    this.avatar.place(0.55, 2.1, Math.PI)
     this.mode = 'exterior'
     this.sun.position.set(-5, 10, 10)
     this.sun.target.position.set(0, 0, 0)

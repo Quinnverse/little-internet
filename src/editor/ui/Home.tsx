@@ -295,14 +295,19 @@ export function Home(props: { ctx: Ctx }) {
     return () => window.clearTimeout(id)
   }, [showHint])
 
-  // On a brand-new home, open the door and have Boo welcome the owner behind the arrival veil.
-  useEffect(() => {
-    if (!arrival || !view) return
-    view.setDoorOpen(true)
-    view.pet.set('greet')
-    const id = window.setTimeout(() => view.setDoorOpen(false), 2400)
-    return () => window.clearTimeout(id)
-  }, [arrival, view])
+  /**
+   * Arriving. The owner stands outside their own house in 3D; pushing the door swings it open, and the
+   * screen fades into the room, where Boo is already waiting.
+   */
+  const [fading, setFading] = useState(false)
+  const pushDoor = () => {
+    view?.openFrontDoor()
+    window.setTimeout(() => setFading(true), 1100)
+    window.setTimeout(() => {
+      setArrival(false)
+      window.setTimeout(() => setFading(false), 140)
+    }, 1500)
+  }
 
   const finishArrival = () => {
     setArrival(false)
@@ -530,7 +535,8 @@ export function Home(props: { ctx: Ctx }) {
 
   return (
     <div class={`home${assistAlways || peek ? ' assist' : ''}${decorating ? ' is-decorating' : ''}${perceive ? ' has-camera' : ''}`}>
-      {arrival && <Arrival onDone={finishArrival} />}
+      {arrival && <Arrival onPush={pushDoor} onDone={finishArrival} />}
+      {fading && <div class="arrival-fade" aria-hidden="true" />}
       {flatMode ? (
         <FlatHome ctx={ctx} onPick={onPick} />
       ) : (
@@ -544,6 +550,7 @@ export function Home(props: { ctx: Ctx }) {
           onView={setView}
           onWalk={handleWalk}
           goal={goal?.kind === 'hotspot' ? goal.id : null}
+          exterior={arrival}
         />
       )}
 
