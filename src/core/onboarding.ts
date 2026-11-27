@@ -43,6 +43,38 @@ export type DailyGoal = (typeof DAILY_GOALS)[number]
 
 export type StepStatus = 'pending' | 'done' | 'skipped'
 
+/**
+ * Where the current step happens in the room, so the guide can point at it instead of describing it.
+ * A hotspot id is a thing in the 3D room; a selector is a button in the interface.
+ */
+export type Goal = { kind: 'hotspot'; id: string } | { kind: 'dom'; selector: string }
+
+/** The place each step is really done, and where the guide points while it is still pending. */
+export const STEP_GOALS: Record<JourneyStep, Goal> = {
+  arrive: { kind: 'hotspot', id: 'door' },
+  key: { kind: 'hotspot', id: 'door' },
+  name: { kind: 'dom', selector: '.hud-actions .round[aria-label]' },
+  house: { kind: 'dom', selector: '.hud-actions .round.wide' },
+  enter: { kind: 'dom', selector: '.hud-hint' },
+  boo: { kind: 'hotspot', id: 'pet' },
+  place: { kind: 'dom', selector: '.hud-actions .round.wide' },
+  write: { kind: 'hotspot', id: 'diary' },
+  computer: { kind: 'hotspot', id: 'computer' },
+  web: { kind: 'dom', selector: '.dock .dock-more-btn' },
+  mail: { kind: 'hotspot', id: 'mailbox' },
+  camera: { kind: 'dom', selector: '.hud-actions .round[aria-label="Boo perception"]' },
+}
+
+/**
+ * The step the guide is pointing at right now: the first required one still pending. The optional camera
+ * step is only offered when everything else is settled, so it can never look like unfinished homework.
+ */
+export function currentGoal(o: Onboarding): JourneyStep | null {
+  const next = REQUIRED_STEPS.find((s) => status(o, s) === 'pending')
+  if (next) return next
+  return status(o, 'camera') === 'pending' ? 'camera' : null
+}
+
 export type Onboarding = {
   /** Bumped when the step list changes; used to migrate old saves. */
   version: number

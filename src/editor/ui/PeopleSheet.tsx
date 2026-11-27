@@ -58,6 +58,14 @@ export function PeopleSheet(props: { ctx: Ctx; onClose: () => void; onUnread: (n
   const [writing, setWriting] = useState<{ to?: string; letter?: Letter } | null>(()=>props.heartDraft?{letter:template('heart')}:null)
   const [who, setWho] = useState('')
   const [note, setNote] = useState('')
+  /** The three-beat guide to friendship and gifts, driven by what has actually happened. */
+  const [giftGuide, setGiftGuide] = useState(() => {
+    try {
+      return localStorage.getItem(`li-gift-guide:${slug}`) !== 'done'
+    } catch {
+      return true
+    }
+  })
   const alive = useRef(true)
 
   /** Keep a drawing as a private archive entry and hang it in the room as a keepsake. */
@@ -345,6 +353,47 @@ export function PeopleSheet(props: { ctx: Ctx; onClose: () => void; onUnread: (n
               </li>
             ))}
           </ul>
+        )}
+
+        {giftGuide && (
+          <div class="gift-guide" aria-label={ta('mail.giftGuide')}>
+            <div class="gift-guide-head">
+              <strong>{ta('mail.giftGuide')}</strong>
+              <button type="button" class="btn btn-small" onClick={() => {
+                setGiftGuide(false)
+                try { localStorage.setItem(`li-gift-guide:${slug}`, 'done') } catch { /* ignore */ }
+              }}>
+                {ta('mail.giftGuideClose')}
+              </button>
+            </div>
+            <ol>
+              {(['friend', 'letter', 'gift'] as const).map((beat, i) => {
+                const state =
+                  beat === 'friend'
+                    ? fr.friends.length > 0 || fr.incoming.length > 0
+                      ? 'done'
+                      : 'now'
+                    : beat === 'letter'
+                      ? sentList.length > 0
+                        ? 'done'
+                        : fr.friends.length > 0
+                          ? 'now'
+                          : 'later'
+                      : ctx.project.gifts.length > 0
+                        ? 'done'
+                        : sentList.length > 0
+                          ? 'now'
+                          : 'later'
+                return (
+                  <li key={beat} class={`is-${state}`}>
+                    <span class="gift-step-no">{i + 1}</span>
+                    <span>{ta(`mail.giftBeat.${beat}`)}</span>
+                  </li>
+                )
+              })}
+            </ol>
+            <p class="muted small">{ta('mail.giftBeatNote')}</p>
+          </div>
         )}
 
         {tab === 'friends' && (

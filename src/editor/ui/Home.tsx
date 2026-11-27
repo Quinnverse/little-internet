@@ -32,8 +32,10 @@ import {
   completeGoal,
   completeStep,
   loadOnboarding,
+  currentGoal,
   notedWalk,
   restartJourney,
+  STEP_GOALS,
   progressInfo,
   replayJourney,
   saveOnboarding,
@@ -160,6 +162,29 @@ export function Home(props: { ctx: Ctx }) {
     // Runs once per home: these steps are facts about the home, not user actions.
   }, [])
   const markGoal = (goal: DailyGoal) => updateOnboarding((o) => completeGoal(o, goal))
+  /** What the guide is pointing at right now: a thing in the room, or a button in the interface. */
+  const goalStep = currentGoal(onboarding)
+  const goal = goalStep ? STEP_GOALS[goalStep] : null
+  // A button in the interface gets the same pulsing ring as a thing in the room.
+  useEffect(() => {
+    if (!goal || goal.kind !== 'dom') return
+    let tries = 0
+    const paint = () => {
+      const el = document.querySelector(goal.selector) as HTMLElement | null
+      if (el) {
+        el.classList.add('is-goal')
+        return true
+      }
+      return false
+    }
+    const id = window.setInterval(() => {
+      if (paint() || ++tries > 24) window.clearInterval(id)
+    }, 400)
+    return () => {
+      window.clearInterval(id)
+      document.querySelectorAll('.is-goal').forEach((el) => el.classList.remove('is-goal'))
+    }
+  }, [goal?.kind, goal?.kind === 'dom' ? goal.selector : ''])
   const openAtelier = () => { markStep('web'); setAtelier(true) }
   const handleGoal = (g: DailyGoal) => {
     if (g === 'write') onPick('diary')
@@ -507,6 +532,7 @@ export function Home(props: { ctx: Ctx }) {
           onCell={onCell}
           onView={setView}
           onWalk={handleWalk}
+          goal={goal?.kind === 'hotspot' ? goal.id : null}
         />
       )}
 
@@ -547,6 +573,7 @@ export function Home(props: { ctx: Ctx }) {
       {!arrival && !decorating && !atelier && !panel && !onboarding.dismissed && (
         <FirstDay
           onboarding={onboarding}
+          objective={goalStep}
           onHide={() => updateOnboarding((o) => ({ ...o, dismissed: true }))}
           onPause={(p) => updateOnboarding((o) => setPaused(o, p))}
           onReplay={() => updateOnboarding(replayJourney)}

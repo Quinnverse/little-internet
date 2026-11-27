@@ -18,6 +18,9 @@ import {
   JOURNEY_STEPS,
   REQUIRED_STEPS,
   completeGoal,
+  currentGoal,
+  restartJourney,
+  STEP_GOALS,
   completeStep,
   firstDayComplete,
   loadOnboarding,
@@ -143,6 +146,44 @@ describe('first-run journey', () => {
     const next = loadOnboarding(key)
     expect(next.day).toBe(localDay())
     expect(next.daily).toEqual([])
+  })
+
+  it('points at the step that is really next, and at a place in the room', () => {
+    const key = uid()
+    let o = loadOnboarding(key)
+    // Nothing done yet: the first required step is the goal.
+    expect(currentGoal(o)).toBe('arrive')
+    o = completeStep(o, 'arrive')
+    o = completeStep(o, 'key')
+    o = completeStep(o, 'name')
+    o = completeStep(o, 'house')
+    expect(currentGoal(o)).toBe('enter')
+    // Every step knows where it happens, so the guide can point at a real thing.
+    for (const step of JOURNEY_STEPS) {
+      const g = STEP_GOALS[step]
+      expect(g.kind === 'hotspot' || g.kind === 'dom').toBe(true)
+      if (g.kind === 'hotspot') expect(typeof g.id).toBe('string')
+      else expect(g.selector.length).toBeGreaterThan(0)
+    }
+    expect(STEP_GOALS.boo).toEqual({ kind: 'hotspot', id: 'pet' })
+    expect(STEP_GOALS.write).toEqual({ kind: 'hotspot', id: 'diary' })
+    expect(STEP_GOALS.mail).toEqual({ kind: 'hotspot', id: 'mailbox' })
+    // The optional camera step is only offered once the rest is settled.
+    o = REQUIRED_STEPS.reduce((acc, s) => completeStep(acc, s), o)
+    expect(currentGoal(o)).toBe('camera')
+    o = completeStep(o, 'camera')
+    expect(currentGoal(o)).toBeNull()
+  })
+
+  it('moving in again starts the arrival over but keeps the home safe', () => {
+    const key = uid()
+    let o = loadOnboarding(key)
+    o = completeStep(o, 'enter')
+    o = completeGoal(o, 'write')
+    const again = restartJourney(o)
+    expect(again.done).toEqual([])
+    expect(again.introSeen).toBe(false)
+    expect(again.daily).toContain('write')
   })
 
   it('ignores corrupt saved progress', () => {

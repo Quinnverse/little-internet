@@ -23,6 +23,7 @@ const COPY = {
     replay: 'Show again',
     skip: 'Not now',
     next: 'Boo would show you this next',
+    now: 'Right now',
     optional: 'Whenever you like',
     done: 'All done — this home is yours now ✦',
     of: '{done}/{total}',
@@ -65,6 +66,7 @@ const COPY = {
     replay: '再看一遍',
     skip: '待会儿再说',
     next: 'Boo 接下来想带你看这个',
+    now: '现在',
     optional: '随时都可以试',
     done: '都做到了——这个家现在真正属于你了 ✦',
     of: '{done}/{total}',
@@ -122,6 +124,8 @@ const fmt = (s: string, o: Record<string, string | number>) => s.replace(/\{(\w+
  */
 export function FirstDay(props: {
   onboarding: Onboarding
+  /** The step the guide points at right now. */
+  objective?: JourneyStep | null
   onHide: () => void
   onPause: (paused: boolean) => void
   onReplay: () => void
@@ -159,6 +163,14 @@ export function FirstDay(props: {
 
       {open && (
         <div class="fd-body">
+          {props.objective && !o.paused && (
+            <p class="fd-objective">
+              <span class="fd-goal-dot" aria-hidden="true" />
+              <span>
+                {c.now}: {c.hint[props.objective]}
+              </span>
+            </p>
+          )}
           <div class="fd-progress" aria-label={`${pct}%`}>
             <span class="fd-bar" style={{ width: `${pct}%` }} />
           </div>

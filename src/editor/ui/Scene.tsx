@@ -67,6 +67,8 @@ export type SceneProps = {
   onCell?: (x: number, z: number) => void
   onWalk?: () => void
   onView?: (v: RoomView | null) => void
+  /** The hotspot the guide points at right now (null when nothing is pending). */
+  goal?: string | null
 }
 
 /** The 3D room with its DOM hotspots. Falls back to nothing when WebGL is unavailable. */
@@ -106,6 +108,11 @@ export function Scene(props: SceneProps) {
     }
   }, [attempt])
 
+  // The guide's pointer follows the current step.
+  useEffect(() => {
+    viewRef.current?.setGoal(props.goal ?? null)
+  }, [props.goal])
+
   function mount(titles: () => Map<string, string>): () => void {
     let view: RoomView
     try {
@@ -131,6 +138,7 @@ export function Scene(props: SceneProps) {
     ;(window as unknown as { __liRoom?: unknown }).__liRoom = { info: () => view.cameraInfo }
     view.setData(latest.current.data)
     view.setDecorMode(latest.current.decorate)
+    view.setGoal(latest.current.goal ?? null)
     props.onView?.(view)
     const off = onLangChange(() => view.refreshHotspots())
     let drift = 0

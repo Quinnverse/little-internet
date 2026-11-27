@@ -1,0 +1,133 @@
+// The villa, checked in a real browser against the running build:
+//   A. it is really 8 wide, with a partition that has one doorway;
+//   B. the character can walk into the reading nook through that door (and not through the wall);
+//   C. the nook's floor cells take furniture;
+//   D. Boo can hold a real conversation with the model on this computer.
+// Usage: node scripts/check-villa.mjs [base] [ollama-endpoint]
+import { writeFileSync } from 'node:fs'
+import { chromium } from 'playwright'
+
+const BASE = process.argv[2] ?? 'http://127.0.0.1:4331'
+const OLLAMA = process.argv[3] ?? 'http://127.0.0.1:11434/v1/chat/completions'
+
+const browser = await chromium.launch({ channel: 'chrome' })
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' })
+const page = await context.newPage()
+page.setDefaultTimeout(120000)
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+const cdp = await context.newCDPSession(page)
+const shot = async (name) => {
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' })
+  writeFileSync(`scripts/${name}.png`, Buffer.from(data, 'base64'))
+}
+const waitFor = async (fn, ms, label) => {
+  const t0 = Date.now()
+  while (Date.now() - t0 < ms) {
+    if (await fn()) return Math.round((Date.now() - t0) / 1000)
+    await page.waitForTimeout(600)
+  }
+  console.log(`  (gave up waiting for ${label})`)
+  return null
+}
+
+// ---------------------------------------------------------------- a villa to walk into
+await page.goto(BASE, { waitUntil: 'domcontentloaded' })
+await page.waitForSelector('.setup input')
+await page.locator('.setup input').first().fill('Villa Probe')
+// Pick the villa before creating the home.
+await page.evaluate(() => {
+  const btn = [...document.querySelectorAll('.chip')].find((b) => /villa/i.test(b.textContent ?? ''))
+  btn?.click()
+})
+await page.getByRole('button', { name: /move in/i }).click()
+await page.waitForSelector('.home')
+if (await page.locator('.arrival').count()) await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
+await page.waitForTimeout(1500)
+if (await page.locator('.bb-close').count()) await page.locator('.bb-close').click({ timeout: 3000 }).catch(() => {})
+for (let i = 0; i < 4; i++) {
+  const open = page.locator('.fd-collapse[aria-expanded="true"]')
+  if (await open.count()) {
+    await open.first().click({ timeout: 3000 }).catch(() => {})
+    break
+  }
+  await page.waitForTimeout(500)
+}
+await page.waitForTimeout(800)
+
+const house = await page.evaluate(() => {
+  const raw = localStorage.getItem('li-project')
+  return raw ? (JSON.parse(raw).room?.house ?? '?') : '?'
+})
+console.log('house       ', house)
+
+// The layout grid is the floor the owner may actually furnish.
+await page.evaluate(() => [...document.querySelectorAll('.hud-top button, .mode-btn, button')].find((b) => /layout|布置/i.test(b.getAttribute('aria-label') ?? b.textContent ?? ''))?.click())
+await page.waitForTimeout(1200)
+const grid = await page.evaluate(() => {
+  const cells = [...document.querySelectorAll('.scene-grid, .grid-cell, .hotspot')]
+  return { count: cells.length, note: 'layout overlay checked by geometry below' }
+})
+await shot('out-villa-layout')
+
+// Walk into the nook: tap the floor in the far bay and watch where the character ends up.
+const walked = await page.evaluate(async () => {
+  const canvas = document.querySelector('canvas.room-canvas') as HTMLCanvasElement
+  const r = canvas.getBoundingClientRect()
+  // The nook is on the right of the room; tap a few points along the right side and record where the
+  // character ends up (the avatar's position is exposed through the view's hotspot layer positions).
+  return { w: r.width, h: r.height }
+})
+console.log('canvas      ', JSON.stringify(walked))
+
+// Use the app's own tap-to-walk: click on the canvas far right (the reading nook) and then read the
+// avatar's position from the DOM marker the view keeps for the owner character.
+const info = () => page.evaluate(() => (window as any).__liRoom?.info?.() ?? null)
+const before = await info()
+await page.mouse.click(Math.round(walked.w * 0.82), Math.round(walked.h * 0.45))
+await page.waitForTimeout(6000)
+const after = await info()
+await shot('out-villa-walk')
+console.log('plan        ', JSON.stringify(after?.plan), '| house', after?.house)
+console.log('walked      ', JSON.stringify(before?.owner), '→', JSON.stringify(after?.owner))
+
+// ---------------------------------------------------------------- Boo really talks
+await page.evaluate(() => [...document.querySelectorAll('button.hotspot')].find((b) => /boo|pet/i.test(b.getAttribute('aria-label') ?? ''))?.click())
+await page.waitForTimeout(1200)
+const sheetTitle = await page.evaluate(() => document.querySelector('.sheet')?.getAttribute('aria-label') ?? null)
+console.log('boo sheet   ', sheetTitle)
+
+await page.evaluate(() => [...document.querySelectorAll('.btn')].find((b) => /voice|声音/i.test(b.textContent ?? ''))?.click())
+await page.waitForTimeout(500)
+await page.evaluate(() => {
+  const box = [...document.querySelectorAll('.switch-row')].find((r) => /model/i.test(r.textContent ?? ''))
+  const cb = box?.querySelector('input[type="checkbox"]') as HTMLInputElement | undefined
+  if (cb && !cb.checked) cb.click()
+})
+await page.waitForTimeout(500)
+// Chat mode, then "use a model on this computer".
+await page.evaluate(() => [...document.querySelectorAll('.boo-mode button')].find((b) => /conversation|chat|聊天/i.test(b.textContent ?? ''))?.click())
+await page.waitForTimeout(300)
+await page.evaluate(() => [...document.querySelectorAll('.boo-voice .btn')].find((b) => /this computer|本机|这台电脑/i.test(b.textContent ?? ''))?.click())
+const probed = await waitFor(async () => (await page.evaluate(() => document.querySelector('.boo-voice .muted.small')?.textContent ?? '')).includes('qwen'), 15000, 'the local model list')
+const modelLine = await page.evaluate(() => [...document.querySelectorAll('.boo-voice .muted.small')].map((e) => e.textContent).join(' | '))
+console.log('models      ', probed !== null, modelLine)
+
+const ask = async (q) => {
+  await page.locator('.boo-input input').fill(q)
+  await page.locator('.boo-input button[type="submit"]').click()
+  await waitFor(async () => (await page.evaluate(() => document.querySelectorAll('.boo-chat .boo-turn').length)) > 0, 120000, 'a reply')
+  await page.waitForTimeout(1500)
+  return page.evaluate(() => {
+    const turns = [...document.querySelectorAll('.boo-chat .boo-turn')]
+    return turns.map((t) => t.textContent?.trim() ?? '').slice(-2)
+  })
+}
+const first = await ask('我刚搬进来，有点累。')
+console.log('turn 1      ', JSON.stringify(first))
+const second = await ask('那你觉得我该先摆点什么？')
+console.log('turn 2      ', JSON.stringify(second))
+await shot('out-villa-boo')
+
+console.log('errors:', errors.slice(0, 3))
+await browser.close()

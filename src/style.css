@@ -600,6 +600,45 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .boo-input { display: flex; gap: 8px; margin: 8px 0 12px; }
 .boo-input input { flex: 1; }
 .boo-voice { margin-top: 8px; }
+.gift-guide {
+  margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 88%, #ffb75e 12%);
+}
+.gift-guide-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.gift-guide ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.gift-guide li { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--ink); opacity: 0.55; }
+.gift-guide li.is-now { opacity: 1; font-weight: 600; }
+.gift-guide li.is-done { opacity: 0.75; }
+.gift-step-no {
+  flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; background: var(--line); color: var(--ink);
+}
+.gift-guide li.is-now .gift-step-no { background: #ffb75e; color: #3a2a20; }
+.gift-guide li.is-done .gift-step-no { background: #9fd08a; color: #23331d; }
+
+/* The guide's pointer: a pulsing ring on whatever the next step really is. */
+@keyframes li-goal-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 183, 94, 0.55), 0 2px 8px rgba(40, 20, 10, 0.3); }
+  70% { box-shadow: 0 0 0 14px rgba(255, 183, 94, 0), 0 2px 8px rgba(40, 20, 10, 0.3); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 183, 94, 0), 0 2px 8px rgba(40, 20, 10, 0.3); }
+}
+.hotspot.is-goal { opacity: 1; }
+.hotspot.is-goal .hot-dot {
+  animation: li-goal-pulse 1.8s ease-out infinite;
+  transform: scale(1.12);
+}
+.hotspot.is-goal .hot-tip { opacity: 1; }
+.is-goal { position: relative; }
+button.is-goal { animation: li-goal-pulse 1.8s ease-out infinite; border-radius: 12px; }
+.fd-objective {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+  font-size: 12.5px; font-weight: 600; color: var(--ink);
+}
+.fd-goal-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex: none;
+  background: #ffb75e; box-shadow: 0 0 0 0 rgba(255, 183, 94, 0.6);
+  animation: li-goal-pulse 1.8s ease-out infinite;
+}
 .boo-mode { display: flex; gap: 6px; margin: 8px 0 4px; }
 .boo-mode button {
   flex: 1; border: 1px solid var(--line); background: transparent; color: var(--ink);

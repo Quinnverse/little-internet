@@ -151,6 +151,8 @@ export class RoomView {
   private extDoorTarget = 0
   private hotIds: string[]
   private extraAnchors = new Map<string, THREE.Vector3>()
+  /** The hotspot the guide is pointing at, if any. */
+  private goalId: string | null = null
   /** The house currently drawn: its floor grid and the slot positions that go with it. */
   private plan = floorOf('cabin')
   private slotPoses: Record<string, SlotPose> = slotPosesFor('cabin')
@@ -513,6 +515,7 @@ export class RoomView {
       // Let drags through to the canvas.
       this.hotLayer.appendChild(el)
       this.hots.push({ id, el, anchor, wall })
+      el.classList.toggle('is-goal', !!this.goalId && id === this.goalId)
     }
     for (const id of this.hotIds) {
       const extra = this.extraAnchors.get(id)
@@ -536,7 +539,23 @@ export class RoomView {
   /** Rebuilds the hotspot buttons (after a language change). */
   refreshHotspots() {
     this.buildHotspots()
+    this.applyGoal()
     this.dirty = true
+  }
+
+  /**
+   * Point at the thing the guide is talking about. The dot pulses and shows its name, so the next step is
+   * something you can see rather than something you have to remember.
+   */
+  setGoal(id: string | null) {
+    if (this.goalId === id) return
+    this.goalId = id
+    this.applyGoal()
+    this.dirty = true
+  }
+
+  private applyGoal() {
+    for (const h of this.hots) h.el.classList.toggle('is-goal', !!this.goalId && h.id === this.goalId)
   }
 
   private hover(id: string | null) {
@@ -1330,7 +1349,18 @@ export class RoomView {
 
   /** For tests and support: where the camera is and how the room is being shown. */
   get cameraInfo() {
-    return { az: this.az, pol: this.pol, radius: this.radius, mode: this.cameraMode, wallsCut: this.wallsCut, walls: (this.shell?.walls ?? []).map((w) => Math.round(w.alpha * 100) / 100) }
+    return {
+      az: this.az,
+      pol: this.pol,
+      radius: this.radius,
+      mode: this.cameraMode,
+      wallsCut: this.wallsCut,
+      walls: (this.shell?.walls ?? []).map((w) => Math.round(w.alpha * 100) / 100),
+      // Where the character is standing, and how big the floor is — so a test can check the walk.
+      owner: { x: Math.round(this.avatar.position.x * 100) / 100, z: Math.round(this.avatar.position.z * 100) / 100, cell: this.avatar.cell },
+      plan: { w: this.plan.w, d: this.plan.d },
+      house: this.data?.house ?? 'cabin',
+    }
   }
 }
 
