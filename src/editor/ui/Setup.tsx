@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { defaultRoom, firstFreeCell, type House } from '../../core/room.ts'
+import { canPlaceDecor, defaultRoom, firstFreeCell, type House } from '../../core/room.ts'
 import { HOME_CHOICES, MOVEIN_STEPS, STARTER_KITS, starterKit, type MoveinStep } from '../../core/movein.ts'
 import { StoryIntro } from './StoryIntro.tsx'
 import { GHOST_COLORS, SITE_SLUG_PATTERN, type Project, type Result } from '../../core/schema.ts'
@@ -53,7 +53,11 @@ export function Setup(props: { onDone: (p: Project) => Result<Project> }) {
     const project = createProject({ lang: getLang(), title, slug: effectiveSlug, style, ghostName: petName.trim() || 'Boo', ghostColor: petColor })
     // The house you move into starts with the one thing you brought. Everything else is yours to place.
     const chosen = starterKit(kit)
-    const spot = firstFreeCell({ ...project.room, house })
+    const room = { ...project.room, house }
+    // Not on the very front row: the first thing you see should be inside the room, not at its edge.
+    const free = firstFreeCell(room)
+    const inner = free && free[1] >= 5 ? ([free[0], free[1] - 1] as [number, number]) : free
+    const spot = inner && canPlaceDecor(room, undefined, inner[0], inner[1]) === null ? inner : free
     project.room = {
       ...project.room,
       house,
