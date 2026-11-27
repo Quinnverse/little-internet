@@ -28,6 +28,7 @@ import { BooBubble, type BubbleTone } from './BooBubble.tsx'
 import { FirstDay } from './FirstDay.tsx'
 import { DailyGoals } from './DailyGoals.tsx'
 import { Arrival } from './Arrival.tsx'
+import { LivingSpace, type LivingScene } from './living/LivingSpace.tsx'
 import {
   completeGoal,
   completeStep,
@@ -61,6 +62,7 @@ type Panel =
   | { kind: 'settings' }
   | { kind: 'light' }
   | { kind: 'people'; startTab?: 'inbox' | 'friends' | 'sent' }
+  | { kind: 'living'; scene: LivingScene }
 
 const ASSIST_KEY = 'li-assist'
 const assistPref = () => {
@@ -462,6 +464,8 @@ export function Home(props: { ctx: Ctx }) {
 
   const onComputer = async (c: ComputerChoice) => {
     switch (c) {
+      case 'sit':
+        return setPanel({ kind: 'living', scene: 'desk' })
       case 'decorate':
         setPanel(null)
         return openAtelier()
@@ -622,6 +626,9 @@ export function Home(props: { ctx: Ctx }) {
           </button>
           {moreOpen && (
             <div class="dock-more" role="menu">
+              <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); open({ kind: 'living', scene: 'desk' }) }}>
+                <Icon name="sofa" size={18} /><span>{lang === 'zh' ? '在房间里坐坐' : 'Sit in the room'}</span>
+              </button>
               <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); openAtelier() }}>
                 <Icon name="palette" size={18} /><span>{lang === 'zh' ? '网站工坊' : 'Website studio'}</span>
               </button>
@@ -683,6 +690,20 @@ export function Home(props: { ctx: Ctx }) {
         />
       )}
       {panel?.kind === 'computer' && <ComputerSheet onClose={close} onChoose={onComputer} />}
+      {panel?.kind === 'living' && (
+        <LivingSpace
+          ctx={ctx}
+          scene={panel.scene}
+          onScene={(scene) => setPanel({ kind: 'living', scene })}
+          onClose={close}
+          onAtelier={() => { setPanel(null); openAtelier() }}
+          onWebsite={() => {
+            const slug = ctx.project.site.slug
+            if (ctx.project.web.published) window.open(siteUrl(slug, savedServer()), '_blank', 'noopener')
+            else setPreviewing('draft')
+          }}
+        />
+      )}
       {panel?.kind === 'publishing' && <Website ctx={ctx} onClose={close} onPreview={() => setPreviewing('published')} />}
       {panel?.kind === 'door' && <DoorSheet ctx={ctx} onClose={close} onPreview={() => setPreviewing('published')} onAtelier={() => { setPanel(null); openAtelier() }} />}
       {panel?.kind === 'walk' && <WalkSheet ctx={ctx} onClose={close} />}

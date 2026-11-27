@@ -175,6 +175,8 @@ const en = {
   'style.blank.d': 'A white page and one welcome note. Build it your way.',
 
   'crt.title': 'The computer',
+  'crt.sit': 'Sit at the desk',
+  'crt.sitHint': 'The lamp, the records, the letters and the sky outside.',
   'crt.visit': 'Visit my website',
   'crt.visitHint': 'See it the way visitors do.',
   'crt.decorate': 'Decorate my website',
@@ -858,6 +860,8 @@ const zh: Record<AtelierKey, string> = {
   'style.blank.d': '一张白纸和一段欢迎语，按你的方式建设。',
 
   'crt.title': '电脑',
+  'crt.sit': '在书桌前坐坐',
+  'crt.sitHint': '台灯、唱片、字母灯，还有窗外的星空。',
   'crt.visit': '访问我的网站',
   'crt.visitHint': '用访客的眼睛看看。',
   'crt.decorate': '装修我的网站',

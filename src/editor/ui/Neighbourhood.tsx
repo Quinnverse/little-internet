@@ -28,12 +28,13 @@ import { Icon, type IconName } from './icons.tsx'
 
 // ---------------------------------------------------------------------------- the computer (CRT)
 
-export type ComputerChoice = 'visit' | 'decorate' | 'walk' | 'move' | 'publish'
+export type ComputerChoice = 'sit' | 'visit' | 'decorate' | 'walk' | 'move' | 'publish'
 
-/** Clicking the CRT: visit or decorate the website, walk the webring, move house, publishing. */
+/** Clicking the CRT: sit at the desk, visit or decorate the website, walk the webring, move house, publishing. */
 export function ComputerSheet(props: { onChoose: (c: ComputerChoice) => void; onClose: () => void }) {
   useLang()
   const items: [ComputerChoice, IconName, string, string][] = [
+    ['sit', 'sofa', ta('crt.sit'), ta('crt.sitHint')],
     ['visit', 'eye', ta('crt.visit'), ta('crt.visitHint')],
     ['decorate', 'palette', ta('crt.decorate'), ta('crt.decorateHint')],
     ['walk', 'globe', ta('crt.walk'), ta('crt.walkHint')],
