@@ -33,7 +33,7 @@ async function newHome(name) {
   await page.locator('.setup input').first().fill(name)
   await page.getByRole('button', { name: /move in/i }).click()
   await page.waitForSelector('.home', { timeout: 30000 })
-  if (await page.locator('.arrival').count()) await page.locator('.arrival').click()
+  await page.locator('.arrival').click({ timeout: 4000 }).catch(() => {})
   await page.waitForTimeout(1200)
   const slug = (await readProject(page))?.site?.slug ?? null
   return { ctx, page, slug }
