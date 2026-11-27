@@ -608,7 +608,7 @@ export function Home(props: { ctx: Ctx }) {
 
       {!decorating && !flatMode && showHint && !arrival && <p class="hud-hint">{t('hud.hint')}</p>}
 
-      {!decorating && (
+      {!decorating && !arrival && (
         <nav class="dock" aria-label="Home">
           <DockBtn icon="book" label={t('hud.journal')} onClick={() => open({ kind: 'journal' })} />
           <button type="button" class="dock-main" onClick={() => onPick('diary')} aria-label={t('hud.write')} title={t('hud.write')}>
