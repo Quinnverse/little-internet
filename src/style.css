@@ -661,6 +661,120 @@ button.mail-row { cursor: pointer; }
 .cam-preview canvas { transform: none; }
 .cam-proposal { padding: 10px; border-radius: 12px; background: #fff3ea; border: 1px solid var(--accent, #c0603a); display: grid; gap: 8px; }
 
+/* ---------------------------------------------------------------- gesture guide */
+/* Two homes, one look: inside the dark camera card, and standing alone on paper before the camera is on. */
+.gg {
+  --gg-ink: #3d2a1e;
+  --gg-dim: #8a7563;
+  --gg-line: rgba(0, 0, 0, 0.12);
+  --gg-fill: rgba(0, 0, 0, 0.03);
+  --gg-hi: rgba(192, 96, 58, 0.09);
+  --gg-ok: #4d8a5c;
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--gg-line);
+  border-radius: 12px;
+  background: var(--gg-fill);
+  color: var(--gg-ink);
+  font-size: 12px;
+}
+.gesture-stage .gg {
+  --gg-ink: #f3e9da;
+  --gg-dim: #b6a693;
+  --gg-line: rgba(255, 255, 255, 0.13);
+  --gg-fill: rgba(255, 255, 255, 0.045);
+  --gg-hi: rgba(255, 211, 110, 0.13);
+  --gg-ok: #7ddc9b;
+  padding: 8px;
+  border-radius: 10px;
+}
+/* With the guide open the card grows; on a short screen it scrolls instead of pushing off the top. */
+.gesture-stage:has(.gg) { max-height: calc(100dvh - 110px); overflow-y: auto; overscroll-behavior: contain; }
+.gg-head { display: flex; align-items: center; gap: 6px; }
+.gg-head strong { font-size: 12.5px; font-weight: 600; }
+.gg-count { font-size: 11px; color: var(--gg-dim); font-variant-numeric: tabular-nums; }
+.gg-grow { flex: 1; }
+.gg .gs-icon { border-color: var(--gg-line); background: transparent; color: var(--gg-ink); }
+.gg .gs-icon:hover { background: var(--gg-hi); }
+.gg-sees { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--gg-dim); }
+.gg-see-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: rgba(150, 140, 130, 0.55); }
+.gg-sees.is-seeing { color: var(--gg-ok); }
+.gg-sees.is-seeing .gg-see-dot { background: var(--gg-ok); box-shadow: 0 0 0 3px rgba(125, 220, 155, 0.16); }
+.gg-off { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--gg-dim); }
+.gg-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  max-height: 11.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.gg-item { display: flex; align-items: flex-start; gap: 8px; padding: 4px 6px; border-radius: 8px; border: 1px solid transparent; }
+.gg-item.is-now { border-color: var(--gg-line); background: var(--gg-hi); }
+.gg-item.is-done { opacity: 0.62; }
+.gg-item.is-skipped { opacity: 0.42; }
+.gg-tick {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1px solid var(--gg-line);
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.gg-item.is-done .gg-tick { border-color: transparent; background: var(--gg-ok); color: #0f2418; }
+.gg-text { display: grid; gap: 1px; min-width: 0; }
+.gg-text strong { font-size: 12px; font-weight: 600; line-height: 1.3; }
+.gg-text em { font-style: normal; font-size: 11px; line-height: 1.35; color: var(--gg-dim); }
+.gg-skip {
+  flex: none;
+  margin-left: auto;
+  border: 1px solid var(--gg-line);
+  background: transparent;
+  color: var(--gg-dim);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.gg-skip:hover { color: var(--gg-ink); border-color: currentColor; }
+.gg-now { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--gg-dim); }
+.gg-meter { display: block; height: 3px; margin-top: 5px; border-radius: 999px; background: var(--gg-line); overflow: hidden; }
+.gg-meter span { display: block; height: 100%; background: linear-gradient(90deg, #ffd36e, #c2546a); transition: width 0.12s linear; }
+.gg-done { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--gg-ok); }
+.gg-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.gg-tune { font-size: 11.5px; }
+.gg-tune summary { color: var(--gg-dim); cursor: pointer; }
+.gg-slider { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.gg-slider > span { flex: none; width: 4.6em; color: var(--gg-dim); }
+.gg-slider input { flex: 1; min-width: 0; accent-color: #c0603a; }
+.gesture-stage .gg-slider input { accent-color: #ffd36e; }
+.gg-slider code { flex: none; width: 3.4em; text-align: right; font-size: 11px; color: var(--gg-dim); }
+.gg-tune .muted { color: var(--gg-dim); font-size: 10.5px; line-height: 1.45; margin: 6px 0 0; }
+@media (max-width: 720px), (max-height: 720px) {
+  .gg-list { max-height: 8rem; }
+  .gg-text em { display: none; }
+  .gg-item.is-now .gg-text em { display: block; }
+}
+
+
 .home-perception{position:absolute;z-index:6;top:4.4rem;right:1rem;max-width:min(20rem,90vw);padding:.6rem;background:var(--card,#fffaed);border-radius:12px}.home-perception label{display:block}.cam-preview[hidden]{display:none!important}
 
 .calibrate-pad{position:relative;height:145px;aspect-ratio:1;margin:8px auto;border:1px dashed currentColor;border-radius:12px}.calibrate-pad span{position:absolute;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%)}.calibrate-pad small{position:absolute;bottom:5px;left:5px;right:5px}
@@ -952,6 +1066,7 @@ button.mail-row { cursor: pointer; }
   cursor: pointer;
 }
 .gs-icon { padding: 3px 6px; }
+.gs-icon[aria-pressed='true'] { background: rgba(255, 211, 110, 0.18); border-color: rgba(255, 211, 110, 0.45); color: #ffe6b8; }
 .gs-stop { background: #8f3a4e; border-color: #a85065; }
 .gs-stop:hover { background: #a2455b; }
 .gs-frame {

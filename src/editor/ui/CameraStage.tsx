@@ -2,6 +2,7 @@ import type { CamHint, CamState } from '../../perception/camera.ts'
 import type { Mode } from '../../perception/router.ts'
 import { ta } from '../i18nAtelier.ts'
 import { Icon } from './icons.tsx'
+import type { ComponentChildren } from 'preact'
 
 /**
  * The camera, made visible. A centred card with the live (mirrored) picture, what the tracker is doing right now,
@@ -24,6 +25,9 @@ export function CameraStage(props: {
   overlayRef: { current: HTMLCanvasElement | null }
   folded: boolean
   slow: boolean
+  guideOpen?: boolean
+  onGuide?: () => void
+  children?: ComponentChildren
   onFold: () => void
   onStop: () => void
   onRetry: () => void
@@ -40,9 +44,11 @@ export function CameraStage(props: {
             ? ta('cam.dark')
             : props.hint === 'no-hand'
               ? ta('cam.nohand')
-              : props.sighting.hands > 0
-                ? ta('cam.hands', { n: props.sighting.hands })
-                : ta('cam.ready')
+              : props.sighting.hands === 1
+                ? ta('cam.handsOne')
+                : props.sighting.hands > 1
+                  ? ta('cam.hands', { n: props.sighting.hands })
+                  : ta('cam.ready')
 
   return (
     <section class={`gesture-stage${props.folded ? ' is-folded' : ''}`} data-state={props.state} aria-live="polite">
@@ -50,6 +56,18 @@ export function CameraStage(props: {
         <span class={`gs-dot${live ? ' on' : ''}`} aria-hidden="true" />
         <strong>{live ? ta('cam.on') : props.state === 'error' ? ta('cam.failed') : ta('cam.stageTitle')}</strong>
         <span class="gs-grow" />
+        {live && !props.folded && props.onGuide && (
+          <button
+            type="button"
+            class={`gs-icon${props.guideOpen ? ' is-on' : ''}`}
+            onClick={props.onGuide}
+            aria-pressed={!!props.guideOpen}
+            aria-label={ta('gg.title')}
+            title={ta('gg.title')}
+          >
+            <Icon name="compass" size={16} />
+          </button>
+        )}
         <button type="button" class="gs-icon" onClick={props.onFold} aria-label={props.folded ? ta('cam.show') : ta('cam.hide')} title={props.folded ? ta('cam.show') : ta('cam.hide')}>
           <Icon name={props.folded ? 'eye' : 'minus'} size={16} />
         </button>
@@ -100,6 +118,7 @@ export function CameraStage(props: {
                   : ta('cam.waiting')}
           </p>
           {props.hint === 'no-hand' && <p class="gs-coach">{ta('cam.coach')}</p>}
+          {props.children}
           <p class="gs-privacy">{ta('cam.privacyShort')}</p>
         </>
       )}

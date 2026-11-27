@@ -1,4 +1,4 @@
-import { GestureRecognizer } from './recognizer.ts'
+import { GestureRecognizer, type RecognizerConfig } from './recognizer.ts'
 import { LandmarkSmoother } from './smooth.ts'
 import { createHandTracker, type HandTracker } from './tracker.ts'
 import type { Hand, PerceptionEvent } from './types.ts'
@@ -103,6 +103,8 @@ export class CameraSession {
   private lastDark = 0
   private canvas: HTMLCanvasElement | null = null
   private rec: GestureRecognizer
+  /** Owner-tuned forgiveness (sensitivity, hold time). Remembered per device by the caller. */
+  private tuning: Partial<RecognizerConfig>
   /** One Euro filter between the tracker and every geometric rule. */
   private smooth = new LandmarkSmoother()
   private sawHandAt = 0
@@ -123,12 +125,20 @@ export class CameraSession {
     hands?: boolean
     onFace?: (cue:import('./face.ts').FaceCue)=>void
     onFrame?: (hands: readonly Hand[]) => void
+    tuning?: Partial<RecognizerConfig>
   }
 
   constructor(video: HTMLVideoElement, cb: CameraSession['cb'], sessionId: string) {
     this.video = video
     this.cb = cb
-    this.rec = new GestureRecognizer(sessionId)
+    this.tuning = cb.tuning ?? {}
+    this.rec = new GestureRecognizer(sessionId, this.tuning)
+  }
+
+  /** Applies a new sensitivity while the camera is already running. Held poses are simply re-measured. */
+  setTuning(patch: Partial<RecognizerConfig>) {
+    this.tuning = { ...this.tuning, ...patch }
+    this.rec = new GestureRecognizer(this.rec.sessionId, this.tuning)
   }
 
   get delegate() {

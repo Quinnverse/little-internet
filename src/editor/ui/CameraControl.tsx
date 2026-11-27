@@ -5,7 +5,34 @@ import type { Hand, PerceptionEvent } from '../../perception/types.ts'
 import { ta } from '../i18nAtelier.ts'
 import { newClientId } from '../people.ts'
 import { CameraStage } from './CameraStage.tsx'
+import { GestureGuide } from './GestureGuide.tsx'
 import { Icon } from './icons.tsx'
+import { GUIDE_SIGNAL, NEW_GUIDE, mark, readGuide, resetGuide, skip, type GuideState, type GuideStep } from '../../perception/guide.ts'
+
+/** Owner-tuned forgiveness, remembered on this device only. */
+type Tuning = { minScore: number; holdMs: number }
+const TUNING_KEY = 'li-gesture-tuning'
+const GUIDE_KEY = 'li-gesture-guide'
+const TUNING_DEFAULTS: Tuning = { minScore: 0.6, holdMs: 300 }
+
+function loadTuning(): Tuning {
+  try {
+    const raw = JSON.parse(localStorage.getItem(TUNING_KEY) ?? 'null') as Partial<Tuning> | null
+    const minScore = Math.min(0.8, Math.max(0.4, Number(raw?.minScore ?? TUNING_DEFAULTS.minScore)))
+    const holdMs = Math.min(600, Math.max(150, Number(raw?.holdMs ?? TUNING_DEFAULTS.holdMs)))
+    return { minScore, holdMs }
+  } catch {
+    return TUNING_DEFAULTS
+  }
+}
+
+function loadGuide(): GuideState {
+  try {
+    return readGuide(JSON.parse(localStorage.getItem(GUIDE_KEY) ?? 'null'))
+  } catch {
+    return NEW_GUIDE
+  }
+}
 
 /** MediaPipe's 21-point hand, as bones. Drawing them makes "it sees me" obvious at a glance. */
 const BONES: readonly [number, number][] = [
@@ -34,6 +61,29 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
   const [slow, setSlow] = useState(false)
   const [sighting, setSighting] = useState({ hands: 0, score: 0 })
   const [hold, setHold] = useState<{ kind: string; p: number } | null>(null)
+  const [tuning, setTuning] = useState<Tuning>(loadTuning)
+  const [guide, setGuide] = useState<GuideState>(loadGuide)
+  // First time only: the guide opens itself once the camera is really running, never before.
+  const [guideOpen, setGuideOpen] = useState(false)
+  const autoShown = useRef(false)
+  const saveGuide = (g: GuideState) => {
+    setGuide(g)
+    try {
+      localStorage.setItem(GUIDE_KEY, JSON.stringify(g))
+    } catch {
+      /* a full disk must not break the camera */
+    }
+  }
+  const tune = (patch: Partial<Tuning>) => {
+    const next = { ...tuning, ...patch }
+    setTuning(next)
+    session.current?.setTuning(patch)
+    try {
+      localStorage.setItem(TUNING_KEY, JSON.stringify(next))
+    } catch {
+      /* ignore */
+    }
+  }
   const video = useRef<HTMLVideoElement>(null)
   const overlay = useRef<HTMLCanvasElement>(null)
   const session = useRef<CameraSession | null>(null)
@@ -59,6 +109,12 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
       session.current = null
     }
   }, [])
+
+  useEffect(() => {
+    if (state !== 'on' || autoShown.current) return
+    autoShown.current = true
+    if (!loadGuide().done.length) setGuideOpen(true)
+  }, [state])
 
   // Loading that silently drags on looks broken. Say so after a few seconds.
   useEffect(() => {
@@ -111,6 +167,16 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
       video.current,
       {
         onEvent: (e: PerceptionEvent) => {
+          setGuide((g) => {
+            const { state: next, ticked } = mark(g, e.eventType)
+            if (!ticked) return g
+            try {
+              localStorage.setItem(GUIDE_KEY, JSON.stringify(next))
+            } catch {
+              /* ignore */
+            }
+            return next
+          })
           if (['wave', 'heart', 'open_palm', 'thumbs_up'].includes(e.eventType)) {
             setSeen(ta(`cam.g.${e.eventType}`))
             seenAt.current = Date.now()
@@ -131,7 +197,23 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
         hands,
         preferCPU: !!props.softwareRenderer,
         ...(face && props.onFace ? { onFace: props.onFace } : {}),
-        onFrame: paint,
+        onFrame: (list) => {
+          paint(list)
+          // "Raise a hand" is not a gesture: seeing a hand at all is the whole point of that line.
+          if (list.length) {
+            setGuide((g) => {
+              const { state: next, ticked } = mark(g, GUIDE_SIGNAL.raise)
+              if (!ticked) return g
+              try {
+                localStorage.setItem(GUIDE_KEY, JSON.stringify(next))
+              } catch {
+                /* ignore */
+              }
+              return next
+            })
+          }
+        },
+        tuning,
       },
       newClientId(),
     )
@@ -144,6 +226,22 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
     setFolded(false)
   }
   const live = state === 'on' || state === 'loading' || state === 'asking'
+  // One guide, two homes: inside the live card it sits right under the picture; before the camera is on there is
+  // no card, so it stands on its own in the panel. Exactly one of the two is ever mounted.
+  const guideNode = guideOpen ? (
+    <GestureGuide
+      g={guide}
+      live={live}
+      hands={sighting.hands}
+      hold={hold}
+      tuning={tuning}
+      onTuning={tune}
+      onSkip={(s: GuideStep) => saveGuide(skip(guide, s))}
+      onStart={() => void start()}
+      onClose={() => setGuideOpen(false)}
+      onReset={() => saveGuide(resetGuide(guide))}
+    />
+  ) : null
 
   if (!cameraSupported()) return <p class="muted small">{ta('cam.unsupported')}</p>
   return (
@@ -153,6 +251,11 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
           <button type="button" class="btn btn-small" disabled={!hands && !face} onClick={() => void start()}>
             <Icon name="eye" size={16} /> {ta('cam.use')}
           </button>
+          {hands && (
+            <button type="button" class="btn btn-small" onClick={() => setGuideOpen(true)}>
+              <Icon name="compass" size={15} /> {ta('gg.title')}
+            </button>
+          )}
         </div>
       )}
       {!live && !msg && <p class="muted small">{ta('cam.privacy')}</p>}
@@ -182,10 +285,15 @@ export function CameraControl(props: { mode: Mode; onAction: (a: Action) => void
         overlayRef={overlay}
         folded={folded}
         slow={slow}
+        guideOpen={guideOpen}
+        onGuide={() => setGuideOpen((v) => !v)}
         onFold={() => setFolded((v) => !v)}
         onStop={stop}
         onRetry={() => void start()}
-      />
+      >
+        {guideNode}
+      </CameraStage>
+      {!live && guideNode}
     </div>
   )
 }
