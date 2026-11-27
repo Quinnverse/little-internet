@@ -18,6 +18,9 @@ const PATHS = {
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
   photo: 'M4 5.5h16v13H4zM4 15l4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5v.01',
+  // Wardrobe (a hanger) and a chest of drawers: two of the four furniture doors had no icon of their own.
+  hanger: 'M12 4.5a1.8 1.8 0 1 1 0 3.6c-.7 0-1.3-.4-1.6-.9L12 9.4 4.5 14.2c-.8.5-.4 1.8.5 1.8h14c.9 0 1.3-1.3.5-1.8L12 9.4',
+  drawers: 'M4.5 4.5h15v15h-15zM4.5 9.5h15M4.5 14.5h15M9 7.2h6M9 12.2h6M9 17.2h6',
   note: 'M5 4h14v12l-4 4H5zM15 20v-4h4M8.5 9h7M8.5 12.5h5',
   list: 'M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01',
   shelf: 'M4 20h16M5 20V5h3v15M10 20V7h3v13M15.2 7.6l2.9-.8 3.4 12.6-2.9.8z',

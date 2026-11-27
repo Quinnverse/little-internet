@@ -11,6 +11,7 @@ import {
 } from '../core/room.ts'
 import {
   buildAnsweringTable,
+  buildFixture,
   buildChair,
   buildDecor,
   buildDesk,
@@ -72,6 +73,12 @@ const PAN_MIN = new THREE.Vector3(-0.5, 0.05, -0.5)
 const PAN_MAX = new THREE.Vector3(6.5, 2.4, 6.5)
 const TIP_SIDE: Record<string, string> = { diary: 'left', computer: 'top', shelf: 'top', voice: 'left' }
 const ANCHORS: Record<string, [number, number, number]> = {
+  // The four furniture entrances sit on furniture that is really there; these are only used when the model
+  // anchors are missing (the drawn fallback room, or a screen that has not measured itself yet).
+  wardrobe: [0.38, 1.25, 1.55],
+  mailbox: [0.16, 1.28, 3.55],
+  cabinet: [3.2, 0.95, 0.3],
+  album: [1.0, 1.85, 0.05],
   diary: [0.62, 1.05, 0.5],
   computer: [1.4, 1.5, 0.45],
   voice: [0.4, 1.0, 2.4],
@@ -286,6 +293,13 @@ export class RoomView {
         const o = this.root.getObjectByName(n)
         if (o) this.anchorsKit.set(id, o.getWorldPosition(new THREE.Vector3()))
       }
+      // Furniture that is its own door: the dot sits at the middle of the actual piece, whatever its model is.
+      for (const o of this.pickRoots) {
+        const id = o.userData.pick
+        if (typeof id !== 'string' || this.anchorsKit.has(id)) continue
+        const box = new THREE.Box3().setFromObject(o)
+        if (!box.isEmpty()) this.anchorsKit.set(id, box.getCenter(new THREE.Vector3()))
+      }
       this.doorTarget = this.doorOpen
       this.staticLamps = this.ctx.lamps.length
       this.staticGlows = this.ctx.glows.length
@@ -297,12 +311,27 @@ export class RoomView {
     const desk = buildDesk(this.ctx)
     const chair = buildChair()
     const shelf = buildShelf()
+    // The drawn fallback has no Blender models, so the four furniture doors are drawn here as well.
+    const wardrobe = buildFixture('wardrobe')
+    wardrobe.position.set(0.38, 0, 1.55)
+    wardrobe.rotation.y = Math.PI / 2
+    wardrobe.userData.pick = 'wardrobe'
+    const mailbox = buildFixture('mailbox')
+    mailbox.position.set(0.16, 1.28, 3.55)
+    mailbox.rotation.y = Math.PI / 2
+    mailbox.userData.pick = 'mailbox'
+    const chest = buildFixture('dresser')
+    chest.position.set(3.2, 0, 0.3)
+    chest.userData.pick = 'cabinet'
+    const album = buildFixture('album')
+    album.position.set(1.0, 0.0, 0.55)
+    album.userData.pick = 'album'
     const table = buildAnsweringTable(this.ctx, data.welcome)
     const bed = buildPetBed()
     const rug = buildRug(data.wall)
     this.led = table.led
-    this.root.add(desk, chair, shelf, table.group, bed, rug)
-    this.pickRoots.push(desk, shelf, table.group, bed)
+    this.root.add(desk, chair, shelf, table.group, bed, rug, wardrobe, mailbox, chest, album)
+    this.pickRoots.push(desk, shelf, table.group, bed, wardrobe, mailbox, chest, album)
     // Door pivot and window hit area live inside the wall groups.
     this.pickRoots.push(this.shell.doorPivot)
     this.shell.walls[0]!.group.traverse((o) => {

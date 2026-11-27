@@ -685,6 +685,80 @@ export function buildDecor(kind: DecorKind, ctx: BuildCtx): THREE.Group {
   return g
 }
 
+// ---------------------------------------------------------------- the four doors on the furniture
+/**
+ * Wardrobe, letter box, chest of drawers and the album board. Two of them are drawn here because there is no
+ * model for them; two only exist for the fallback room, where the Blender furniture is not available. Same
+ * palette and rounding as everything else, so they do not look bolted on.
+ */
+export type FixtureKind = 'wardrobe' | 'mailbox' | 'dresser' | 'album'
+
+export function buildFixture(kind: FixtureKind): THREE.Group {
+  const g = new THREE.Group()
+  switch (kind) {
+    case 'wardrobe': {
+      // Tall, two doors, a cornice and a low drawer run: reads as a wardrobe even at arm's length.
+      g.add(place(box(1.02, 2.0, 0.62, '#b5825a', 0.03), 0, 1.0, 0))
+      g.add(place(box(1.06, 0.07, 0.66, '#8a5f3d', 0.02), 0, 2.02, 0))
+      for (const sx of [-1, 1]) {
+        g.add(place(box(0.45, 1.5, 0.03, '#c9976c', 0.015), sx * 0.255, 1.22, 0.315))
+        g.add(place(cyl(0.018, 0.018, 0.14, '#d8b48c', 10), sx * 0.05, 1.2, 0.34))
+        // Mirror strip on the left door.
+        if (sx < 0) g.add(place(box(0.3, 0.72, 0.012, '#cfe0e6', 0.01), sx * 0.255, 1.66, 0.33))
+      }
+      // Two drawers at the bottom, with handles.
+      for (const y of [0.28, 0.56]) {
+        g.add(place(box(0.92, 0.22, 0.02, '#c08b5f', 0.01), 0, y, 0.32))
+        g.add(place(cyl(0.02, 0.02, 0.2, '#d8b48c', 10), 0, y, 0.345))
+      }
+      for (const [x, z] of [[-0.42, -0.24], [0.42, -0.24], [-0.42, 0.24], [0.42, 0.24]] as const)
+        g.add(place(box(0.08, 0.08, 0.08, WOOD_DARK, 0.01), x, 0.04, z))
+      break
+    }
+    case 'mailbox': {
+      // A letter rack by the door, at chest height: back plate, box, slot, and the little flag you flip up.
+      g.add(place(box(0.36, 0.46, 0.04, '#8a5f3d', 0.02), 0, 0, -0.07))
+      g.add(place(box(0.34, 0.36, 0.2, '#c9976c', 0.025), 0, 0, 0.03))
+      g.add(place(box(0.26, 0.035, 0.05, '#4b3626', 0.01), 0, 0.09, 0.13))
+      g.add(place(box(0.3, 0.03, 0.02, '#e3d3bb', 0.01), 0, -0.12, 0.135))
+      const flag = place(box(0.05, 0.16, 0.02, '#c95f4a', 0.01), 0.205, 0.1, 0.09)
+      flag.rotation.z = -0.18
+      g.add(flag)
+      break
+    }
+    case 'dresser': {
+      g.add(place(box(1.04, 0.72, 0.44, '#b5825a', 0.03), 0, 0.42, 0))
+      g.add(place(box(1.08, 0.05, 0.48, '#8a5f3d', 0.02), 0, 0.8, 0))
+      for (const y of [0.24, 0.5]) {
+        g.add(place(box(0.9, 0.2, 0.02, '#c9976c', 0.01), 0, y, 0.23))
+        g.add(place(cyl(0.018, 0.018, 0.18, '#d8b48c', 10), 0, y, 0.25))
+      }
+      for (const [x, z] of [[-0.42, -0.16], [0.42, -0.16], [-0.42, 0.16], [0.42, 0.16]] as const)
+        g.add(place(box(0.07, 0.12, 0.07, WOOD_DARK, 0.01), x, 0.06, z))
+      // A vase and a folded cloth on top, so it is not a bare box.
+      g.add(place(cyl(0.06, 0.08, 0.16, '#e8b4b8', 16), 0.34, 0.9, 0))
+      g.add(place(box(0.26, 0.06, 0.2, '#e3d3bb', 0.02), -0.3, 0.85, 0))
+      break
+    }
+    case 'album': {
+      // A hinged album left open on a low stand: two pages, a photo on each, a ribbon down the middle.
+      g.add(place(box(0.8, 0.06, 0.5, '#b5825a', 0.02), 0, 0.03, 0))
+      for (const [x, z] of [[-0.32, -0.18], [0.32, -0.18], [-0.32, 0.18], [0.32, 0.18]] as const)
+        g.add(place(box(0.05, 0.06, 0.05, WOOD_DARK, 0.01), x, 0.01, z))
+      for (const sx of [-1, 1]) {
+        const page = place(box(0.36, 0.02, 0.44, '#f3e7d4', 0.01), sx * 0.19, 0.09, 0)
+        page.rotation.z = sx * -0.06
+        g.add(page)
+        g.add(place(box(0.24, 0.006, 0.3, '#cfe0e6', 0.005), sx * 0.19, 0.105, 0))
+      }
+      g.add(place(box(0.02, 0.012, 0.34, '#c95f4a', 0.005), 0, 0.1, 0.02))
+      break
+    }
+  }
+  shadowAll(g)
+  return g
+}
+
 // ---------------------------------------------------------------- memory objects
 
 export type MemoryLook = { title: string; thumb?: THREE.Texture | null }

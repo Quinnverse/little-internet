@@ -56,6 +56,10 @@ const en = {
   'hot.pet': 'Pet',
   'hot.window': 'Window',
   'hot.door': 'Front door',
+  'hot.wardrobe': 'Wardrobe',
+  'hot.album': 'Album',
+  'hot.cabinet': 'Cupboard',
+  'hot.mailbox': 'Letter box',
   'hot.shelf': 'Shelf of memories',
   'hot.export': 'Take your website with you',
 
@@ -329,6 +333,10 @@ const zh: Record<Key, string> = {
   'hot.pet': '宠物',
   'hot.window': '窗户',
   'hot.door': '大门',
+  'hot.wardrobe': '衣柜',
+  'hot.album': '相册',
+  'hot.cabinet': '收纳柜',
+  'hot.mailbox': '信箱',
   'hot.shelf': '回忆书架',
   'hot.export': '带走我的网站',
 

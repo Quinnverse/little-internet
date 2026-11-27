@@ -111,6 +111,8 @@ export const RESERVED_CELLS: readonly (readonly [number, number])[] = [
   [1, 1], // chair
   [2, 0], [3, 0], // dresser under the window
   [4, 0], [5, 0], // shelf
+  [0, 1], // wardrobe (left wall, by the desk)
+  [0, 3], // letter box (left wall, by the door)
   [0, 2], // answering machine table
   [4, 3], // pet bed
   [1, 4], // entrance

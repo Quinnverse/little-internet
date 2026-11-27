@@ -57,7 +57,7 @@ type Panel =
   | { kind: 'move' }
   | { kind: 'settings' }
   | { kind: 'light' }
-  | { kind: 'people' }
+  | { kind: 'people'; startTab?: 'inbox' | 'friends' | 'sent' }
 
 const ASSIST_KEY = 'li-assist'
 const assistPref = () => {
@@ -396,6 +396,16 @@ export function Home(props: { ctx: Ctx }) {
         view?.pet.respond('happy')
         if (unread) return open({kind:'people'}, 'pet')
         return open({ kind: 'pet' }, 'pet')
+      case 'wardrobe':
+        // Clothes live where clothes live: the outfit shelf of the archive.
+        return open({ kind: 'journal', archive: 'outfit' }, 'wardrobe')
+      case 'album':
+        return open({ kind: 'journal', archive: 'photo' }, 'album')
+      case 'cabinet':
+        return open({ kind: 'journal', archive: 'collection' }, 'cabinet')
+      case 'mailbox':
+        // The letter box opens on the inbox, not on the friends list.
+        return open({ kind: 'people', startTab: 'inbox' }, 'mailbox')
       case 'shelf':
         // The shelf is where reading notes live; the Journal button opens the whole archive.
         return open({ kind: 'journal', archive: 'reading' }, 'shelf')
@@ -657,7 +667,7 @@ export function Home(props: { ctx: Ctx }) {
           onReplayGuide={() => updateOnboarding(replayJourney)}
         />
       )}
-      {panel?.kind === 'people' && <PeopleSheet ctx={ctx} heartDraft={heartLetter} onClose={()=>{setHeartLetter(false);close()}} onUnread={setUnread} />}
+      {panel?.kind === 'people' && <PeopleSheet ctx={ctx} heartDraft={heartLetter} startTab={panel.startTab} onClose={()=>{setHeartLetter(false);close()}} onUnread={setUnread} />}
       {panel?.kind === 'light' && <LightSheet ctx={ctx} onClose={close} />}
       {previewing && <Preview project={ctx.project} design={previewing} onClose={() => setPreviewing(false)} />}
       {atelier && (

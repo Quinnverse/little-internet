@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { DecorKind, FloorId, House, MemoryKind, WallId } from '../core/room.ts'
 import type { BuildCtx, MemoryLook, Shell, Wall } from './builders.ts'
 import type { Exterior } from './exterior.ts'
-import { screenTexture } from './builders.ts'
+import { buildFixture, screenTexture } from './builders.ts'
 import { floorTexture, labelTexture, WALL_COLORS } from './materials.ts'
 import { getModel } from './models.ts'
 
@@ -145,7 +145,8 @@ export function kitFurniture(ctx: BuildCtx, hasWelcome: boolean): { group: THREE
   put(g, 'office_chair', { at: [1.5, 0, 1.55], yaw: 0.25 })
   const shelf = put(g, 'bookshelf', { at: [5.0, 0, 0], pick: 'shelf' })
   picks.push(shelf)
-  put(g, 'dresser', { at: [3.2, 0, 0.3] })
+  // The chest of drawers by the window is the cupboard; the photo board over the desk is the album.
+  picks.push(put(g, 'dresser', { at: [3.2, 0, 0.3], pick: 'cabinet' }))
   put(g, 'side_table', { at: [0.46, 0, 2.5] })
   put(g, 'pet_bed', { at: [4.5, 0, 3.5] })
   put(g, 'rug', { at: [2.9, 0, 3.0] })
@@ -175,10 +176,24 @@ export function kitFurniture(ctx: BuildCtx, hasWelcome: boolean): { group: THREE
   const phone = put(g, 'rotary_phone', { at: [0.5, 0.645, 2.72], yaw: -0.4, pick: 'voice' })
   picks.push(machine, phone)
 
+  // Two doors with no model behind them: drawn in code, placed against the left wall by the entrance.
+  const wardrobe = buildFixture('wardrobe')
+  wardrobe.position.set(0.38, 0, 1.55)
+  wardrobe.rotation.y = Math.PI / 2
+  wardrobe.userData.pick = 'wardrobe'
+  g.add(wardrobe)
+  picks.push(wardrobe)
+  const mailbox = buildFixture('mailbox')
+  mailbox.position.set(0.16, 1.28, 3.55)
+  mailbox.rotation.y = Math.PI / 2
+  mailbox.userData.pick = 'mailbox'
+  g.add(mailbox)
+  picks.push(mailbox)
+
   put(g, 'record_player', { at: [3.0, 0.8, 0.36] })
   put(g, 'lava_lamp', { at: [3.55, 0.8, 0.42] })
   picks.push(put(g, 'cd_disc', { at: [1.88, 0.775, 0.66], yaw: -0.5, pick: 'export' }))
-  put(g, 'photo_wall', { at: [1.0, 1.75, 0.0] })
+  picks.push(put(g, 'photo_wall', { at: [1.0, 1.75, 0.0], pick: 'album' }))
   put(g, 'wall_clock', { at: [3.2, 2.78, 0.0] })
   put(g, 'calendar', { at: [0.0, 2.3, 0.5], yaw: Math.PI / 2 })
 

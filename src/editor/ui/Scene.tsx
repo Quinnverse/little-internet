@@ -7,7 +7,7 @@ import { ta } from '../i18nAtelier.ts'
 import { assetUrl } from './common.tsx'
 import { iconSvg, type IconName } from './icons.tsx'
 
-export const PRIMARY_HOTSPOTS = ['diary', 'computer', 'voice', 'pet', 'window', 'door', 'shelf']
+export const PRIMARY_HOTSPOTS = ['diary', 'computer', 'voice', 'pet', 'window', 'door', 'shelf', 'wardrobe', 'album', 'cabinet', 'mailbox']
 
 const HOT_ICON: Record<string, IconName> = {
   diary: 'pen',
@@ -17,6 +17,10 @@ const HOT_ICON: Record<string, IconName> = {
   window: 'sun',
   door: 'door',
   shelf: 'book',
+  wardrobe: 'hanger',
+  album: 'photo',
+  cabinet: 'drawers',
+  mailbox: 'mail',
   export: 'download',
 }
 
