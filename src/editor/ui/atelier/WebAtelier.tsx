@@ -152,7 +152,8 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement | null)?.closest('input,textarea,select')
+      const t = e.target as HTMLElement | null
+      const typing = t && typeof t.closest === 'function' ? t.closest('input,textarea,select') : null
       if (!(e.ctrlKey || e.metaKey) || typing) return
       if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault()
@@ -296,7 +297,19 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
         )}
 
         <main class="at-center">
-          <PreviewFrame project={p} pageId={page.id} selected={selected} labels={labels} device={device} title={ta('at.previewLabel')} onSelect={select} />
+          <PreviewFrame
+            project={p}
+            pageId={page.id}
+            selected={selected}
+            labels={labels}
+            device={device}
+            title={ta('at.previewLabel')}
+            onSelect={select}
+            onWidth={(id, span) => apply(D.setWidgetLayout(id, { span }))}
+            order={pageWidgets(d, page.id).map((w) => w.id)}
+            onMove={(id, to) => apply(D.moveWidget(id, to))}
+          />
+          <p class="at-note muted small">{ta('at.canvasHint')}</p>
           <p class="at-note muted small">{ta('at.onlyPublic')}</p>
         </main>
 

@@ -8,7 +8,7 @@ import { Icon } from './icons.tsx'
 import { setLang, t, useLang, type Key } from '../i18n.ts'
 import { Field, GhostIcon, run, Sheet, type Ctx } from './common.tsx'
 
-export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; setFlat: (v: boolean) => void; assist: boolean; setAssist: (v: boolean) => void }) {
+export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; setFlat: (v: boolean) => void; assist: boolean; setAssist: (v: boolean) => void; onReplayGuide: () => void; journey: { done: number; total: number } }) {
   const lang = useLang()
   const { ctx } = props
   const { site, ghost } = ctx.project
@@ -114,6 +114,22 @@ export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; 
           {t('settings.low')} <span class="muted small">{t('settings.lowHint')}</span>
         </span>
       </label>
+      {/* §16: the guide is never a one-shot. If it was hidden, the owner can bring it back. */}
+      <h3>{ta('guide.title')}</h3>
+      <div class="card">
+        <p class="small">{ta('guide.progress', { done: props.journey.done, total: props.journey.total })}</p>
+        <button
+          type="button"
+          class="btn btn-block"
+          onClick={() => {
+            props.onReplayGuide()
+            ctx.toast(ta('guide.back'), 'ok')
+            props.onClose()
+          }}
+        >
+          <Icon name="compass" size={18} /> {ta('guide.replay')}
+        </button>
+      </div>
       {/* Which build is this? The owner should never have to guess which version they are looking at. */}
       <p class="build-stamp">
         Little Internet · {lang === 'zh' ? '版本' : 'build'} {import.meta.env.VITE_LI_VERSION || 'dev'}

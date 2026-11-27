@@ -137,6 +137,8 @@ export class RoomView {
   private staticGlows = 0
   readonly softwareRenderer: boolean
   private lastShadowUpdate = -Infinity
+  /** When the "what am I standing next to" pass last ran. */
+  private lastNearCheck = -Infinity
   private mode: 'home' | 'exterior' = 'home'
   private extDoor = 0
   private extDoorTarget = 0
@@ -1162,7 +1164,33 @@ export class RoomView {
       }
       this.renderer.render(this.scene, this.camera)
       this.updateHotspots()
+      if (now - this.lastNearCheck > 200) {
+        this.lastNearCheck = now
+        this.markNearby()
+      }
       this.dirty = false
+    }
+  }
+
+  /**
+   * §3: the room is lived in, not laid out. Whatever the owner is standing next to names itself,
+   * so walking is enough to discover what a thing is; the tap still opens it.
+   */
+  private markNearby() {
+    if (this.mode !== 'home' || !this.avatar.group.visible) {
+      for (const h of this.hots) h.el.classList.remove('is-near')
+      return
+    }
+    const a = this.avatar.position
+    for (const h of this.hots) {
+      let near = false
+      try {
+        const p = h.anchor()
+        near = Math.hypot(p.x - a.x, p.z - a.z) < 1.25 && Math.abs(p.y - 1) < 1.6
+      } catch {
+        near = false
+      }
+      h.el.classList.toggle('is-near', near)
     }
   }
 

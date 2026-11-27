@@ -2,6 +2,10 @@ import { getLang } from './i18n.ts'
 
 /** UI words for Web Atelier, the door, the walk, the badge editor and Move My Home (en / zh). */
 const en = {
+  'guide.title': 'Your first day',
+  'guide.progress': '{done} of {total} steps done. Every step can be skipped, and nothing here is ever locked.',
+  'guide.replay': 'Show the first-day guide again',
+  'guide.back': 'The guide is back.',
   'reset.title': 'Start over',
   'reset.button': 'Delete this home from this device',
   'reset.body': 'Removes your entries, room and website from this device only, so you can start fresh or reset a demo copy. A website you already published stays online until you close the door. Download a private backup first if you may want it back.',
@@ -50,6 +54,7 @@ const en = {
   'k.memo': 'Memo',
   'k.photo': 'Photo',
   'k.travel': 'Travel',
+  'k.gift': 'Gift from a friend',
   'boo.intro': 'Hi, I\'m {name}. Ask me about anything you have written, in your own words. I only change things after you say yes.',
   'boo.log': 'Conversation with Boo',
   'boo.try': 'Things to try',
@@ -129,6 +134,7 @@ const en = {
   'at.tabSite': 'Site',
   'at.previewLabel': 'Live preview of your website draft',
   'at.tapToEdit': 'Tap a component in the preview to edit it.',
+  'at.canvasHint': 'Drag a block sideways to change how wide it is, or up and down onto another block to move it. A tap only selects.',
   'at.onlyPublic': 'Only public entries, photos and recordings appear here. Private ones never leave your device.',
   'at.added': 'Added {name}',
   'at.removed': 'Removed {name}. Your entries are untouched.',
@@ -459,6 +465,7 @@ const en = {
   'let.delete': 'Delete item',
   'let.clear': 'Clear',
   'let.next': 'Choose who gets it',
+  'let.emptyHint': 'Start from one of the templates above, or add some text, a photo or a sticker.',
   'let.full': 'The letter is full. Remove something first.',
   'let.shrinking': 'Making the photo fit the letter…',
   'let.sendTitle': 'Send this letter',
@@ -581,6 +588,10 @@ const en = {
 export type AtelierKey = keyof typeof en
 
 const zh: Record<AtelierKey, string> = {
+  'guide.title': '你的第一天',
+  'guide.progress': '已完成 {done}/{total} 步。每一步都可以跳过，这里没有任何东西是锁住的。',
+  'guide.replay': '再看一次第一天引导',
+  'guide.back': '引导回来了。',
   'reset.title': '重新开始',
   'reset.button': '从这台设备删除这个家',
   'reset.body': '只会清除这台设备上的日记、房间和网站，方便你重新开始或重置示范副本。已经发布的网站会继续在线，直到你关门。以后可能想找回的话，请先下载私人备份。',
@@ -629,6 +640,7 @@ const zh: Record<AtelierKey, string> = {
   'k.memo': '备忘',
   'k.photo': '照片',
   'k.travel': '旅行',
+  'k.gift': '朋友送的礼物',
   'boo.intro': '嗨，我是{name}。用你自己的话问我写过的任何事。只有你点头，我才会改动东西。',
   'boo.log': '和 Boo 的对话',
   'boo.try': '可以试试',
@@ -708,6 +720,7 @@ const zh: Record<AtelierKey, string> = {
   'at.tabSite': '网站',
   'at.previewLabel': '网站草稿的实时预览',
   'at.tapToEdit': '点击预览里的组件来编辑它。',
+  'at.canvasHint': '横向拖一个板块可以改它占几列，纵向拖到另一个板块上可以换位置。点一下只是选中。',
   'at.onlyPublic': '这里只显示公开的日记、照片和录音。私密内容永远不会离开你的设备。',
   'at.added': '已添加{name}',
   'at.removed': '已移除{name}。你的日记没有任何变化。',
@@ -1038,6 +1051,7 @@ const zh: Record<AtelierKey, string> = {
   'let.delete': '删除',
   'let.clear': '清空',
   'let.next': '选择收信人',
+  'let.emptyHint': '先从上面的模板挑一个，或者加一点文字、照片或贴纸。',
   'let.full': '信已经放不下了，先删掉一些。',
   'let.shrinking': '正在把照片缩到合适大小…',
   'let.sendTitle': '寄出这封信',

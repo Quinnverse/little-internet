@@ -130,6 +130,14 @@ export function LetterAtelier(props: {
   const calibrated=(n:number)=>Math.max(0,Math.min(1,.5+(n-.5)*gain))
   const [proposal, setProposal] = useState(false)
 
+  // Friends arrive after the sheet opened; without a nudge the send button would stay grey
+  // and look broken. Preselect the first friend, and let the radio still override it.
+  useEffect(() => {
+    if (to && props.friends.some((f) => f.slug === to)) return
+    const first = props.friends[0]
+    if (first) setTo(first.slug)
+  }, [props.friends, to])
+
   // A draft is kept on this device only, so closing by accident loses nothing.
   useEffect(() => {
     if (props.initial) return
@@ -528,6 +536,8 @@ export function LetterAtelier(props: {
               <Icon name="mail" size={18} /> {ta('let.next')}
             </button>
           </div>
+          {/* A disabled button with no reason is a dead end: say what would make it work. */}
+          {letterIsEmpty(letter) && <p class="muted small">{ta('let.emptyHint')}</p>}
         </div>
       </div>
     </Sheet>

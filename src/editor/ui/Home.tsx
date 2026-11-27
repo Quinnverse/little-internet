@@ -33,6 +33,7 @@ import {
   completeStep,
   loadOnboarding,
   notedWalk,
+  progressInfo,
   replayJourney,
   saveOnboarding,
   setPaused,
@@ -81,6 +82,14 @@ export function Home(props: { ctx: Ctx }) {
   const [panel, setPanel] = useState<Panel>(null)
   const [previewing, setPreviewing] = useState<false | 'published' | 'draft'>(false)
   const [atelier, setAtelier] = useState(() => typeof location !== 'undefined' && location.hash === '#atelier')
+  // #atelier is a real address (a link from the site preview lands here), so keep the studio in
+  // step with the address bar instead of only reading it once at startup.
+  useEffect(() => {
+    const onHash = () => setAtelier(location.hash === '#atelier')
+    if (location.hash === '#atelier') setAtelier(true)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const [decorating, setDecorating] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [view, setView] = useState<RoomView | null>(null)
@@ -644,6 +653,8 @@ export function Home(props: { ctx: Ctx }) {
               /* ignore */
             }
           }}
+          journey={{ done: progressInfo(onboarding).done, total: progressInfo(onboarding).total }}
+          onReplayGuide={() => updateOnboarding(replayJourney)}
         />
       )}
       {panel?.kind === 'people' && <PeopleSheet ctx={ctx} heartDraft={heartLetter} onClose={()=>{setHeartLetter(false);close()}} onUnread={setUnread} />}

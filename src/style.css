@@ -148,6 +148,10 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .hotspot { opacity: 0.62; pointer-events: auto; cursor: pointer; transition: opacity 0.18s ease; }
 .hotspot-small { opacity: 0.34; }
 .hotspot.is-hover, .hotspot:hover, .hotspot:focus-visible, .home.assist .hotspot { opacity: 1; }
+/* Walk up to something and it says what it is, without a marker hanging over the room all day. */
+.hotspot.is-near { opacity: 1; }
+.hotspot.is-near .hot-dot { transform: scale(1.1); }
+.hotspot.is-near .hot-tip { opacity: 1; }
 .hotspot.is-hover .hot-tip, .home.assist .hotspot:not(.hotspot-small) .hot-tip { opacity: 1; }
 .home.assist .hotspot { pointer-events: auto; }
 .hotspot:focus-visible { pointer-events: auto; }
@@ -399,6 +403,21 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .at-device { width: 100%; height: 100%; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(60, 40, 20, 0.18); overflow: hidden; }
 .at-phone .at-device { width: 390px; max-width: 100%; height: min(844px, 100%); border: 10px solid #2b2420; border-radius: 34px; }
 .at-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+/* Layout handles for the selected block: drag the edge to change width, the corner to move it. */
+.at-grips { position: fixed; z-index: 40; pointer-events: none; border-radius: 8px; outline: 2px solid rgba(255, 106, 61, 0.9); outline-offset: 3px; }
+.at-grip {
+  position: absolute; pointer-events: auto; display: grid; place-items: center; width: 26px; height: 26px;
+  padding: 0; border: 1.5px solid #fff; border-radius: 8px; background: #ff6a3d; color: #fff;
+  box-shadow: 0 2px 8px rgba(60, 30, 10, 0.3); cursor: grab; touch-action: none;
+}
+.at-grip:active { cursor: grabbing; }
+.at-grip-move { left: -13px; top: -13px; }
+.at-grip-wide { right: -13px; top: 50%; margin-top: -13px; cursor: ew-resize; }
+.at-grips.is-dragging { outline-style: dashed; }
+.at-grip-hint {
+  position: absolute; right: 0; top: -32px; padding: 5px 8px; border-radius: 6px;
+  background: #2b2420; color: #fff; font: 700 11px/1 system-ui, sans-serif; white-space: nowrap;
+}
 .at-note { text-align: center; margin: 0 0 8px; padding: 0 12px; }
 .lib-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .lib-item { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 72px; padding: 10px 6px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); font-size: 0.82rem; font-weight: 600; text-align: center; }
