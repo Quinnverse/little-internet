@@ -152,6 +152,12 @@ function chipsFor(lang: BooLang): string[] {
   return lang === 'zh' ? ['往年今日', '这个月我写了什么', '我有多少阅读笔记', '帮我找关于雨的记录'] : ['On this day', 'What did I write this month?', 'How many reading notes do I have?', 'Find notes about rain']
 }
 
+/**
+ * Does this sentence ask about records? Shared by the companion layer (which must not swallow a real query)
+ * and by the search fallback (which must not answer a chat line with "I can't find anything").
+ */
+const QUERY_RE = /#[^\s]+|记录|笔记|日记|照片|穿搭|收藏|备忘|写了|写过|写了什么|多少|几条|几篇|找|搜|查|看看|关于|私密|公开|标签|加星|这些|它们|only|private|public|\bmore\b|\btag\b|\bstar\b|\bmake\b|\bthese\b|\bthem\b|\bfind\b|\bsearch\b|\bshow\b|look for|about|how many|records?|notes?|posts?|\bwrote\b|\bwrite about\b/
+
 export type BooInput = { text: string; ctx: BooContext; posts: readonly Post[]; lang: BooLang; now: Date; name: string; freeSlots?: number; decorCount?: number }
 
 export function understand(i: BooInput): { reply: BooReply; ctx: BooContext } {
@@ -167,7 +173,7 @@ export function understand(i: BooInput): { reply: BooReply; ctx: BooContext } {
   if (!s) return reply({ text: T(lang, 'I am listening.', '我在听。'), chips: chipsFor(lang) })
 
   // ---- greetings and small talk
-  if (/^(hi|hello|hey|yo|good (morning|evening|night)|你好|嗨|哈喽|早|晚上好|晚安|在吗)/.test(s) && s.length <= 14) {
+  if (/^(hi|hello|hey|yo|good (morning|evening)|你好|嗨|哈喽|早|晚上好|在吗)/.test(s) && s.length <= 14) {
     const n = posts.length
     return reply({
       text: n
@@ -176,7 +182,12 @@ export function understand(i: BooInput): { reply: BooReply; ctx: BooContext } {
       chips: n ? chipsFor(lang) : [T(lang, 'Write something', '写点什么')],
     })
   }
-  if (/who are you|what are you|你是谁|你是什么/.test(s))
+  // ---- being company. Boo is a housemate first and a search box second, so plain talk gets a plain answer
+  // instead of "I can't find anything about that".
+  const company = converse(s, i)
+  if (company) return company
+
+  if (/\bwho are you\b|\bwhat are you\b(?! doing)|你是谁|你是什么/.test(s))
     return reply({ text: T(lang, `I'm ${i.name}, a little ghost who lives in your home. I only know what you wrote, and I only read it on this device unless you connect a model.`, `我是${i.name}，住在你家里的小幽灵。我只知道你写过的东西，而且只在这台设备上读，除非你自己连接模型。`) })
   if (/thank|thanks|谢谢|谢了/.test(s)) return reply({ text: T(lang, 'Any time.', '随时。') })
   if (/help|what can you do|你能做什么|能做什么|你会什么|帮助/.test(s))
@@ -281,7 +292,53 @@ export function understand(i: BooInput): { reply: BooReply; ctx: BooContext } {
   )
   const tagOnly = /^#(\S+)$/.exec(raw)
   if (tagOnly) filter.tag = parseTags(tagOnly[1]!)[0] ?? ''
-  return search(i, filter, tagOnly ? '' : terms.join(' '), 0, false, range?.label)
+  return search(i, filter, tagOnly ? '' : terms.join(' '), 0, false, range?.label, !QUERY_RE.test(s))
+}
+
+/**
+ * Plain talk. Boo lives in the room, so "你在干嘛", "我回来了", "晚安" deserve an answer from a housemate,
+ * not a failed search. Returns null when the sentence is a question about records, which the caller handles.
+ * Deterministic: the same words at the same hour always give the same answer.
+ */
+function converse(s: string, i: BooInput): { reply: BooReply; ctx: BooContext } | null {
+  const { lang } = i
+  const h = i.now.getHours()
+  const when = h < 5 ? T(lang, 'this quiet hour', '这个最安静的时辰') : h < 11 ? T(lang, 'the morning light', '早晨的光') : h < 17 ? T(lang, 'the afternoon light', '下午的光') : T(lang, 'the evening light', '傍晚的光')
+  const out = (text: string, chips: string[] = chipsFor(lang), open?: BooReply['open']) => ({ reply: { text, cards: [], chips, ...(open ? { open } : {}) }, ctx: i.ctx })
+
+  // Anything that looks like a question about records stays with the archive search.
+  if (QUERY_RE.test(s)) return null
+
+  if (/(what are you doing|what r u doing|what are you up to|你在干嘛|你在干什么|干什么呢|忙什么)/.test(s))
+    return out(T(lang, `Watching ${when} move across your floor. I'm not doing much — that's the good part. How is your day going?`, `在看${when}在地板上挪。没做什么，这样挺好。你今天怎么样？`))
+
+  if (/(i miss you|miss you|love you|喜欢你|爱你|想你)/.test(s))
+    return out(T(lang, "I'm right here. When you're out, I count the books on your shelf and wait for the door.", '我在这儿。你出门的时候，我就数书架上的书，等你开门。'))
+
+  if (/(good ?night|goodnight|晚安|睡了|去睡)/.test(s))
+    return out(T(lang, "Good night. I'll leave a small light on, so you can find your way back.", '晚安。我给你留一盏小灯，回来时看得见路。'))
+
+  if (/(i'?m back|im back|我回来了|我回来啦|到家了)/.test(s))
+    return out(T(lang, 'Welcome home. The kettle is where you left it, and so am I.', '欢迎回家。水壶还在你放的地方，我也在。'))
+
+  if (/(bored|so boring|无聊|好无聊)/.test(s))
+    return out(T(lang, 'Then let us do one small thing: move a chair, write one line, or send someone a letter. Which one sounds least like a chore?', '那做一件小事吧：挪一把椅子、写一句话，或者给谁写封信。哪个听起来最不费劲？'), [T(lang, 'Decorate', '去装修'), T(lang, 'Write a line', '写一句'), T(lang, 'Letters', '信件')])
+
+  if (/(how are you|how r u|你好吗|你怎么样|最近怎么样)/.test(s))
+    return out(T(lang, 'I am well. The room is quiet and the light is where you left it. How have you been?', '我挺好的。房间很安静，光也在你留下的位置。你最近怎么样？'))
+
+  if (/(stay with me|keep me company|陪我|陪我一会|别走)/.test(s))
+    return out(T(lang, "I'm not going anywhere. Do your thing — I'll be quiet about it.", '我不走。你做你的事，我不吵。'))
+
+  if (/(weather|下雨吗|天气)/.test(s))
+    return out(T(lang, "I can't see outside — only the light that reaches the floor. It looks soft today.", '外面我看不见，只看得见落到地板上的光。今天的光很软。'))
+
+  if (/(^\s*(ok|okay|yeah|yep|sure|hmm+|mm+|嗯+|哦+|好|行|可以|收到)\s*[。.!！]?$)/.test(s)) {
+    if (i.ctx.query || i.ctx.shown.length) return out(T(lang, 'Want me to keep looking, or was that enough?', '要我接着找，还是这些就够了？'), [T(lang, 'More', '更多'), T(lang, 'Something else', '换个话题')])
+    return out(T(lang, 'I am listening.', '我在听。'))
+  }
+
+  return null
 }
 
 function propose(i: BooInput, action: BooAction, summary: string): { reply: BooReply; ctx: BooContext } {
@@ -296,7 +353,7 @@ function propose(i: BooInput, action: BooAction, summary: string): { reply: BooR
   }
 }
 
-function search(i: BooInput, filter: ArchiveFilter, query: string, offset: number, continued = false, rangeLabel?: [string, string]): { reply: BooReply; ctx: BooContext } {
+function search(i: BooInput, filter: ArchiveFilter, query: string, offset: number, continued = false, rangeLabel?: [string, string], soft = false): { reply: BooReply; ctx: BooContext } {
   const { lang, posts } = i
   const terms = searchTerms(query)
   const pool = filterPosts(posts, { ...filter, q: '' }, lang)
@@ -324,10 +381,25 @@ function search(i: BooInput, filter: ArchiveFilter, query: string, offset: numbe
   const when = rangeLabel ? T(lang, ` from ${rangeLabel[0]}`, `（${rangeLabel[1]}）`) : ''
   const what = filter.kind !== 'all' ? archiveLabel(`kind.${filter.kind}`, lang) : T(lang, 'records', '记录')
   let text: string
+  if (!results.length && soft && !rangeLabel) {
+    // It was never a query. Say so like a housemate would, and offer a way in.
+    return {
+      reply: {
+        text: T(lang, "I didn't quite follow that. We can look through your records, or just talk — which do you feel like?", '这句我没太跟上。我们可以翻翻记录，或者就聊聊——你更想哪个？'),
+        cards: [],
+        chips: [T(lang, 'Look through records', '翻记录'), T(lang, 'Just talk', '就聊聊'), T(lang, 'What can you do?', '你能做什么')],
+      },
+      ctx: i.ctx,
+    }
+  }
   if (!results.length) {
     text = terms.length
-      ? T(lang, `I can't find anything about "${terms.join(' ')}"${when}. Try other words, or ask "how many records do I have?".`, `我没找到关于“${terms.join(' ')}”的${what}${when}。换个说法试试，或者问我“我有多少记录”。`)
-      : T(lang, `No ${what}${when} yet.`, `${when}还没有${what}。`)
+      ? T(
+          lang,
+          `I can't find anything about "${terms.join(' ')}"${when}. I only know what you wrote here — not the wider internet. Would you like to write a line about it?`,
+          `我没找到关于“${terms.join(' ')}”的${what}${when}。我只知道你在家里写过的东西，外面的世界我不联网。要不要现在写一句？`,
+        )
+      : T(lang, `No ${what}${when} yet. Would you like to start one?`, `${when}还没有${what}。要不要现在开始第一条？`)
   } else if (continued && !page.length) {
     text = T(lang, "That's all I have for this.", '这些就是全部了。')
   } else if (terms.length) {
@@ -336,6 +408,7 @@ function search(i: BooInput, filter: ArchiveFilter, query: string, offset: numbe
     text = T(lang, `${results.length} ${what}${when}. ${offset ? 'More:' : 'Newest first:'}`, `${when}共 ${results.length} 条${what}。${offset ? '更多：' : '按时间从新到旧：'}`)
   }
   const chips: string[] = []
+  if (!results.length) chips.push(T(lang, 'Write a line', '写一句'), T(lang, 'What can you do?', '你能做什么'))
   if (offset + 3 < results.length) chips.push(T(lang, 'More', '更多'))
   if (page.length) chips.push(T(lang, 'Make these private', '把这些设为私密'), T(lang, 'Only private ones', '只看私密'))
   return {

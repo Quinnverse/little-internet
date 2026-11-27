@@ -302,8 +302,17 @@ export function Home(props: { ctx: Ctx }) {
     switch (id) {
       case 'diary':
         return open({ kind: 'entry' }, 'diary')
-      case 'computer':
+      case 'computer': {
+        // Clicking the computer goes to the website itself — not to a menu about the website.
+        // window.open has to run inside the click, before any await, or the browser blocks the tab.
+        if (ctx.project.web.published) {
+          window.open(siteUrl(ctx.project.site.slug, savedServer()), '_blank', 'noopener')
+          sayBoo(lang === 'zh' ? '你的网站我替你打开了。想改的话，就在这儿。' : 'I opened your website for you. Change it from here if you like.', 'happy')
+        } else {
+          sayBoo(lang === 'zh' ? '网站还没发布。先装修，再发布。' : 'Your website is not published yet. Decorate it, then publish.', 'hint')
+        }
         return open({ kind: 'computer' }, 'computer')
+      }
       case 'export':
         return open({ kind: 'move' }, 'export')
       case 'voice':

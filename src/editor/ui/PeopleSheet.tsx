@@ -8,6 +8,7 @@ import { getLang } from '../i18n.ts'
 import { ta } from '../i18nAtelier.ts'
 import { randomId } from '../ids.ts'
 import { letterToPng } from '../letterMedia.ts'
+import { siteUrl } from '../publish.ts'
 import {
   PeopleError,
   answerFriend,
@@ -374,7 +375,22 @@ export function PeopleSheet(props: { ctx: Ctx; onClose: () => void; onUnread: (n
             {fr.outgoing.map((p) => (
               <div class="mail-row" key={`out-${p.slug}`}><span class="mail-main"><strong>{p.title || p.slug}</strong> <span class="muted small">@{p.slug} · {ta('mail.waiting')}</span></span></div>
             ))}
-            {fr.friends.length === 0 && fr.incoming.length === 0 && <p class="muted">{ta('mail.noFriends')}</p>}
+            {fr.friends.length === 0 && fr.incoming.length === 0 && (
+              <div class="mail-hint">
+                <p class="muted small">{ta('mail.noFriends')}</p>
+                <p class="small">{ta('mail.howToAdd')}</p>
+                <button
+                  type="button"
+                  class="btn btn-small"
+                  onClick={() => {
+                    const text = ta('mail.inviteText', { url: siteUrl(slug, server), slug })
+                    void navigator.clipboard?.writeText(text).catch(() => window.prompt(ta('mail.copyInvite'), text))
+                  }}
+                >
+                  {ta('mail.copyInvite')}
+                </button>
+              </div>
+            )}
             {fr.friends.map((p) => (
               <div class="mail-row" key={p.slug}>
                 <span class="mail-main"><strong>{p.title || p.slug}</strong> <span class="muted small">@{p.slug}</span></span>

@@ -98,4 +98,24 @@ describe('Boo 2.0 local brain', () => {
     expect(searchTerms('what did I write about the rain')).toEqual(['rain'])
     expect(searchTerms('关于下雨的记录')).toEqual(expect.arrayContaining(['下雨']))
   })
+
+  it('B9: plain talk gets an answer from a housemate, not a failed search', () => {
+    const doing = ask('what are you doing?').reply
+    expect(doing.text).not.toMatch(/can't find/i)
+    expect(doing.text.length).toBeGreaterThan(20)
+    expect(ask('晚安', EMPTY_CONTEXT, 'zh').reply.text).toMatch(/晚安/)
+    expect(ask('我回来了', EMPTY_CONTEXT, 'zh').reply.text).toMatch(/欢迎回家/)
+    expect(ask('i miss you').reply.text).toMatch(/here|shelf|door/i)
+    expect(ask('好无聊', EMPTY_CONTEXT, 'zh').reply.chips.length).toBeGreaterThan(0)
+  })
+
+  it('B10: an empty search still offers a next step, and short talk is not mistaken for a query', () => {
+    const none = ask('tell me about kangaroos').reply
+    expect(none.text).toMatch(/can't find/i)
+    expect(none.text).toMatch(/write a line|internet/i)
+    expect(none.chips.length).toBeGreaterThan(0)
+    // A short sentence with no query words is conversation, not a search.
+    expect(ask('嗯').reply.text).not.toMatch(/can't find/i)
+    expect(ask('随便说点什么').reply.text).not.toMatch(/can't find/i)
+  })
 })

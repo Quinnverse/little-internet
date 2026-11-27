@@ -143,8 +143,11 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .hotspot:hover .hot-tip, .hotspot:focus-visible .hot-tip { opacity: 1; }
 /* Quiet by default: no markers or names floating over furniture. They appear when the pointer is on the object,
    when it has keyboard focus, in decorate mode, or when the owner asks for hints (Hints button / Settings). */
-.hotspot { opacity: 0; pointer-events: none; transition: opacity 0.18s ease; }
-.hotspot.is-hover, .hotspot:focus-visible, .home.assist .hotspot { opacity: 1; }
+/* Every hotspot stays clickable: before this they were pointer-events:none unless "show what can be
+   clicked" was on, so tapping Boo, the computer or the shelf did nothing at all. */
+.hotspot { opacity: 0.62; pointer-events: auto; cursor: pointer; transition: opacity 0.18s ease; }
+.hotspot-small { opacity: 0.34; }
+.hotspot.is-hover, .hotspot:hover, .hotspot:focus-visible, .home.assist .hotspot { opacity: 1; }
 .hotspot.is-hover .hot-tip, .home.assist .hotspot:not(.hotspot-small) .hot-tip { opacity: 1; }
 .home.assist .hotspot { pointer-events: auto; }
 .hotspot:focus-visible { pointer-events: auto; }
@@ -963,3 +966,5 @@ button.mail-row { cursor: pointer; }
 @media (max-width: 720px) {
   .home-perception { left: 10px; right: 10px; bottom: calc(84px + var(--safe-bottom)); max-width: none; }
 }
+.mail-hint { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(120, 90, 60, 0.08); }
+.mail-hint p { margin: 0; }
