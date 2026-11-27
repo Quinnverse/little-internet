@@ -468,6 +468,11 @@ function run() {
       if (trigger) {
         trigger.hidden = false
         trigger.addEventListener('click', open)
+      } else {
+        // A page published before this runtime has no "step inside" button. It is on its own,
+        // so keep the old behaviour rather than leaving it with no way in at all.
+        open()
+        return
       }
       const params = new URLSearchParams(location.search)
       if (params.get('room') === '1' || location.hash === '#home') open()
