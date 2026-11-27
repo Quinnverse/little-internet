@@ -162,6 +162,17 @@ export function Home(props: { ctx: Ctx }) {
     // Runs once per home: these steps are facts about the home, not user actions.
   }, [])
   const markGoal = (goal: DailyGoal) => updateOnboarding((o) => completeGoal(o, goal))
+  // How the owner looks: chosen when they moved in, kept on this device.
+  const ownerLook = (() => {
+    try {
+      return localStorage.getItem(`li-look:${slug}`) === 'cool' ? ('cool' as const) : ('warm' as const)
+    } catch {
+      return 'warm' as const
+    }
+  })()
+  useEffect(() => {
+    view?.setAvatarVariant(ownerLook)
+  }, [view, ownerLook])
   /** What the guide is pointing at right now: a thing in the room, or a button in the interface. */
   const goalStep = currentGoal(onboarding)
   const goal = goalStep ? STEP_GOALS[goalStep] : null
