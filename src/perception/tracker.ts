@@ -42,14 +42,21 @@ export async function createHandTracker(mode: 'VIDEO' | 'IMAGE' = 'VIDEO', prefe
   if (mode === 'VIDEO') {
     // The first real inference pays for shader compilation and buffer allocation. Pay it on a blank frame now,
     // while the owner is still looking at "getting ready", not on their first wave.
+    // Two passes, timed separately: the first one is the cold cost (code generation, buffers), the second is
+    // what a frame costs once warm. The gap between them is what a warm-up can and cannot hide.
+    const timings: number[] = []
     try {
       const blank = document.createElement('canvas')
       blank.width = blank.height = 64
-      lm.detectForVideo(blank, (lastTs = 1))
+      for (const ts of [1, 2]) {
+        const t = performance.now()
+        lm.detectForVideo(blank, (lastTs = ts))
+        timings.push(Math.round(performance.now() - t))
+      }
     } catch {
       /* a failed warm-up only means the first frame is slower */
     }
-    performance.mark('li-hand-warm')
+    performance.mark('li-hand-warm', { detail: { firstMs: timings[0], secondMs: timings[1] } })
   }
   return {
     delegate,

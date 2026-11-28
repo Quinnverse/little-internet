@@ -28,6 +28,8 @@ export class CameraSession {
   private face: import('./face.ts').FaceTracker|null=null
   private firstFrame=true
   private firstAction=true
+  private steadyN = 0
+  private steadySum = 0
   private lastVideoTime = -1
   private lastFace=0
   private stream: MediaStream | null = null
@@ -74,10 +76,12 @@ export class CameraSession {
     activeCamera?.stop()
     activeCamera = this
     const epoch=++this.epoch
-    for(const key of ['start','permission-ready','play-ready','hand-resolver-start','hand-resolver-ready','hand-graph-ready','hand-warm','face-ready','first-frame','first-action','feedback-frame'])performance.clearMarks('li-'+key)
+    for(const key of ['start','permission-ready','play-ready','hand-resolver-start','hand-resolver-ready','hand-graph-ready','hand-warm','face-ready','first-frame','steady-state','first-action','feedback-frame'])performance.clearMarks('li-'+key)
     performance.mark('li-start')
     this.firstFrame=true;this.firstAction=true
     this.lastVideoTime = -1
+    this.steadyN = 0
+    this.steadySum = 0
     this.cb.onState('asking')
     // Model downloads do not need the camera, so they start now and run while the permission prompt is open.
     // If the owner says no, the files are simply cached for next time. Nothing is created until permission is granted.
@@ -189,6 +193,12 @@ export class CameraSession {
     }
     const cost = performance.now() - t0
     this.ema = this.ema * 0.8 + cost * 0.2
+    // Steady state: the average cost of a tick (inference included) over the first 30 real frames.
+    if (this.steadyN < 30 && this.video.currentTime !== 0) {
+      this.steadyN++
+      this.steadySum += cost
+      if (this.steadyN === 30) performance.mark('li-steady-state', { detail: { avgTickMs: Math.round(this.steadySum / 30) } })
+    }
     // Run at most ~20 fps and back off on slow devices so the page stays responsive.
     this.schedule(Math.max(0, Math.min(200, Math.max(50, this.ema * 2) - cost)))
   }

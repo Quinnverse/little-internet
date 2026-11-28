@@ -91,11 +91,13 @@ if (phone.hasTouch) {
   const after = await page.screenshot()
   check('dragging rotates the room', Buffer.compare(before, after) !== 0)
 }
-await page.locator('button.hotspot[data-id="computer"]').tap({ force: true, timeout: 8000 }).catch(() => page.locator('button.hotspot[data-id=\"computer\"]').evaluate((el) => el.click()))
-check('tapping the computer opens the CRT menu', await page.locator('.crt-item').first().isVisible())
+// Hotspots are invisible until hovered, so a coordinate tap can land on whatever is in front of them: fire the handler itself.
+await page.locator('button.hotspot[data-id="computer"]').evaluate((el) => el.click())
+// v7 opens the computer as a desktop (My Website, Website Atelier, files...), not the old three-item menu.
+check('tapping the computer opens the CRT desktop', await page.locator('.crt-desktop button', { hasText: 'Website Atelier' }).first().isVisible())
 
 // ---- Web Atelier on a phone: edit, undo, local persistence
-await page.locator('.crt-item', { hasText: 'Decorate my website' }).click()
+await page.locator('.crt-desktop button', { hasText: 'Website Atelier' }).click()
 await page.locator('.atelier').waitFor()
 const frame = page.frameLocator('.at-frame')
 await frame.locator('[data-w]').first().waitFor()
@@ -110,7 +112,7 @@ check('no horizontal overflow in the phone editor', overflow <= 0, String(overfl
 await page.waitForTimeout(800) // autosave debounce
 await page.reload()
 await page.locator('.home').waitFor({ timeout: 30000 })
-await page.getByRole('button', { name: 'Decorate my website' }).first().click()
+await page.getByRole('button', { name: 'Atelier', exact: true }).first().click()
 await page.locator('.atelier').waitFor()
 await page.frameLocator('.at-frame').locator('[data-w]').first().waitFor()
 check('the edit survives a reload (IndexedDB)', (await page.frameLocator('.at-frame').locator('[data-w]').count()) === n0 + 1)
@@ -128,7 +130,8 @@ await page.locator('.insp-thumb').waitFor({ timeout: 10000 }).then(
 
 // ---- export a website ZIP and a backup; both download and unzip
 await page.locator('.at-bar button').first().click()
-await page.locator('button.hotspot[data-id=\"computer\"]').evaluate((el) => el.click())
+// The dock's Website button opens the website menu (publish, move my home); the 3D computer opens the desktop.
+await page.getByRole('button', { name: 'Website', exact: true }).click()
 await page.locator('.crt-item', { hasText: 'Move my home' }).click()
 await page.getByRole('button', { name: 'Skip' }).click({ timeout: 4000 }).catch(() => {})
 const [d1] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download website ZIP' }).click()])
