@@ -7,6 +7,7 @@
 // length-capped, rate limited, and pending until the owner approves it.
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { attachPresence } from './presence.ts'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -203,6 +204,8 @@ function clean(s: unknown, max: number): string {
     .trim()
     .slice(0, max)
 }
+
+let presenceStats: () => Record<string, number> = () => ({})
 
 export function createApp(opts: AppOptions): {
   server: Server
@@ -453,6 +456,9 @@ export function createApp(opts: AppOptions): {
         return void res.end()
       }
       const parts = path.split('/').filter(Boolean) // api, sites, slug, ...
+      // GET /api/presence — how many people are in each public place right now (open connections only)
+      if (req.method === 'GET' && path === '/api/presence') return json(res, 200, { places: presenceStats() }, { 'Cache-Control': 'no-store' })
+
       // GET /api/ring — the public webring directory (only open homes that joined)
       if (parts[1] === 'ring' && parts.length === 2 && req.method === 'GET') {
         return json(res, 200, { homes: ringList() }, { 'Cache-Control': 'no-cache' })
@@ -704,11 +710,15 @@ export function createApp(opts: AppOptions): {
   })
   server.requestTimeout = 60_000
   server.headersTimeout = 15_000
+  // Live presence for the public places. The counts it reports are open connections, nothing else.
+  const presence = attachPresence(server, { dataDir: opts.dataDir })
+  presenceStats = presence.stats
 
   return {
     server,
     close: () =>
       new Promise((r) => {
+        presence.close()
         server.close(() => {
           db.close()
           r()
