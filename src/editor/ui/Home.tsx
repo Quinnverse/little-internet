@@ -78,7 +78,7 @@ const flatPref = () => {
   }
 }
 
-export function Home(props: { ctx: Ctx }) {
+export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.ts').PlaceId) => void; onMap?: () => void }) {
   useEffect(()=>{const quiet=()=>{if(document.hidden)stopAmbient()};document.addEventListener('visibilitychange',quiet);return ()=>{document.removeEventListener('visibilitychange',quiet);stopAmbient()}},[])
   const { ctx } = props
   const lang = useLang()
@@ -380,6 +380,8 @@ export function Home(props: { ctx: Ctx }) {
     {
       id: 'world', icon: 'globe', en: 'World', zh: '世界',
       items: [
+        { id: 'outside', icon: 'door', en: 'Step outside', zh: '出门', hintEn: 'Your yard, then the plaza and the places beyond', hintZh: '先是小院，再是广场和更远的地方', run: goto(() => props.onGo?.('yard')) },
+        { id: 'map', icon: 'globe', en: 'World map', zh: '世界地图', hintEn: 'Every place, and who is in it right now', hintZh: '所有地方，以及此刻谁在那里', run: goto(() => props.onMap?.()) },
         { id: 'website', icon: 'computer', en: 'My website', zh: '我的网站', hintEn: 'Visit, publish, or take it down', hintZh: '访问、发布或撤下', run: goto(() => open({ kind: 'computer' })) },
         { id: 'neighbours', icon: 'link', en: 'Neighbours', zh: '邻居', hintEn: 'Walk the webring to other homes', hintZh: '沿着 Webring 去别人的家', run: goto(() => open({ kind: 'walk' })) },
         { id: 'door', icon: 'door', en: 'The front door', zh: '前门', hintEn: 'Who can come in, and closing the door', hintZh: '谁可以进来，以及关上门', run: goto(() => onPick('door')) },

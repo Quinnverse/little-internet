@@ -28,6 +28,10 @@ export class Avatar {
   private walk = 0
   private still: boolean
   private arrived = 0
+  /** Walking speed in world units per second. The room is 6 units wide; the plaza is 44, so outdoors this is higher. */
+  speed = 1.35
+  /** What the body is doing when it is not walking. */
+  pose: 'stand' | 'sit' | 'wave' = 'stand'
 
   constructor(reduceMotion: boolean, variant: 'warm' | 'cool' = 'warm') {
     this.still = reduceMotion
@@ -125,6 +129,16 @@ export class Avatar {
     this.group.position.set(x, 0, z)
   }
 
+  /** Turn to face a heading (radians, 0 = toward +z) without moving. */
+  face(h: number) {
+    this.heading = h
+    this.group.rotation.y = h
+  }
+
+  get facing() {
+    return this.heading
+  }
+
   setVariant(variant: 'warm' | 'cool') {
     this.shirtMat.color.set(variant === 'warm' ? SHIRT : SHIRT_ALT)
   }
@@ -135,8 +149,7 @@ export class Avatar {
     const dist = to.length()
     const moving = !this.still && dist > 0.06
     if (moving) {
-      const speed = 1.35
-      this.pos.addScaledVector(to.normalize(), Math.min(dist, speed * dt))
+      this.pos.addScaledVector(to.normalize(), Math.min(dist, this.speed * dt))
       const want = Math.atan2(to.x, to.z)
       let d = want - this.heading
       d = Math.atan2(Math.sin(d), Math.cos(d))
@@ -158,8 +171,18 @@ export class Avatar {
     pivotR.rotation.x = -swing
     this.armL.rotation.x = -swing * 0.7
     this.armR.rotation.x = swing * 0.7
-    const bob = moving ? Math.abs(Math.sin(this.walk)) * 0.045 : Math.sin(t * 1.6) * 0.008
+    let bob = moving ? Math.abs(Math.sin(this.walk)) * 0.045 : Math.sin(t * 1.6) * 0.008
     const hop = this.arrived > 0 ? Math.sin((0.32 - this.arrived) / 0.32 * Math.PI) * 0.09 : 0
+    if (!moving && this.pose === 'sit') {
+      // Knees up, body lowered: reads as sitting on a cushion or a bench from any angle.
+      pivotL.rotation.x = pivotR.rotation.x = -1.45
+      this.armL.rotation.x = this.armR.rotation.x = -0.5
+      bob = -0.2 + Math.sin(t * 1.2) * 0.01
+    } else if (!moving && this.pose === 'wave') {
+      this.armR.rotation.x = -2.7
+      this.armR.rotation.z = Math.sin(t * 11) * 0.45
+    }
+    if (this.pose !== 'wave' || moving) this.armR.rotation.z = 0
     this.body.position.y = bob + hop
     this.shadow.scale.setScalar(1 - hop * 1.4)
   }

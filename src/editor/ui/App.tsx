@@ -5,6 +5,7 @@ import { ta } from '../i18nAtelier.ts'
 import { useProjectStore } from '../store.ts'
 import type { Ctx } from './common.tsx'
 import { Arrival } from './Arrival.tsx'
+import type { PlaceId } from '../../world/places.ts'
 import { Home } from './Home.tsx'
 import { Setup } from './Setup.tsx'
 
@@ -19,6 +20,30 @@ export function App() {
   const [advanced, setAdvanced] = useState(false)
   // After the door closes behind you, the room fades up from black instead of snapping in.
   const [curtain, setCurtain] = useState(false)
+  // Where you are in the world. Home is the room; everything else is outside it. The outdoor views are loaded the first
+  // time you step out, so the home screen never pays for them.
+  const [at, setAt] = useState<{ place: PlaceId; arrive?: { x: number; z: number; h: number } }>({ place: 'home' })
+  const [mapOpen, setMapOpen] = useState(false)
+  const [veil, setVeil] = useState(false)
+  const [outdoor, setOutdoor] = useState<{ PlaceScreen: typeof import('./PlaceScreen.tsx').PlaceScreen; SkyHill: typeof import('./SkyHill.tsx').SkyHill; WorldMap: typeof import('./WorldMap.tsx').WorldMap } | null>(null)
+  const loadOutdoor = () =>
+    outdoor
+      ? Promise.resolve(outdoor)
+      : Promise.all([import('./PlaceScreen.tsx'), import('./SkyHill.tsx'), import('./WorldMap.tsx')]).then(([a, b, c]) => {
+          const m = { PlaceScreen: a.PlaceScreen, SkyHill: b.SkyHill, WorldMap: c.WorldMap }
+          setOutdoor(m)
+          return m
+        })
+  const go = (to: PlaceId, arrive?: { x: number; z: number; h: number }) => {
+    const quick = matchMedia('(prefers-reduced-motion: reduce)').matches
+    setVeil(true)
+    const ready = to === 'home' ? Promise.resolve() : loadOutdoor().then(() => undefined)
+    void Promise.all([ready, new Promise((r) => window.setTimeout(r, quick ? 0 : 380))]).then(() => {
+      setAt(arrive ? { place: to, arrive } : { place: to })
+      setMapOpen(false)
+      window.setTimeout(() => setVeil(false), quick ? 0 : 120)
+    })
+  }
 
   const showToast = useCallback((msg: string, kind: 'ok' | 'error' = 'ok') => {
     window.clearTimeout(toastTimer.current)
@@ -90,7 +115,15 @@ export function App() {
   const ctx: Ctx = { project: state.project, apply: store.apply, replace: store.replace, toast: showToast }
   return (
     <div class="app">
-      <Home ctx={ctx} />
+      {at.place === 'home' || !outdoor ? (
+        <Home ctx={ctx} onGo={go} onMap={() => void loadOutdoor().then(() => setMapOpen(true))} />
+      ) : at.place === 'hill' ? (
+        <outdoor.SkyHill ctx={ctx} onGo={go} onMap={() => setMapOpen(true)} />
+      ) : (
+        <outdoor.PlaceScreen key={at.place} ctx={ctx} place={at.place} arrive={at.arrive} onGo={go} onMap={() => setMapOpen(true)} />
+      )}
+      {mapOpen && outdoor && <outdoor.WorldMap here={at.place} onGo={(to) => go(to)} onClose={() => setMapOpen(false)} />}
+      <div class={`place-veil${veil ? ' on' : ''}`} aria-hidden="true" />
       {curtain && <div class="arrival-curtain" aria-hidden="true" onAnimationEnd={() => setCurtain(false)} />}
       {toasts}
     </div>

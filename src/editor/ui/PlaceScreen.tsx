@@ -1,0 +1,327 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import type { Anim, Emote, Peer } from '../../core/presence.ts'
+import { worldTimeOf } from '../../core/worldclock.ts'
+import type { OutdoorView } from '../../room3d/outdoor.ts'
+import { PLACES_DEF, type PlaceId, type Portal } from '../../world/places.ts'
+import { useLang } from '../i18n.ts'
+import { PresenceClient, presenceName, setShowNamePref, showNamePref, type PresenceStatus } from '../presenceClient.ts'
+import type { Ctx } from './common.tsx'
+import { Icon } from './icons.tsx'
+import { primeSound, sfx, startAmbient, stopAmbient } from './sfx.ts'
+
+/**
+ * A public or private place you walk around in. The 3D view is loaded only when you first step outside, so the home
+ * screen does not pay for it.
+ *
+ * Everything on screen here is either a way to move, something you can do where you stand, or a plain statement about
+ * who is here. Nothing is a task.
+ */
+
+export type Arrival = { x: number; z: number; h: number }
+
+export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival | undefined; onGo: (to: PlaceId, at?: Arrival) => void; onMap: () => void }) {
+  const lang = useLang()
+  const zh = lang === 'zh'
+  const def = PLACES_DEF[props.place]
+  const host = useRef<HTMLDivElement>(null)
+  const view = useRef<OutdoorView | null>(null)
+  const client = useRef<PresenceClient | null>(null)
+  const [status, setStatus] = useState<PresenceStatus>(def.presence ? 'connecting' : 'offline')
+  const [peers, setPeers] = useState<Peer[]>([])
+  const [near, setNear] = useState({ seat: false, lantern: null as number | null, sitting: false })
+  const [ready, setReady] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [people, setPeople] = useState(false)
+  const [lit, setLit] = useState<boolean[]>([])
+  const going = useRef(false)
+
+  const { project } = props.ctx
+  const look = project.privateHome?.outfit === 'cool' ? 'cool' : 'warm'
+  const [showName, setShowName] = useState(showNamePref())
+  const name = presenceName(project.site.title)
+  const wt = worldTimeOf(project.privateHome?.period, project.room.light, new Date())
+
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    let disposed = false
+    const arrive = props.arrive ?? def.spawn
+    void import('../../room3d/outdoor.ts').then(({ OutdoorView }) => {
+      if (disposed) return
+      let v: OutdoorView
+      try {
+        v = new OutdoorView({
+          container: el,
+          place: def,
+          period: wt.period,
+          house: project.room.house,
+          wall: project.room.wall,
+          look,
+          reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+          at: arrive,
+          onPortal: (p: Portal) => {
+            if (going.current) return
+            going.current = true
+            sfx('door')
+            props.onGo(p.to, p.arrive)
+          },
+          onSelf: (x: number, z: number, h: number, a: Anim) => client.current?.pos(x, z, h, a),
+          onLantern: (i: number, on: boolean) => {
+            primeSound()
+            sfx(on ? 'lamp' : 'lampOff')
+            client.current?.lantern(i, on)
+            // Offline, or before the server answers, the lantern still lights for you.
+            if (!client.current || client.current.status !== 'live') view.current?.setLanterns(setAt(lit, i, on))
+          },
+          onNear: setNear,
+        })
+      } catch {
+        setFailed(true)
+        return
+      }
+      view.current = v
+      // Development and the `e2e` build mode only: lets a browser test walk the avatar and read the 3D view's state.
+      const env = (import.meta as unknown as { env?: { DEV?: boolean; MODE?: string } }).env
+      if (env?.DEV || env?.MODE === 'e2e') (window as unknown as { __liPlace?: unknown }).__liPlace = v
+      setReady(true)
+    })
+    if (def.presence) {
+      client.current = new PresenceClient(
+        { room: def.presence, name, look },
+        {
+          onStatus: setStatus,
+          onPeers: (list) => {
+            setPeers(list)
+            view.current?.setPeers(list)
+          },
+          onState: (id, x, z, h, a) => view.current?.movePeer(id, x, z, h, a),
+          onEmote: (id, k) => view.current?.showEmote(id, k),
+          onLantern: (i, on) => {
+            setLit((cur) => {
+              const next = setAt(cur, i, on)
+              view.current?.setLanterns(next)
+              return next
+            })
+          },
+          onLanterns: (all) => {
+            setLit(all)
+            view.current?.setLanterns(all)
+          },
+          onBurst: () => undefined,
+        },
+      )
+    }
+    if (def.night) startAmbient()
+    return () => {
+      disposed = true
+      client.current?.close()
+      client.current = null
+      view.current?.dispose()
+      view.current = null
+      stopAmbient()
+    }
+  }, [props.place])
+
+  // Peers can arrive before the 3D view exists; give it the list as soon as it does.
+  useEffect(() => {
+    if (ready) view.current?.setPeers(peers)
+  }, [ready])
+
+  const emote = (k: Emote) => {
+    primeSound()
+    view.current?.showEmote('self', k)
+    client.current?.emote(k)
+  }
+
+  const count = peers.length + (status === 'live' ? 1 : 0)
+  const where = zh ? def.name.zh : def.name.en
+
+  return (
+    <div class={`place place-${def.id}${wt.isNight || def.night ? ' is-night' : ''}`}>
+      <div class="place-view" ref={host} role="application" aria-label={where} />
+
+      {!ready && !failed && <div class="place-loading">{zh ? '走出去…' : 'stepping out…'}</div>}
+      {failed && (
+        <div class="place-loading" role="alert">
+          {zh ? '这台设备画不出户外场景。' : 'This device could not draw the outdoors.'}
+          <button type="button" class="chip" onClick={() => props.onGo('home')}>{zh ? '回家' : 'Go home'}</button>
+        </div>
+      )}
+
+      <header class="place-top">
+        <div class="place-title">
+          <h1>{where}</h1>
+          <p>{zh ? def.blurb.zh : def.blurb.en}</p>
+          {def.presence && <PresenceLine status={status} count={count} zh={zh} onPeople={() => setPeople(!people)} />}
+        </div>
+        <div class="place-actions">
+          <button type="button" class="round" onClick={props.onMap} aria-label={zh ? '世界地图' : 'World map'}><Icon name="globe" size={20} /></button>
+          <button type="button" class="round" onClick={() => props.onGo('home')} aria-label={zh ? '回家' : 'Go home'}><Icon name="home" size={20} /></button>
+        </div>
+      </header>
+
+      {people && (
+        <section class="place-people" aria-label={zh ? '这里的人' : 'People here'}>
+          <h2>{zh ? '这里的人' : 'People here'}</h2>
+          {peers.length === 0 && <p class="muted small">{zh ? '现在只有你。' : 'Just you right now.'}</p>}
+          <ul>
+            {peers.map((p) => (
+              <li key={p.id}>
+                <span>{p.name}</span>
+                <button type="button" class="chip" onClick={() => client.current?.block(p.id)}>{zh ? '屏蔽' : 'Mute'}</button>
+                <button type="button" class="chip" onClick={() => { client.current?.report(p.id, 'reported from the list'); client.current?.block(p.id) }}>{zh ? '举报' : 'Report'}</button>
+              </li>
+            ))}
+          </ul>
+          <label class="place-name-toggle">
+            <input type="checkbox" checked={showName} onChange={(e) => { setShowNamePref(e.currentTarget.checked); setShowName(e.currentTarget.checked); client.current?.rename(presenceName(project.site.title)) }} />
+            {zh ? '向这里的人显示我家的名字' : 'Show my home’s name to people here'}
+          </label>
+          <p class="muted small">{zh ? '默认匿名，别人看到的是「Guest」加一串字母。' : 'Anonymous by default: others see "Guest" and a few letters.'}</p>
+          <p class="muted small">{zh ? '屏蔽后你看不到也听不到对方，只存在这台设备上。举报会留给站点管理员查看。' : 'Muting hides someone from you and is kept only on this device. A report is left for the site owner to read.'}</p>
+        </section>
+      )}
+
+      {props.place === 'garden' && <Breathing zh={zh} />}
+      {props.place === 'lawn' && <Stretch zh={zh} />}
+
+      <nav class="place-do" aria-label={zh ? '在这里可以做的事' : 'What you can do here'}>
+        {near.sitting ? (
+          <button type="button" class="chip place-chip" onClick={() => view.current?.standUp()}>{zh ? '站起来' : 'Stand up'}</button>
+        ) : (
+          near.seat && <button type="button" class="chip place-chip is-offer" onClick={() => view.current?.sit()}>{zh ? '坐下' : 'Sit'}</button>
+        )}
+        {near.lantern !== null && (
+          <button type="button" class="chip place-chip is-offer" onClick={() => view.current?.toggleNearLantern()}>
+            {lit[near.lantern] ? (zh ? '熄灭灯笼' : 'Put the lantern out') : (zh ? '点亮灯笼' : 'Light the lantern')}
+          </button>
+        )}
+        {def.presence && (
+          <>
+            <button type="button" class="chip place-chip" onClick={() => emote('wave')}>{zh ? '挥手' : 'Wave'}</button>
+            <button type="button" class="chip place-chip" onClick={() => emote('heart')}>{zh ? '爱心' : 'Heart'}</button>
+            <button type="button" class="chip place-chip" onClick={() => emote('cheer')}>{zh ? '欢呼' : 'Cheer'}</button>
+          </>
+        )}
+      </nav>
+
+      <Stick onMove={(x, y) => view.current?.setStick(x, y)} zh={zh} />
+      <p class="place-hint">{zh ? '点地面走过去 · WASD 或方向键 · 走进发光的拱门去下一个地方' : 'Tap the ground to walk · WASD or arrows · walk into a glowing arch to go on'}</p>
+    </div>
+  )
+}
+
+function setAt(a: boolean[], i: number, on: boolean): boolean[] {
+  const n = a.slice()
+  n[i] = on
+  return n
+}
+
+function PresenceLine(props: { status: PresenceStatus; count: number; zh: boolean; onPeople: () => void }) {
+  const { status, count, zh } = props
+  // Only ever says what is true: the number is how many connections are open in this place.
+  const text =
+    status === 'live' ? (count <= 1 ? (zh ? '现在只有你' : 'Just you right now') : zh ? `${count} 人在这里` : `${count} here`)
+    : status === 'connecting' ? (zh ? '正在连接…' : 'connecting…')
+    : status === 'reconnecting' ? (zh ? '连接断了，正在重连…' : 'connection lost, reconnecting…')
+    : status === 'full' ? (zh ? '这里已经满了，你可以看看，但别人看不到你' : 'It is full here. You can look around, but nobody will see you')
+    : zh ? '没有连上实时服务，你是一个人' : 'Not connected to the live service. You are on your own'
+  return (
+    <button type="button" class={`presence presence-${status}`} onClick={props.onPeople} aria-live="polite">
+      <i aria-hidden="true" /> {text}
+    </button>
+  )
+}
+
+/** A shared breathing rhythm. It comes from the clock, so everyone in the garden is on the same breath. It does not measure you. */
+function Breathing(props: { zh: boolean }) {
+  const [now, setNow] = useState(() => Date.now())
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    if (!on) return
+    const id = window.setInterval(() => setNow(Date.now()), 100)
+    return () => window.clearInterval(id)
+  }, [on])
+  const cycle = 12_000
+  const t = now % cycle
+  const phase = t < 4000 ? 'in' : t < 6000 ? 'hold' : 'out'
+  const k = phase === 'in' ? t / 4000 : phase === 'hold' ? 1 : 1 - (t - 6000) / 6000
+  const label = props.zh ? { in: '吸气', hold: '停一下', out: '慢慢呼气' }[phase] : { in: 'Breathe in', hold: 'Hold', out: 'Breathe out' }[phase]
+  return (
+    <div class="breath">
+      <button type="button" class="chip" aria-pressed={on} onClick={() => setOn(!on)}>{on ? (props.zh ? '停止呼吸引导' : 'Stop the breathing guide') : props.zh ? '一起呼吸' : 'Breathe together'}</button>
+      {on && (
+        <div class="breath-ring" role="status" aria-label={label}>
+          <i style={{ transform: `scale(${0.55 + 0.45 * k})`, opacity: 0.4 + 0.5 * k }} />
+          <span>{label}</span>
+        </div>
+      )}
+      {on && <p class="muted small">{props.zh ? '这只是一个节奏，大家按同一个时钟走。它不会测量你。' : 'A rhythm to follow, on a shared clock. It does not measure you.'}</p>}
+    </div>
+  )
+}
+
+const STRETCHES: { en: string; zh: string; hint: { en: string; zh: string } }[] = [
+  { en: 'Roll your shoulders back', zh: '肩膀向后画圈', hint: { en: 'Slow, big circles', zh: '慢一点，圈大一点' } },
+  { en: 'Tilt your head to one side', zh: '头慢慢偏向一侧', hint: { en: 'Let the weight of your head do the work', zh: '让头的重量自己往下沉' } },
+  { en: 'Circle your wrists', zh: '转一转手腕', hint: { en: 'Both directions', zh: '两个方向都转' } },
+  { en: 'Open and close your hands', zh: '张开再握拢双手', hint: { en: 'Spread your fingers wide', zh: '手指尽量张开' } },
+  { en: 'Reach one arm overhead', zh: '一只手臂举过头顶', hint: { en: 'Lean a little to the other side', zh: '身体往另一侧轻轻倾' } },
+  { en: 'Stand tall and rise onto your toes', zh: '站直，踮起脚尖', hint: { en: 'Then lower slowly', zh: '再慢慢放下' } },
+]
+
+/** Everyone on the lawn sees the same prompt at the same moment: it is read off the clock, not sent by anyone. */
+function Stretch(props: { zh: boolean }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 250)
+    return () => window.clearInterval(id)
+  }, [])
+  const slot = 30_000
+  const i = Math.floor(now / slot) % STRETCHES.length
+  const left = Math.ceil((slot - (now % slot)) / 1000)
+  const s = STRETCHES[i]!
+  return (
+    <aside class="stretch" aria-live="off">
+      <b>{props.zh ? s.zh : s.en}</b>
+      <span>{props.zh ? s.hint.zh : s.hint.en}</span>
+      <em>{left}s</em>
+      <i style={{ width: `${((slot - (now % slot)) / slot) * 100}%` }} />
+    </aside>
+  )
+}
+
+/** An on-screen stick for touch screens. Hidden where there is a mouse. */
+function Stick(props: { onMove: (x: number, y: number) => void; zh: boolean }) {
+  const base = useRef<HTMLDivElement>(null)
+  const [knob, setKnob] = useState({ x: 0, y: 0 })
+  const coarse = useMemo(() => matchMedia('(pointer: coarse)').matches, [])
+  if (!coarse) return null
+  const move = (e: PointerEvent) => {
+    const r = base.current!.getBoundingClientRect()
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2
+    let dx = (e.clientX - cx) / (r.width / 2), dy = (e.clientY - cy) / (r.height / 2)
+    const m = Math.hypot(dx, dy)
+    if (m > 1) { dx /= m; dy /= m }
+    setKnob({ x: dx, y: dy })
+    props.onMove(dx, -dy)
+  }
+  const end = () => {
+    setKnob({ x: 0, y: 0 })
+    props.onMove(0, 0)
+  }
+  return (
+    <div
+      class="stick"
+      ref={base}
+      role="group"
+      aria-label={props.zh ? '移动摇杆' : 'Movement stick'}
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e) }}
+      onPointerMove={(e) => e.buttons && move(e)}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
+      <i style={{ transform: `translate(${knob.x * 34}px, ${knob.y * 34}px)` }} />
+    </div>
+  )
+}

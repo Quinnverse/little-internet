@@ -1,0 +1,227 @@
+import { useEffect, useRef, useState } from 'preact/hooks'
+import type { Peer } from '../../core/presence.ts'
+import { Starlight, type SkyCommand, type StarPose } from '../../perception/starlight.ts'
+import type { Hand } from '../../perception/types.ts'
+import { NightSky } from '../../room3d/nightsky.ts'
+import { PLACES_DEF, type PlaceId } from '../../world/places.ts'
+import { useLang } from '../i18n.ts'
+import { PresenceClient, presenceName, type PresenceStatus } from '../presenceClient.ts'
+import { CameraControl } from './CameraControl.tsx'
+import type { Ctx } from './common.tsx'
+import { Icon } from './icons.tsx'
+import { primeSound, sfx, startAmbient, stopAmbient } from './sfx.ts'
+
+/**
+ * Star hill. The whole screen is the night sky. You draw in it with a finger, a mouse or a pen, or with your hands if you
+ * turn the camera on; what you let off is seen by everyone else on the hill, and what they let off is seen by you.
+ *
+ * What is shared is a small message: "a firework, here, this big". Never your hands, your face, or any picture.
+ */
+export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: () => void }) {
+  const zh = useLang() === 'zh'
+  const def = PLACES_DEF.hill
+  const host = useRef<HTMLDivElement>(null)
+  const sky = useRef<NightSky | null>(null)
+  const client = useRef<PresenceClient | null>(null)
+  const ctl = useRef(new Starlight())
+  const space = useRef(0)
+  const lastPointer = useRef<[number, number]>([0, -0.2])
+  const [ready, setReady] = useState(false)
+  const [sensing, setSensing] = useState(false)
+  const [pose, setPose] = useState<StarPose>('none')
+  const [status, setStatus] = useState<PresenceStatus>('connecting')
+  const [others, setOthers] = useState<Peer[]>([])
+  const { project } = props.ctx
+  const name = presenceName(project.site.title)
+
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    let disposed = false
+    let raf = 0
+    let ro: ResizeObserver | null = null
+    let cleanup: (() => void) | null = null
+    void import('three').then(({ WebGLRenderer }) => {
+      if (disposed) return
+      const renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none'
+      el.appendChild(renderer.domElement)
+      const s = new NightSky()
+      sky.current = s
+      const resize = () => {
+        const w = el.clientWidth, h = el.clientHeight
+        if (!w || !h) return
+        renderer.setSize(w, h, false)
+        s.resize(w, h, renderer.getPixelRatio())
+      }
+      resize()
+      ro = new ResizeObserver(resize)
+      ro.observe(el)
+      let prev = performance.now()
+      const loop = (now: number) => {
+        if (disposed) return
+        raf = requestAnimationFrame(loop)
+        s.update(Math.min(0.05, (now - prev) / 1000))
+        prev = now
+        renderer.render(s.group, s.camera)
+      }
+      raf = requestAnimationFrame(loop)
+      setReady(true)
+      cleanup = () => {
+        cancelAnimationFrame(raf)
+        ro?.disconnect()
+        s.group.traverse((o) => {
+          const m = o as { material?: { dispose(): void; map?: { dispose(): void } }; geometry?: { dispose(): void } }
+          m.geometry?.dispose?.()
+          m.material?.map?.dispose?.()
+          m.material?.dispose?.()
+        })
+        renderer.dispose()
+        renderer.domElement.remove()
+      }
+    })
+    client.current = new PresenceClient(
+      { room: 'hill', name, look: project.privateHome?.outfit === 'cool' ? 'cool' : 'warm' },
+      {
+        onStatus: setStatus,
+        onPeers: setOthers,
+        onState: () => undefined,
+        onEmote: () => undefined,
+        onLantern: () => undefined,
+        onLanterns: () => undefined,
+        // Someone else let one off: it goes up in your sky too.
+        onBurst: (_id, x, y, p) => {
+          sfx('boom')
+          sky.current?.burst(x, y, undefined, p)
+        },
+      },
+    )
+    startAmbient()
+    return () => {
+      disposed = true
+      client.current?.close()
+      cleanup?.()
+      stopAmbient()
+    }
+  }, [])
+
+  function apply(cmds: SkyCommand[]) {
+    const s = sky.current
+    if (!s) return
+    for (const c of cmds) {
+      if (c.type === 'draw') s.draw(c.x, c.y)
+      else if (c.type === 'lift') s.lift()
+      else if (c.type === 'gather') s.gather(c.x, c.y, c.level)
+      else if (c.type === 'launch') {
+        primeSound()
+        sfx('whoosh')
+        s.launch(c.x, c.y, c.tx, c.ty, c.power)
+        client.current?.burst(c.tx, c.ty, c.power)
+        window.setTimeout(() => sfx('boom'), 560)
+      } else if (c.type === 'orb') s.orb(c.x, c.y, c.radius)
+      else if (c.type === 'heart') {
+        primeSound()
+        sfx('chime')
+        s.heart(c.x, c.y)
+        client.current?.burst(c.x, c.y, 0.6)
+      }
+    }
+  }
+  const feed = (hands: readonly Hand[]) => {
+    apply(ctl.current.feed(hands, performance.now()))
+    if (ctl.current.pose !== pose) setPose(ctl.current.pose)
+  }
+  useEffect(() => {
+    if (!sensing) {
+      apply(ctl.current.reset())
+      setPose('none')
+    }
+  }, [sensing])
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!space.current) return
+      sky.current?.gather(lastPointer.current[0], lastPointer.current[1], Math.min(1, (performance.now() - space.current) / 1500))
+    }, 50)
+    return () => window.clearInterval(id)
+  }, [])
+  useEffect(() => {
+    const env = (import.meta as unknown as { env?: { DEV?: boolean; MODE?: string } }).env
+    if (!env?.DEV && env?.MODE !== 'e2e') return
+    const w = window as unknown as { __liFeedHands?: typeof feed }
+    w.__liFeedHands = feed
+    return () => void delete w.__liFeedHands
+  })
+
+  const ndc = (e: { clientX: number; clientY: number }) => {
+    const r = host.current!.getBoundingClientRect()
+    return [((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)] as const
+  }
+  const onControl = (e: { target: EventTarget | null }) => !!(e.target as HTMLElement | null)?.closest?.('button, input, label, a, .night-cam, .place-top, .place-do')
+
+  const count = others.length + (status === 'live' ? 1 : 0)
+  const line =
+    status === 'live' ? (count <= 1 ? (zh ? '现在只有你' : 'Just you right now') : zh ? `${count} 人在山丘上` : `${count} on the hill`)
+    : status === 'connecting' ? (zh ? '正在连接…' : 'connecting…')
+    : status === 'reconnecting' ? (zh ? '连接断了，正在重连…' : 'connection lost, reconnecting…')
+    : status === 'full' ? (zh ? '山丘上满了，你可以看，但别人看不到你放的烟花' : 'The hill is full. You can watch, but others will not see yours')
+    : zh ? '没有连上实时服务，你是一个人' : 'Not connected to the live service. You are on your own'
+
+  return (
+    <div class="place place-hill is-night">
+      <div
+        class="hill-sky"
+        ref={host}
+        tabIndex={0}
+        role="application"
+        aria-label={zh ? '星空：画星光，空格放烟花' : 'The night sky: draw starlight, space for fireworks'}
+        onKeyDown={(e) => { if (e.key === ' ') { e.preventDefault(); primeSound(); if (!e.repeat && !space.current) space.current = performance.now() } }}
+        onKeyUp={(e) => {
+          if (e.key !== ' ' || !space.current) return
+          const held = performance.now() - space.current
+          space.current = 0
+          const [x, y] = lastPointer.current
+          apply([{ type: 'launch', x, y, tx: x, ty: Math.min(0.9, y + 0.55), power: Math.min(1, 0.25 + (held / 1500) * 0.75) }])
+        }}
+        onPointerDown={(e) => { if (onControl(e)) return; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const [x, y] = ndc(e); lastPointer.current = [x, y]; sky.current?.lift(); sky.current?.draw(x, y) }}
+        onPointerMove={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); lastPointer.current = [x, y]; if (e.buttons) sky.current?.draw(x, y) }}
+        onPointerUp={() => sky.current?.lift()}
+        onDblClick={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); primeSound(); sfx('boom'); sky.current?.burst(x, y, undefined, 0.7); client.current?.burst(x, y, 0.7) }}
+      />
+      {!ready && <div class="place-loading">{zh ? '抬头…' : 'looking up…'}</div>}
+
+      <header class="place-top">
+        <div class="place-title">
+          <h1>{zh ? def.name.zh : def.name.en}</h1>
+          <p>{zh ? def.blurb.zh : def.blurb.en}</p>
+          <span class={`presence presence-${status}`}><i aria-hidden="true" /> {line}</span>
+        </div>
+        <div class="place-actions">
+          <button type="button" class="round" onClick={props.onMap} aria-label={zh ? '世界地图' : 'World map'}><Icon name="globe" size={20} /></button>
+          <button type="button" class="round" onClick={() => props.onGo('plaza')} aria-label={zh ? '回广场' : 'Back to the plaza'}><Icon name="door" size={20} /></button>
+        </div>
+      </header>
+
+      <nav class="place-do" aria-label={zh ? '在这里可以做的事' : 'What you can do here'}>
+        <button type="button" class="chip place-chip" onClick={() => setSensing(!sensing)}>{sensing ? (zh ? '关掉手势' : 'Stop the camera') : zh ? '用手势画星光' : 'Paint with your hands'}</button>
+        <button type="button" class="chip place-chip" onClick={() => { const [x, y] = lastPointer.current; primeSound(); sfx('boom'); sky.current?.burst(x, Math.max(0.1, y + 0.3), undefined, 0.8); client.current?.burst(x, Math.max(0.1, y + 0.3), 0.8) }}>{zh ? '放一束烟花' : 'Let one go'}</button>
+      </nav>
+      {sensing && <div class="night-cam"><CameraControl mode="boo" hint="Starlight" onHands={feed} onAction={() => undefined} /></div>}
+      <p class="place-hint">{sensing ? hint(pose, zh) : zh ? '拖动画星光 · 双击放烟花 · 按住空格聚光，松开放出' : 'Drag to draw starlight · double-click for fireworks · hold Space to gather, release to let go'}</p>
+    </div>
+  )
+}
+
+function hint(p: StarPose, zh: boolean): string {
+  const now: Record<StarPose, [string, string]> = {
+    none: ['Show a hand', '把手放到镜头前'],
+    point: ['Drawing with your finger', '正在用手指画'],
+    pinch: ['Drawing with a pinch', '正在用捏合画'],
+    fist: ['Gathering light… open your hand to let it go', '正在聚光…张开手放出'],
+    open: ['Open hand', '张开的手'],
+    other: ['', ''],
+  }
+  const [e, z] = now[p]
+  const tip = zh ? '食指画 · 握拳聚光 · 张开放出 · 双手拉出星球 · 比心' : 'Point to draw · fist to gather · open to release · two hands for a ball of stars · a heart'
+  return `${zh ? z : e}${(zh ? z : e) ? ' — ' : ''}${tip}`
+}
