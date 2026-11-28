@@ -297,7 +297,22 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
         )}
 
         <main class="at-center">
+          <div class="at-canvas-bar">
           <button class="chip" aria-pressed={!!page.free} onClick={()=>apply(D.updatePage(page.id,{free:!page.free}))}>{p.site.lang==='zh'?(page.free?'自由画布':'响应式网格'):(page.free?'Free canvas':'Responsive grid')}</button>
+          {page.free && (()=>{ const selW=d.widgets.find(w=>w.id===selected); if(!selW) return null
+            const zh=p.site.lang==='zh', sib=pageWidgets(d,page.id), top=Math.max(0,...sib.map(w=>w.layout.layer??0)), bottom=Math.min(20,...sib.map(w=>w.layout.layer??0))
+            const nudge=(dx:number,dy:number)=>apply(D.setWidgetLayout(selW.id,{canvasX:Math.min(92,Math.max(0,(selW.layout.canvasX??0)+dx)),canvasY:Math.min(5000,Math.max(0,(selW.layout.canvasY??0)+dy))}))
+            return <span class="at-canvas-tools">
+              <button class="chip" title={zh?'左移 1%（Shift 5%）':'Left 1% (Shift 5%)'} onClick={e=>nudge(e.shiftKey?-5:-1,0)}>←</button>
+              <button class="chip" title={zh?'右移':'Right'} onClick={e=>nudge(e.shiftKey?5:1,0)}>→</button>
+              <button class="chip" title={zh?'上移':'Up'} onClick={e=>nudge(0,e.shiftKey?-20:-4)}>↑</button>
+              <button class="chip" title={zh?'下移':'Down'} onClick={e=>nudge(0,e.shiftKey?20:4)}>↓</button>
+              <button class="chip" title={zh?'水平居中':'Centre horizontally'} onClick={()=>apply(D.setWidgetLayout(selW.id,{canvasX:(100-(selW.layout.widthPct??48))/2}))}>↔</button>
+              <button class="chip" disabled={top>=20} title={zh?'放到最上层':'Bring to front'} onClick={()=>apply(D.setWidgetLayout(selW.id,{layer:Math.min(20,top+1)}))}>⤒</button>
+              <button class="chip" disabled={bottom<=0} title={zh?'放到最下层':'Send to back'} onClick={()=>apply(D.setWidgetLayout(selW.id,{layer:Math.max(0,bottom-1)}))}>⤓</button>
+              <button class="chip" disabled={sib.length<3} title={zh?'垂直等距分布':'Distribute vertically'} onClick={()=>{const sorted=[...sib].sort((a,b)=>(a.layout.canvasY??0)-(b.layout.canvasY??0));const first=sorted[0]!.layout.canvasY??0,last=sorted[sorted.length-1]!.layout.canvasY??0,step=(last-first)/Math.max(1,sorted.length-1);apply(prev=>({...prev,widgets:prev.widgets.map(w=>{const i=sorted.findIndex(x=>x.id===w.id);return i<0||w.pageId!==page.id?w:{...w,layout:{...w.layout,canvasY:Math.round(first+step*i)}}})}))}}>{zh?'等距':'Spread'}</button>
+            </span> })()}
+          </div>
           <PreviewFrame project={p} pageId={page.id} selected={selected} labels={labels} device={device} title={ta('at.previewLabel')} onAdjust={(id,dx,dy,resize,colWidth)=>{
             const w=d.widgets.find(item=>item.id===id)
             if(!w)return

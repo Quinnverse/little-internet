@@ -1241,3 +1241,6 @@ button.mail-row { cursor: pointer; }
 .paper-pin:active{cursor:grabbing}
 .pin-order{display:inline-flex;gap:2px;margin-right:.4rem}
 .pin-order button{padding:.25em .45em;min-width:0;line-height:1}
+.at-canvas-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-bottom:.6rem}
+.at-canvas-tools{display:inline-flex;flex-wrap:wrap;gap:.25rem;padding-left:.5rem;border-left:1px solid #0002}
+.at-canvas-tools .chip{padding:.2em .5em;min-width:0;line-height:1.3}
