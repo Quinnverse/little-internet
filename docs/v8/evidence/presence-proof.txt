@@ -1,11 +1,13 @@
-Multiplayer protocol proof, 2026-11-28
+Multiplayer protocol proof, 2026-11-28 (includes the rename handover)
 Command:  BASE=http://127.0.0.1:8799 node scripts/presence-proof.mjs
 Target:   server started from a copy of the Docker runtime layout (npm ci --omit=dev; only server/, src/core, src/runtime,
           dist/ copied), Node 22, in the sandbox. NOT the Docker image (no working container runtime here), NOT the public
           preview, NOT behind nginx.
 Proves:   two independent WebSocket clients can share a room, see each other, sync position, wave, light a shared lantern,
-          leave, reconnect with the same id; /api/presence counts only open connections; out-of-range input is clamped or ignored.
-Does not prove: how it looks or feels in a browser, behaviour on a real network, behaviour behind the nginx vhost.
+          leave, reconnect with the same id; a rename (second socket, same id) is seen as a name change with no leave and the
+          position kept; /api/presence counts only open connections; out-of-range input is clamped or ignored.
+Does not prove: the browser client's rename path (the script plays the client's role by hand), how it looks or feels in a
+          browser, behaviour on a real network, behaviour behind the nginx vhost.
 
 PASS  A joins and gets a welcome for the right room
 PASS  B joins the same room and is told A is there
@@ -22,6 +24,11 @@ PASS  the count drops when A disconnects
 PASS  A reconnects with the same id and sees B
 PASS  the lantern A lit is still lit for A after reconnecting
 PASS  B sees A come back
+PASS  rename: B sees the new name
+PASS  rename: B sees no leave for A
+PASS  rename: A keeps their position  (x=7 z=2)
+PASS  rename: the old socket is closed by the server
+PASS  rename: the count is still two, not three
 PASS  the count returns to where it started  (0 -> 0)
 
 all checks passed
