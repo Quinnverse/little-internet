@@ -86,11 +86,13 @@ for (const [label, ctxOpts] of [['desktop', { viewport: { width: 1440, height: 9
   p.on('response', async (r) => { try { bytes += (await r.body()).length } catch { /* streamed */ } })
   const t0 = Date.now()
   await p.goto(`${BASE}/`)
+  await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.locator('.setup').waitFor({ timeout: 30000 })
   const tShell = Date.now() - t0
   await p.locator('.setup-wrap .scene canvas').waitFor({ timeout: 60000 })
   const tScene = Date.now() - t0
   check(`${label}: first screen and 3D scene render`, true, `shell ${tShell} ms, 3D ${tScene} ms, ${(bytes / 1024 / 1024).toFixed(2)} MB transferred`)
+  await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.getByRole('button', { name: 'Try a demo home' }).click()
   await p.getByRole('button', { name: 'The Midnight Internet' }).click()
   await p.locator('.home .scene canvas').waitFor({ timeout: 30000 })

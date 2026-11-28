@@ -1,9 +1,11 @@
+import * as THREE from 'three'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Project } from '../../core/schema.ts'
 import { preloadModels } from '../../room3d/models.ts'
 import { RoomView, webglAvailable, type HomeData } from '../../room3d/view.ts'
 import { onLangChange, t, type Key } from '../i18n.ts'
 import { ta } from '../i18nAtelier.ts'
+import { effectivePeriod } from '../../core/worldclock.ts'
 import { assetUrl } from './common.tsx'
 import { iconSvg, type IconName } from './icons.tsx'
 
@@ -18,6 +20,7 @@ const HOT_ICON: Record<string, IconName> = {
   door: 'door',
   shelf: 'book',
   export: 'download',
+  bell: 'door',
 }
 
 /** Turns a project (owner's full view, or a public projection) into what the 3D room needs. */
@@ -75,6 +78,8 @@ export type SceneProps = {
   onPick: (id: string) => void
   onCell?: (x: number, z: number) => void
   onView?: (v: RoomView | null) => void
+  /** First-run arrival: show the front of the house at night instead of the room. */
+  entrance?: boolean
 }
 
 /** The 3D room with its DOM hotspots. Falls back to nothing when WebGL is unavailable. */
@@ -120,7 +125,7 @@ export function Scene(props: SceneProps) {
       view = new RoomView({
         ownerAvatar: !!props.onCell || !!props.drift,
         container: host.current!,
-        label: (id) => hotspotLabel(id, titles()),
+        label: (id) => (props.entrance ? (id === 'bell' ? ta('arrive.open') : id === 'pet' ? latest.current.data.pet.name : '') : hotspotLabel(id, titles())),
         icon: (id) => iconSvg(HOT_ICON[id] ?? 'book', id.startsWith('memory:') ? 12 : 18),
         onPick: (id) => latest.current.onPick(id),
         onCell: (x, z) => latest.current.onCell?.(x, z),
@@ -136,7 +141,14 @@ export function Scene(props: SceneProps) {
     }
     viewRef.current = view
     view.setData(latest.current.data)
-    if(props.onCell&&!props.drift)view.enterDoorway()
+    if (props.entrance) {
+      // The doorstep reads the same world clock as the room behind the door, so it is never night outside and afternoon inside.
+      view.roomHour(effectivePeriod(latest.current.data.period, latest.current.data.light), true)
+      view.showExterior(latest.current.data.house, latest.current.data.wall)
+      // Start low and wide, then settle toward the door: the easing in the render loop makes it a slow dolly.
+      view.jump(0.62, 1.42, 19, new THREE.Vector3(0, 1.3, -0.5))
+      window.setTimeout(() => view.flyTo(0.22, 1.36, 11.5, new THREE.Vector3(0, 1.45, -0.2)), 120)
+    } else if(props.onCell&&!props.drift)view.enterDoorway()
     view.setDecorMode(latest.current.decorate)
     props.onView?.(view)
     const off = onLangChange(() => view.refreshHotspots())

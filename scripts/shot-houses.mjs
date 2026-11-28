@@ -13,6 +13,7 @@ for (const [slug, tag] of [['the-book-nook', 'cabin'], ['somewhere-by-the-sea', 
   await p.close()
   const q = await (await b.newContext({ locale:'en-US', viewport: { width: 1000, height: 700 } })).newPage()
   await q.goto(BASE + '/')
+  await q.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await q.getByRole('button', { name: 'Try a demo home' }).click()
   await q.getByRole('button', { name: tag === 'cabin' ? 'The Book Nook' : 'Somewhere by the Sea' }).click()
   await q.locator('.home .scene canvas').waitFor({ timeout: 30000 })

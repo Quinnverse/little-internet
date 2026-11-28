@@ -29,6 +29,7 @@ async function device(slug, title) {
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log(`  [${slug}] pageerror: ${e.message}`))
   await page.goto(BASE)
+  await page.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await page.locator('.setup').waitFor({ timeout: 30000 })
   await page.getByPlaceholder('Moon’s little home').fill(title)
   await page.locator('details.more-opts summary').click()

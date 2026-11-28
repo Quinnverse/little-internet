@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks'
 import { saveBytes } from '../download.ts'
 import { setLang, t, useLang } from '../i18n.ts'
+import { ta } from '../i18nAtelier.ts'
 import { useProjectStore } from '../store.ts'
 import type { Ctx } from './common.tsx'
+import { Arrival } from './Arrival.tsx'
 import { Home } from './Home.tsx'
 import { Setup } from './Setup.tsx'
 
@@ -13,6 +15,10 @@ export function App() {
   const store = useProjectStore()
   const [toast, setToast] = useState<Toast | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
+  // First run opens on the doorstep. The old form (restore, import, demo homes, house and pet) stays one tap away.
+  const [advanced, setAdvanced] = useState(false)
+  // After the door closes behind you, the room fades up from black instead of snapping in.
+  const [curtain, setCurtain] = useState(false)
 
   const showToast = useCallback((msg: string, kind: 'ok' | 'error' = 'ok') => {
     window.clearTimeout(toastTimer.current)
@@ -61,7 +67,21 @@ export function App() {
   if (state.status === 'empty') {
     return (
       <>
-        <Setup onDone={store.replace} />
+        {advanced ? (
+          <>
+            <Setup onDone={store.replace} />
+            <button type="button" class="arrival-back" onClick={() => setAdvanced(false)}>← {ta('arrive.open')}</button>
+          </>
+        ) : (
+          <Arrival
+            onMore={() => setAdvanced(true)}
+            onDone={(p) => {
+              const r = store.replace(p)
+              if (r.ok && !matchMedia('(prefers-reduced-motion: reduce)').matches) setCurtain(true)
+              return r
+            }}
+          />
+        )}
         {toasts}
       </>
     )
@@ -71,6 +91,7 @@ export function App() {
   return (
     <div class="app">
       <Home ctx={ctx} />
+      {curtain && <div class="arrival-curtain" aria-hidden="true" onAnimationEnd={() => setCurtain(false)} />}
       {toasts}
     </div>
   )

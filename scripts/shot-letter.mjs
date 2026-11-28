@@ -10,6 +10,7 @@ for (const [name, vp, mobile] of [['desktop', { width: 1280, height: 860 }, fals
   const page = await ctx.newPage()
   page.on('pageerror', (e) => console.log('pageerror', e.message))
   await page.goto(BASE)
+  await page.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await page.locator('.setup').waitFor()
   await page.getByPlaceholder('Moon’s little home').fill('Shot ' + name + Math.random().toString(36).slice(2, 6))
   await page.getByRole('button', { name: 'Move in' }).click()

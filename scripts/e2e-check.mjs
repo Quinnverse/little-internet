@@ -52,6 +52,7 @@ watch(page, 'owner')
 try {
   // ------------------------------------------------------------------ 1. Setup
   await page.goto(APP)
+  await page.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await page.locator('.setup').waitFor()
   await page.locator('.setup-wrap .scene canvas').waitFor()
   check('setup shows the 3D house behind the card', true)
@@ -396,6 +397,7 @@ try {
     const p = await c.newPage()
     watch(p, name)
     await p.goto(APP)
+    await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
     await p.getByLabel('What is your home called?').fill(`${name} home`)
     await p.getByRole('button', { name: 'Move in' }).click()
     await p.locator('.home .scene canvas').waitFor()

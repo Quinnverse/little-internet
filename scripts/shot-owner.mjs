@@ -23,9 +23,11 @@ for (const k of want) {
   }
   const over = async (n) => console.log(k, n, 'overflow', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth))
   await p.goto(APP)
+  await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.locator('.setup').waitFor()
   await p.waitForTimeout(1500)
   await s('00-first-run'); await over('first-run')
+  await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.getByRole('button', { name: 'Try a demo home' }).click()
   await p.getByRole('button', { name: 'The Book Nook' }).click()
   await p.locator('.home .scene canvas').waitFor()

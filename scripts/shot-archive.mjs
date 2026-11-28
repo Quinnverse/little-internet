@@ -6,6 +6,7 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsaf
 for (const [w, h, tag, mobile] of [[1280, 800, 'desk', false], [390, 844, 'phone', true]]) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile })).newPage()
   await p.goto(BASE)
+  await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.getByRole('button', { name: 'Try a demo home' }).click()
   await p.getByRole('button', { name: 'The Book Nook' }).click()
   await p.locator('.home .scene canvas').waitFor({ timeout: 30000 })

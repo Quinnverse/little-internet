@@ -37,6 +37,7 @@ page.on('pageerror', (e) => errors.push(e.message))
 
 // ---- engine capabilities that the product depends on
 await page.goto(BASE)
+await page.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
 await page.locator('.setup').waitFor({ timeout: 30000 })
 const caps = await page.evaluate(async () => {
   const c = document.createElement('canvas')
@@ -63,6 +64,7 @@ check('can record audio in some format the site can play back', caps.mediaRecord
 check('createImageBitmap available (photo and GIF upload)', caps.createImageBitmap)
 
 // ---- first run → demo copy → 3D room
+await page.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
 await page.getByRole('button', { name: 'Try a demo home' }).click()
 await page.getByRole('button', { name: 'The Midnight Internet' }).click()
 await page.locator('.home .scene canvas').waitFor({ timeout: 45000 })

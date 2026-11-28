@@ -48,20 +48,24 @@ const nonBlank = async (p) => {
 let { ctx, p, warns } = await mk()
 for (let i = 0; i < 3; i++) {
   await p.goto(BASE)
+  await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.locator('.setup').waitFor({ timeout: 30000 })
   await p.getByRole('button', { name: 'Try a demo home' }).click()
   await p.getByRole('button', { name: 'The Book Nook' }).click()
   await p.locator('.home .scene canvas').waitFor({ timeout: 30000 })
+  await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.locator('.setup').waitFor({ state: 'detached' }).catch(() => {})
   p.once('dialog', (d) => d.accept())
   await p.getByRole('button', { name: 'Settings', exact: true }).click()
   await p.getByRole('button', { name: 'Delete this home from this device' }).click()
+  await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.locator('.setup').waitFor({ timeout: 20000 })
 }
 const g1 = await p.evaluate(() => window.__gl)
 check('3 cold starts and resets: room opens every time', true, `contexts created across last page: ${g1.created}`)
 
 // 2. many UI toggles after the room is up
+await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
 await p.getByRole('button', { name: 'Try a demo home' }).click()
 await p.getByRole('button', { name: 'The Book Nook' }).click()
 await p.locator('.home .scene canvas').waitFor({ timeout: 30000 })
@@ -111,6 +115,7 @@ await ctx.close()
 // 4. background / foreground (visibility) and reload
 ;({ ctx, p, warns } = await mk())
 await p.goto(BASE)
+await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
 await p.getByRole('button', { name: 'Try a demo home' }).click()
 await p.getByRole('button', { name: 'The Midnight Internet' }).click()
 await p.locator('.home .scene canvas').waitFor({ timeout: 30000 })
