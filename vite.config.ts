@@ -14,11 +14,13 @@ const release=digest.digest('hex').slice(0,16)
  * (a returning visitor never even revalidates 11 MB). Dev keeps the plain `vision/` path.
  */
 function hashedVision():Plugin{
+  let outDir='dist'
   return {
     name:'li-hashed-vision',
     apply:'build',
+    configResolved(c){outDir=c.build.outDir},
     closeBundle(){
-      const out='dist/vision'
+      const out=outDir+'/vision'
       if(!existsSync(out))return
       const target=out+'/'+release
       mkdirSync(target,{recursive:true})

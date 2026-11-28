@@ -319,7 +319,41 @@ export function stopAmbient(): void {
   ambient = null
 }
 
-export function sfx(kind: 'door' | 'stamp' | 'paper' | 'lamp' | 'lampOff' | 'chime'): void {
+/** Something thrown upward: a breath of filtered noise that climbs, then falls away. */
+function whoosh(c: AudioContext): void {
+  const now = c.currentTime
+  const n = noise(c, 0.7)
+  const band = c.createBiquadFilter()
+  band.type = 'bandpass'
+  band.Q.value = 2.2
+  band.frequency.setValueAtTime(380, now)
+  band.frequency.exponentialRampToValueAtTime(2600, now + 0.5)
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(0.0001, now)
+  gain.gain.exponentialRampToValueAtTime(0.05, now + 0.3)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62)
+  n.connect(band).connect(gain).connect(c.destination)
+  n.start(now)
+  n.stop(now + 0.7)
+}
+
+/** A far, soft firework: a low thump and a crackle of bright noise. */
+function boom(c: AudioContext): void {
+  const now = c.currentTime
+  thud(c, now, 0.07, 150, 48)
+  const n = noise(c, 0.5)
+  const hi = c.createBiquadFilter()
+  hi.type = 'highpass'
+  hi.frequency.value = 2400
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(0.03, now)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45)
+  n.connect(hi).connect(gain).connect(c.destination)
+  n.start(now)
+  n.stop(now + 0.5)
+}
+
+export function sfx(kind: 'door' | 'stamp' | 'paper' | 'lamp' | 'lampOff' | 'chime' | 'whoosh' | 'boom'): void {
   if (muted) return
   const c = audio()
   if (!c) return
@@ -328,5 +362,7 @@ export function sfx(kind: 'door' | 'stamp' | 'paper' | 'lamp' | 'lampOff' | 'chi
   else if (kind === 'lamp') lampSwitch(c, true)
   else if (kind === 'lampOff') lampSwitch(c, false)
   else if (kind === 'chime') chime(c)
+  else if (kind === 'whoosh') whoosh(c)
+  else if (kind === 'boom') boom(c)
   else paper(c)
 }

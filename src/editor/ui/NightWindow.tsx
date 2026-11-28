@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { fingersUp, isOpenPalm, pinchRatio, palmCenter } from '../../perception/gestures.ts'
+import { Starlight, type SkyCommand, type StarPose } from '../../perception/starlight.ts'
 import { NightSky } from '../../room3d/nightsky.ts'
 import { WishCandle } from './WishCandle.tsx'
 import { CameraControl } from './CameraControl.tsx'
@@ -27,8 +27,52 @@ export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => voi
   const [ready, setReady] = useState(false)
   const [message, setMessage] = useState(letter?.message ?? ctx.project.privateHome?.wish ?? (zh ? '愿你每次推门，都有灯等你。' : 'May there always be a light on when you get home.'))
   const [name, setName] = useState(letter?.name ?? ctx.project.privateHome?.wishName ?? 'WELCOME HOME')
-  const charge = useRef(0)
-  const last = useRef(0)
+  const ctl = useRef(new Starlight())
+  const [pose, setPose] = useState<StarPose>('none')
+  const space = useRef(0)
+  const lastPointer = useRef<[number, number]>([0, -0.2])
+
+  /** What the hand (or the keyboard) asked the sky to do. One place, so the camera and the keys behave the same. */
+  function apply(cmds: SkyCommand[]) {
+    const s = sky.current
+    if (!s) return
+    for (const c of cmds) {
+      if (c.type === 'draw') s.draw(c.x, c.y)
+      else if (c.type === 'lift') s.lift()
+      else if (c.type === 'gather') s.gather(c.x, c.y, c.level)
+      else if (c.type === 'launch') {
+        primeSound(); sfx('whoosh')
+        s.launch(c.x, c.y, c.tx, c.ty, c.power)
+        window.setTimeout(() => sfx('boom'), 560)
+      } else if (c.type === 'orb') s.orb(c.x, c.y, c.radius)
+      else if (c.type === 'heart') { primeSound(); sfx('chime'); s.heart(c.x, c.y) }
+    }
+  }
+  const feed = (hands: readonly import('../../perception/types.ts').Hand[]) => {
+    apply(ctl.current.feed(hands, performance.now()))
+    if (ctl.current.pose !== pose) setPose(ctl.current.pose)
+  }
+  // Keyboard stand-in for the fist: hold Space to gather light, let go to release it.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!space.current) return
+      const level = Math.min(1, (performance.now() - space.current) / 1500)
+      sky.current?.gather(lastPointer.current[0], lastPointer.current[1], level)
+    }, 50)
+    return () => window.clearInterval(id)
+  }, [])
+  // Stopping the camera ends any stroke it left open.
+  useEffect(() => {
+    if (!sensing) { apply(ctl.current.reset()); setPose('none') }
+  }, [sensing])
+  // Development and the `e2e` build mode only (never the production build): lets a browser test feed hand landmarks through the real controller and the real sky.
+  useEffect(() => {
+    const env = (import.meta as unknown as { env?: { DEV?: boolean; MODE?: string } }).env
+    if (!env?.DEV && env?.MODE !== 'e2e') return
+    const w = window as unknown as { __liFeedHands?: typeof feed }
+    w.__liFeedHands = feed
+    return () => { delete w.__liFeedHands }
+  })
 
   useEffect(() => {
     const el = host.current
@@ -74,6 +118,12 @@ export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => voi
     sky.current?.burst(0, 0.32, name || '♥')
   }
 
+  /** Buttons and the camera panel live inside the sky. Touching them must press them, not draw, and must not capture the pointer
+   *  (a captured pointer sends the click to the sky, so the button never fires). */
+  function onControl(e: { target: EventTarget | null }) {
+    return !!(e.target as HTMLElement | null)?.closest?.('button, input, textarea, select, label, a, .night-tools, .camera-control, .night-hint, .moment-letter')
+  }
+
   function ndc(e: { clientX: number; clientY: number }) {
     const r = host.current!.getBoundingClientRect()
     return [(e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)] as const
@@ -82,9 +132,19 @@ export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => voi
   return <Sheet sky title={zh ? '窗外的夜空' : 'Outside your window'} onClose={close}>
     <div class="night-window night-3d" ref={host} tabIndex={0}
       aria-label={zh ? '画星光，空格放烟花' : 'Draw starlight. Space for fireworks'}
-      onKeyDown={(e) => { if (e.key === ' ') { e.preventDefault(); primeSound(); sfx('chime'); sky.current?.burst(0, 0.3) } }}
-      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const [x, y] = ndc(e); sky.current?.draw(x, y) }}
-      onPointerMove={(e) => { if (!e.buttons) return; const [x, y] = ndc(e); sky.current?.draw(x, y) }}
+      onKeyDown={(e) => { if (e.key === ' ') { e.preventDefault(); primeSound(); if (!e.repeat && !space.current) space.current = performance.now() } }}
+      onKeyUp={(e) => {
+        if (e.key !== ' ' || !space.current) return
+        const held = performance.now() - space.current
+        space.current = 0
+        const [x, y] = lastPointer.current
+        // A tap is a small firework straight up; a long hold is the full charge. Same as a fist and an open hand.
+        apply([{ type: 'launch', x, y, tx: x, ty: Math.min(0.9, y + 0.55), power: Math.min(1, 0.25 + (held / 1500) * 0.75) }])
+      }}
+      onPointerDown={(e) => { if (onControl(e)) return; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const [x, y] = ndc(e); lastPointer.current = [x, y]; sky.current?.lift(); sky.current?.draw(x, y) }}
+      onPointerMove={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); lastPointer.current = [x, y]; if (!e.buttons) return; sky.current?.draw(x, y) }}
+      onPointerUp={() => sky.current?.lift()}
+      onDblClick={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); primeSound(); sfx('boom'); sky.current?.burst(x, y, undefined, 0.7) }}
     >
       {!ready && <div class="night-loading">{zh ? '推开窗…' : 'opening the window…'}</div>}
       {stage === 'wish' && <WishCandle zh={zh} onBlow={wish} />}
@@ -93,22 +153,8 @@ export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => voi
         <button class="chip" onClick={() => sense(!sensing)}>{sensing ? (zh ? '关掉摄像头' : 'Stop the camera') : (zh ? '用手势画星光' : 'Paint with your hands')}</button>
         <button class="chip" onClick={() => pause(!paused)}>{paused ? '▶' : 'Ⅱ'}</button>
       </div>
-      {sensing && <CameraControl mode="boo" hint="Starlight" onHands={(hands) => {
-        const h = hands[0]
-        if (!h) { charge.current = 0; return }
-        const c = palmCenter(h)
-        const x = c.x * 2 - 1, y = -(c.y * 2 - 1)
-        const now = performance.now()
-        if (isOpenPalm(h)) {
-          if (charge.current && now - charge.current > 220) { sky.current?.burst(x, y); charge.current = 0 }
-          else if (!charge.current) charge.current = now
-        } else if (fingersUp(h).every((v) => !v)) {
-          charge.current ||= now
-        } else {
-          charge.current = 0
-          if (pinchRatio(h) < 0.3 && now - last.current > 28) { sky.current?.draw(x, y); last.current = now }
-        }
-      }} onAction={(a) => { if (a.kind === 'cursor') sky.current?.draw(a.x, -a.y); else if (a.kind === 'boo') sky.current?.burst(0, 0.3) }} />}
+      {sensing && <div class="night-cam"><CameraControl mode="boo" hint="Starlight" onHands={feed} onAction={() => undefined} /></div>}
+      {sensing && <p class="night-hint" role="status" aria-live="polite">{poseHint(pose, zh)}</p>}
     </div>
     {stage === 'read' ? <article class="moment-letter"><strong>{name}</strong><p>{message}</p><button onClick={() => step('wish')}>{zh ? '把灯留给这个愿望' : 'Light a candle for this wish'}</button></article>
       : stage === 'letter' ? <div class="moment-letter"><label>{zh ? '灯上的名字' : 'Name in lights'}<input maxLength={48} value={name} onInput={(e) => setName(e.currentTarget.value)} /></label><textarea maxLength={240} value={message} onInput={(e) => setMessage(e.currentTarget.value)} /><button onClick={() => { if (run(ctx, (p) => ({ ...p, privateHome: { ...p.privateHome, wishName: name, wish: message } }))) step('wish') }}>{zh ? '折好信，点亮蜡烛' : 'Fold the letter and light a candle'}</button></div>
@@ -116,4 +162,19 @@ export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => voi
         {name && <button onClick={() => sky.current?.burst(0, 0.12, name)}>{zh ? `拼出「${name}」` : `Spell "${name}"`}</button>}
         {stage === 'after' && <button onClick={() => { if (run(ctx, addPost({ id: randomId(), title: name, body: message, kind: 'memo', createdAt: new Date().toISOString(), imageIds: [] }))) close() }}>{zh ? '收藏这次祝福' : 'Keep this wish'}</button>}</div>}
   </Sheet>
+}
+
+/** What the hand is doing and what it can do next. Shown while the camera is on, so nobody has to guess. */
+function poseHint(p: StarPose, zh: boolean): string {
+  const tip = zh ? '食指画星光 · 握拳聚光 · 张开手放出 · 双手拉出星球 · 双手比心' : 'Point to draw · fist to gather light · open to release · two hands hold a ball of stars · make a heart'
+  const now: Record<StarPose, [string, string]> = {
+    none: ['Show a hand', '把手放到镜头前'],
+    point: ['Drawing with your finger', '正在用手指画'],
+    pinch: ['Drawing with a pinch', '正在用捏合画'],
+    fist: ['Gathering light… open your hand to let it go', '正在聚光…张开手放出'],
+    open: ['Open hand', '张开的手'],
+    other: ['', ''],
+  }
+  const [e, z] = now[p]
+  return `${zh ? z : e}${(zh ? z : e) ? ' — ' : ''}${tip}`
 }

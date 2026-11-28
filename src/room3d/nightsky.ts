@@ -27,6 +27,7 @@ export class NightSky {
   private trail: THREE.Vector3 | null = null
   private lastTrail = 0
   onSpent: ((n: number) => void) | null = null
+  private later: { at: number; fn: () => void }[] = []
 
   constructor() {
     // --- sky dome: a gradient, a horizon glow, stars and a soft galactic band, all in one shader.
@@ -183,7 +184,7 @@ export class NightSky {
   }
 
   /** A firework at the pointer (or at a point of the sky), with an optional word to spell. */
-  burst(nx = 0, ny = 0.3, word?: string) {
+  burst(nx = 0, ny = 0.3, word?: string, power = 1) {
     const p = this.screenToWorld(nx, ny, 16)
     const hue = Math.random() < 0.5 ? 20 + Math.random() * 30 : 190 + Math.random() * 70
     const shell = (count: number, speed: number, life: number, h: number, size: number, grav: number) => {
@@ -194,16 +195,80 @@ export class NightSky {
         this.spawn(p.x, p.y, p.z, Math.cos(th) * s * r, u * r, Math.sin(th) * s * r, life * (0.8 + Math.random() * 0.4), h, size, 0.45, grav)
       }
     }
-    const k = this.reduced ? 0.35 : 1
-    shell(Math.round(150 * k), 9.5, 1.5, 46, 1.5, 1.4)        // the white-gold flash that opens it
-    shell(Math.round(130 * k), 6.5, 2.6, hue, 1.2, 1.0)       // the coloured body
-    shell(Math.round(60 * k), 4.2, 3.6, hue + 40, 0.9, 0.5)   // slow drifting embers that hang
+    // power 0..1: a small gathered spark is a small firework, a fully charged fist is the whole sky.
+    const k = (this.reduced ? 0.35 : 1) * (0.35 + 0.65 * Math.min(1, Math.max(0, power)))
+    const v = 0.72 + 0.28 * Math.min(1, Math.max(0, power))
+    shell(Math.round(150 * k), 9.5 * v, 1.5, 46, 1.5, 1.4)        // the white-gold flash that opens it
+    shell(Math.round(130 * k), 6.5 * v, 2.6, hue, 1.2, 1.0)       // the coloured body
+    shell(Math.round(60 * k), 4.2 * v, 3.6, hue + 40, 0.9, 0.5)   // slow drifting embers that hang
     for (let i = 0; i < Math.round(14 * k); i++) {            // a few heavy ones that fall and leave trails
       const th = Math.random() * Math.PI * 2, r = 3 + Math.random() * 3
       this.spawn(p.x, p.y, p.z, Math.cos(th) * r, 2 + Math.random() * 3, Math.sin(th) * r, 3.2, 36, 1.6, 0.25, 2.2, true)
     }
     if (word) this.spell(word, p)
     this.onSpent?.(Math.round(354 * k))
+  }
+
+  /** The hand left the sky (or changed what it is doing): the next stroke starts fresh instead of joining the last one. */
+  lift() {
+    this.trail = null
+  }
+
+  /** A closed fist collecting light: sparks fall inward and a core grows. `level` is 0..1. */
+  gather(nx: number, ny: number, level: number) {
+    const p = this.screenToWorld(nx, ny, 9)
+    this.chargeLevel = level
+    const n = this.reduced ? 2 : 3 + Math.round(level * 7)
+    const radius = 1.5 - level * 0.7
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, b = (Math.random() - 0.5) * Math.PI
+      const dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b)
+      this.spawn(p.x + dx * radius, p.y + dy * radius, p.z + dz * radius, -dx * radius * 3, -dy * radius * 3, -dz * radius * 3, 0.34, 38 + level * 20, 0.8 + level * 0.6, 0, 0, false, true)
+    }
+    // The core: brighter and larger the longer you hold.
+    this.spawn(p.x, p.y, p.z, 0, 0, 0, 0.14, 44, 2.2 + level * 5, 0, 0, false, true)
+  }
+
+  /** A rocket from the fist to where it was thrown, then a firework as big as the charge. */
+  launch(nx: number, ny: number, tx: number, ty: number, power: number) {
+    const from = this.screenToWorld(nx, ny, 9), to = this.screenToWorld(tx, ty, 16)
+    const dur = this.reduced ? 0.25 : 0.55
+    this.spawn(from.x, from.y, from.z, (to.x - from.x) / dur, (to.y - from.y) / dur, (to.z - from.z) / dur, dur, 44, 2.2, 0, 0, true, true)
+    this.later.push({ at: this.t + dur, fn: () => this.burst(tx, ty, undefined, power) })
+    this.chargeLevel = 0
+  }
+
+  /** Two hands holding a ball of stars. `radius` is in sky units (0..1). */
+  orb(nx: number, ny: number, radius: number) {
+    const c = this.screenToWorld(nx, ny, 12)
+    const R = radius * 6
+    const n = this.reduced ? 6 : 16
+    for (let i = 0; i < n; i++) {
+      const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u)
+      const x = Math.cos(th) * s, y = u, z = Math.sin(th) * s
+      // Sit on the shell and turn slowly around it, so the ball reads as a ball and not as noise.
+      this.spawn(c.x + x * R, c.y + y * R, c.z + z * R, -z * 0.8, 0, x * 0.8, 0.5, 200 + Math.random() * 70, 0.9, 0.2, 0, false, true)
+    }
+    this.spawn(c.x, c.y, c.z, 0, 0, 0, 0.16, 48, 1.5 + radius * 5, 0, 0, false, true)
+  }
+
+  /** A heart of light between the hands. */
+  heart(nx: number, ny: number) {
+    const c = this.screenToWorld(nx, ny, 14)
+    const k = 0.2
+    const steps = this.reduced ? 70 : 170
+    for (let i = 0; i < steps; i++) {
+      const t = (i / steps) * Math.PI * 2
+      const x = 16 * Math.sin(t) ** 3
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)
+      this.spawn(c.x + x * k, c.y + y * k, c.z, (Math.random() - 0.5) * 0.1, 0.05, 0, 4.2 + Math.random() * 0.8, 340 + Math.random() * 14, 1.25, 0.02, 0, false, true)
+    }
+    for (let i = 0; i < (this.reduced ? 20 : 60); i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random())
+      const x = 14 * r * Math.sin(a) * 0.8, y = 11 * r * Math.cos(a) * 0.9 + 1
+      this.spawn(c.x + x * k, c.y + y * k, c.z, 0, 0, 0, 3 + Math.random(), 350, 0.7, 0.02, 0, false, true)
+    }
+    this.burst(nx, ny + 0.02, undefined, 0.55)
   }
 
   private spell(word: string, centre: THREE.Vector3) {
@@ -234,6 +299,10 @@ export class NightSky {
 
   update(dt: number) {
     this.t += dt
+    if (this.later.length) {
+      const due = this.later.filter((x) => x.at <= this.t)
+      if (due.length) { this.later = this.later.filter((x) => x.at > this.t); for (const x of due) x.fn() }
+    }
     ;(this.dome.material as THREE.ShaderMaterial).uniforms.uTime.value = this.t
     ;(this.fireflies.material as THREE.ShaderMaterial).uniforms.uTime.value = this.t
     // Slow parallax so the sky is never a still image: the camera breathes with a 20 s period.
@@ -271,7 +340,7 @@ export class NightSky {
     geo.setDrawRange(0, i)
   }
 
-  clear() { this.sparks = [] }
+  clear() { this.sparks = []; this.later = []; this.trail = null }
   private chargeLevel = 0
   set charging(v: number) { this.chargeLevel = v }
   get charge() { return this.chargeLevel }

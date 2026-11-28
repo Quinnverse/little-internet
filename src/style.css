@@ -1334,3 +1334,16 @@ button.mail-row { cursor: pointer; }
   .arrival-fade { transition: none; }
 }
 @media (max-height: 620px) { .arrival-boo { display: none; } .arrival-card { gap: 8px; bottom: calc(60px + var(--safe-bottom)); } }
+
+/* what the hand is doing, over the night sky */
+.night-hint { position: absolute; z-index: 3; left: 50%; bottom: .7rem; transform: translateX(-50%); margin: 0; max-width: calc(100% - 1.4rem); padding: .35rem .8rem; border-radius: 999px; background: rgba(14, 16, 36, .62); color: #fff3d6; font-size: .8rem; text-align: center; backdrop-filter: blur(8px); pointer-events: none; }
+
+/* the camera panel is a small glass card in the corner of the sky, not a block of page above it */
+.night-cam { position: absolute; z-index: 3; left: .6rem; top: .6rem; width: min(15rem, 46%); max-height: calc(100% - 4.2rem); overflow: auto; padding: .55rem .6rem; border-radius: 14px; background: rgba(14, 16, 36, .62); color: #fff3d6; font-size: .8rem; backdrop-filter: blur(8px); }
+.night-cam .muted { color: #d9cdb4; }
+.night-cam input { width: auto; min-height: 0; }
+.night-cam .btn { background: rgba(255, 243, 214, .92); color: #2b1606; }
+.night-cam details, .night-cam .cam-guide { display: none; }
+.night-cam .cam-preview { width: 100%; margin: .3rem 0 0; }
+.night-cam .cam-feedback { text-align: left; }
+@media (max-width: 700px) { .night-cam { width: min(13rem, 56%); } }
