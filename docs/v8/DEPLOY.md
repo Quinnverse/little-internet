@@ -73,7 +73,7 @@ vhost as well: delete `/etc/nginx/conf.d/preview-little.quinnverse.tech.conf`, t
 - `bash -n` on the deploy scripts. Nothing more.
 - A production build, plus a copy of the Docker runtime stage's file layout (`npm ci --omit=dev`, only `server/`,
   `src/core`, `src/runtime`, `dist/`), started with the image's environment variables. `/healthz` is OK and the
-  `/presence` WebSocket works: `scripts/presence-proof.mjs`, 16/16 checks (`docs/v8/evidence/presence-proof.txt`).
+  `/presence` WebSocket works: `scripts/presence-proof.mjs`, 21/21 checks (`docs/v8/evidence/presence-proof.txt`).
 - **Not checked:** the image build itself (podman here has no `conmon`, so no container runs), `compose.v8.yaml`, the
   volume permissions for the `node` user on `/data`, either nginx vhost (`nginx` is not installed here), certbot, and
   anything over the public internet. The first real run is the first test of all of those.
