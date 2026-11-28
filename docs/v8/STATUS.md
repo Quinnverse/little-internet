@@ -30,6 +30,23 @@ real phone, a real GPU, a real webcam, a real hand, or Safari.** Where a number 
 | After: user waits 14 s, prefetch finished | 1.2 to 1.6 s |
 | After, service worker on, after a reload | 1.2 to 1.5 s, 0 bytes on the wire |
 
+### Restarting hands: the model is kept for 60 s (`src/perception/pool.ts`)
+
+The hand model used to be built again every time the camera stopped and started. It is now shared and stays loaded for 60 s
+after the last user stops, then is closed. Measured on the star hill, headless Chromium with SwiftShader and a fake camera,
+files already cached, three starts in one page (`restart.mjs`, not in the repo):
+
+| Start | Click to first frame | Model build | Warm-up inference on a blank frame |
+|---|---|---|---|
+| 1, model not loaded | 3.97 s | 0.62 s | 2.68 s |
+| 2, 2 s after Stop | 1.34 s | none, reused | none |
+| 3 | 1.33 s | none, reused | none |
+
+9 unit tests on the pool (fake timers). **This says nothing about a real phone.** A start after more than 60 s idle still
+pays the full cost, and the 2.7 s warm-up (shader compile on the software GPU) may be much smaller or larger on real
+hardware. The 4 to 7 s figure below was measured with the 3D home rendering at the same time; on the hill, with nothing else
+rendering, the build took 0.6 s. So that figure mostly measured the home competing for the CPU, not `createFromOptions`.
+
 ### Where the rest of the time goes (headless, software GL, 8 cores)
 
 With everything cached: permission 0.3 s, video 0.4 s, then **about 4 to 7 s inside `createFromOptions`** (WASM compile,
@@ -64,12 +81,17 @@ Meditation garden and exercise lawn are places you can stand in with others, but
 shared clock and there is no ambient-sound or pose work verified beyond the place existing. Gesture play still to do:
 fog-glass writing, shadow theatre, pumpkin carving, music particles, custom fireworks shapes, two-hand heart keepsake, Boo
 gesture. Fireflies exist only on the star hill (not the yard), and caught fireflies do not yet light anything at home.
-Gesture start time: the 4 to 7 s inside `createFromOptions` is still unexplained and unreduced (Worker, WASM precompile,
-singleton reuse across places, adaptive rate not tried). Return-visit changes, event system, demo clock; memory cloud;
+Gesture start time: restart is faster (above); a first start is not. Worker inference, WASM precompile, adaptive frame
+rate, and a real-hardware comparison of the GPU and CPU delegates are not done. Return-visit changes, event system, demo clock; memory cloud;
 advent calendar; Together Space; mirror, wardrobe and in-room setup; notebook diary and the other per-object interfaces;
 furniture close-ups and camera collision; a controllable resident with sit/read/rest; free-form website editor fixes from
 the V5.2 trial (not re-checked); Boo conversation quality; asset licence list; optional full-resource download; updated
 README, REPORT and DEMO_SCRIPT; Kiro development log for this branch.
+
+Found late and fixed (so earlier "checked" claims for the hill were weaker than they sounded): on the star hill the
+camera panel sat under the title block and its "Use camera" button could not be clicked, on desktop and phone. The earlier
+hill tests fed hands through a test hook and never pressed the button. It is fixed and checked by hit-testing the real
+button on both viewports, and the restart benchmark now starts the camera through the real button.
 
 Known visual gaps: the bottom hint text is hard to read where an arch glows behind it; the lantern garden and lawn have
 not been reviewed as closely as the plaza, yard and hill.
