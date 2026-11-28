@@ -1,3 +1,4 @@
+import { effectivePeriod, periodOfHour, worldTime, type PeriodSetting } from '../core/worldclock.ts'
 import {windowLandscape} from './landscape.ts'
 import {LetterLights} from './letterLights.ts'
 import {boardTexture,type PinView} from './pinboard.ts'
@@ -102,7 +103,7 @@ const ANCHORS: Record<string, [number, number, number]> = {
 export function isNightNow(mode: LightMode, hour = new Date().getHours()): boolean {
   if (mode === 'day') return false
   if (mode === 'night') return true
-  return hour < 6 || hour >= 18
+  return periodOfHour(hour) === 'midnight'
 }
 
 export class RoomView {
@@ -325,10 +326,10 @@ export class RoomView {
     if(skinChanged || prev?.pins!==data.pins)this.refreshBoard(data)
     this.buildDynamic(data)
     this.lampsOn=data.lampsOn??true
-    if(data.period)this.roomHour(data.period)
-    else this.setNight(isNightNow(data.light), true)
+    const wt=worldTime(effectivePeriod(data.period,data.light),new Date())
+    this.roomHour(effectivePeriod(data.period,data.light),!prev)
     const pane=this.root.getObjectByName('view-through-window') as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>|undefined
-    const period=data.period&&data.period!=='auto'?data.period:this.night?'midnight':'afternoon'
+    const period=wt.period
     if(pane&&pane.userData.period!==period){
       pane.userData.period=period;pane.material.map?.dispose()
       const tex=new THREE.CanvasTexture(windowLandscape(512,512,period));tex.colorSpace=THREE.SRGBColorSpace
@@ -1115,10 +1116,10 @@ export class RoomView {
   private lampKick = 0
   private lampPhase = 0
   private daylightColor=''
-  roomHour(period:string){
-    const h=period==='auto'?new Date().getHours():({morning:7,afternoon:14,dusk:18,midnight:0}[period]??14)
-    this.daylightColor=h>=17&&h<21?'#f6a073':h<10?'#ffe1b9':'#fff0d2'
-    this.setNight(h<5||h>=20)
+  roomHour(setting:PeriodSetting,instant=false){
+    const w=worldTime(setting,new Date()),h=w.hour
+    this.daylightColor=w.period==='dusk'?'#f6a073':h<10?'#ffe1b9':'#fff0d2'
+    this.setNight(w.isNight,instant)
     this.sun.position.x=h<10?-3:7;this.dirty=true
   }
 

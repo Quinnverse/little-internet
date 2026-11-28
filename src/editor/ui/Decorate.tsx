@@ -122,7 +122,7 @@ export function Decorate(props: {
             <span class="deco-label">{t('deco.light')}</span>
             <div class="choice-row">
               {LIGHTS.map((l) => (
-                <button type="button" key={l} class={`chip ${room.light === l ? 'selected' : ''}`} aria-pressed={room.light === l} onClick={() => apply(updateRoomSkin({ light: l }))}>
+                <button type="button" key={l} class={`chip ${room.light === l ? 'selected' : ''}`} aria-pressed={room.light === l} onClick={() => apply((p) => ({ ...p, room: { ...p.room, light: l }, privateHome: { ...p.privateHome, period: undefined } }))}>
                   {t(`light.${l}` as Key)}
                 </button>
               ))}

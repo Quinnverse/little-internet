@@ -1,3 +1,4 @@
+import { effectivePeriod } from '../../core/worldclock.ts'
 import { useEffect, useState } from 'preact/hooks'
 import { GHOST_COLORS, SITE_SLUG_PATTERN } from '../../core/schema.ts'
 import { compose, updateGhost, updateSite } from '../commands.ts'
@@ -58,7 +59,7 @@ export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; 
     device: zh ? '这台设备' : 'This device',
   }[tab]
 
-  const period = ctx.project.privateHome?.period ?? 'auto'
+  const period = effectivePeriod(ctx.project.privateHome?.period, ctx.project.room.light)
   const lightTrigger = ctx.project.privateHome?.lightTrigger ?? 'enter'
 
   return (

@@ -1,3 +1,4 @@
+import { dayPart, formatClock, worldTimeOf } from '../../core/worldclock.ts'
 import {stopAmbient} from './sfx.ts'
 import {TapeShelf} from './TapeShelf.tsx'
 import {assetUrl} from './common.tsx'
@@ -82,6 +83,8 @@ export function Home(props: { ctx: Ctx }) {
   // The room keeps its own clock. It is the cheapest thing that makes a still room feel inhabited,
   // and it means "dusk" is something that happens to you rather than a setting you operate.
   const [clock, setClock] = useState(() => new Date())
+  // One answer to "what time is it in here", shared with the light and the window.
+  const wt = worldTimeOf(ctx.project.privateHome?.period, ctx.project.room.light, clock)
   const [quietTitle, setQuietTitle] = useState(false)
   const [showHint, setShowHint] = useState(true)
   const [giftInvite, setGiftInvite] = useState(false)
@@ -388,9 +391,9 @@ export function Home(props: { ctx: Ctx }) {
       {!decorating && !immersed && (
         <>
         <div class="hud-clock" aria-label={zhUI ? '屋里现在的时间' : 'Time in the room'}>
-          <span class="dial" aria-hidden="true"><i style={{ transform: `rotate(${(shownHour(currentPeriod(ctx)) % 12) * 30 + shownMinute(currentPeriod(ctx)) * 0.5}deg)` }} /></span>
-          <b>{shownTime(ctx, clock, lang)}</b>
-          <span>{dayPart(currentPeriod(ctx) === 'auto' ? clock.getHours() : PERIOD_HOUR[currentPeriod(ctx) as keyof typeof PERIOD_HOUR], zhUI)}</span>
+          <span class="dial" aria-hidden="true"><i style={{ transform: `rotate(${(wt.hour % 12) * 30 + wt.minute * 0.5}deg)` }} /></span>
+          <b>{formatClock(wt)}</b>
+          <span>{dayPart(wt.hour, zhUI)}</span>
         </div>
         <nav class="dock" aria-label="Home">
           <button type="button" class="dock-btn dock-write" onClick={() => onPick('diary')} aria-label={t('hud.write')}>
@@ -504,32 +507,6 @@ export function Home(props: { ctx: Ctx }) {
 }
 
 const momentLabel=(k:Moment['kind'])=>({birthday:'生日',anniversary:'纪念日',graduation:'毕业',reunion:'重逢',thanks:'感谢',farewell:'告别',blessing:'祝福'})[k]
-
-const PERIOD_HOUR = { morning: 7, afternoon: 14, dusk: 18, midnight: 23 } as const
-
-/** If the owner pinned a time of day, the clock agrees with the light. Nothing breaks a room faster
- *  than a "23:40" label over an afternoon-lit floor. */
-function currentPeriod(ctx: Ctx) {
-  return ctx.project.privateHome?.period ?? 'auto'
-}
-function shownHour(p: string) {
-  return p === 'auto' ? new Date().getHours() : PERIOD_HOUR[p as keyof typeof PERIOD_HOUR] ?? new Date().getHours()
-}
-function shownMinute(p: string) {
-  return p === 'auto' ? new Date().getMinutes() : p === 'midnight' ? 40 : 12
-}
-function shownTime(ctx: Ctx, clock: Date, lang: string) {
-  const p = currentPeriod(ctx)
-  const d = p === 'auto' ? clock : new Date(2020, 0, 1, PERIOD_HOUR[p as keyof typeof PERIOD_HOUR] ?? 12, p === 'midnight' ? 40 : 12)
-  return d.toLocaleTimeString(lang === 'zh' ? 'zh-CN' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
-}
-
-/** The clock reads as a place, not a timestamp: "21:40 · evening" says more than "21:40". */
-function dayPart(h: number, zh: boolean) {
-  const zhParts = ['深夜', '深夜', '深夜', '深夜', '深夜', '清晨', '清晨', '清晨', '上午', '上午', '上午', '上午', '正午', '午后', '午后', '午后', '午后', '黄昏', '黄昏', '黄昏', '夜里', '夜里', '夜里', '深夜']
-  const enParts = ['late night', 'late night', 'late night', 'late night', 'late night', 'early morning', 'early morning', 'early morning', 'morning', 'morning', 'morning', 'morning', 'noon', 'afternoon', 'afternoon', 'afternoon', 'afternoon', 'dusk', 'dusk', 'dusk', 'evening', 'evening', 'evening', 'late night']
-  return zh ? zhParts[Math.min(23, Math.max(0, h))] : enParts[Math.min(23, Math.max(0, h))]
-}
 
 function DockBtn(props: { icon: IconName; label: string; onClick: () => void; text?: boolean; badge?: number }) {
   return (
