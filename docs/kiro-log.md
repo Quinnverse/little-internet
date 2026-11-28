@@ -230,3 +230,24 @@ click to first frame, restarts 1.34 s after the 60 s model reuse (`pool.ts`). No
 
 **Tooling traps worth remembering.** A `pkill -f` whose pattern appears in its own command line kills the shell. Background
 servers do not survive between tool calls, so a server and its test run in one call. `/tmp` is not shared between calls.
+
+## 2026-11-28 (later) — what caught fireflies are for, and a game for the lawn
+
+**Gap named by the owner:** a caught firefly only raised a counter. Kiro compared three uses and took the one that already
+had a render path and a real light: a jar lamp for the home, three fireflies per lamp, never used up (no scarcity, nothing
+lost by not playing). A context-gatherer sub-agent traced the decor pipeline first and found the traps before any edit: the
+committed 4.7 MB visitor bundle must be rebuilt or visitors see an unknown kind as a plant; `kind` names that contain
+`firefly` would trip the existing privacy test; the rule must not live in the schema or a project restored without its
+private jar would fail to load. All three were handled and tested (`b64f730`).
+
+**What looking at it caught.** The first screenshot showed the lamp at the very bottom of the frame, 0.4 m tall, and
+unreadable. Moving it to the middle put it behind the armchair; the lamp itself was fine (glass, lights, a warm pool on the
+rug, seen after removing the chair). The default spot is still a weak heuristic and is listed as such.
+
+**A game for an empty lawn.** The lawn screenshot showed rings and a path and nothing to do, and the only buttons were the
+plaza's. Kiro designed rhythm rings: clock-driven beat (so two clients agree without sending anything), no failing, no score,
+works seated, shared only as a flare. The first lit rings were grey and invisible against the lawn; widening them and
+raising saturation fixed it. The arch label that covered the player's name now fades as you approach (`d60299f`).
+
+**Verification honesty.** All of this was exercised in headless Chromium with software GL. No real hand, camera, speaker or
+phone was involved; clock skew between devices and audio latency are unmeasured.

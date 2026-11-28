@@ -311,6 +311,7 @@ function Rhythm(props: { zh: boolean; view: () => OutdoorView | null; send: (str
   const [last, setLast] = useState<Grade | null>(null)
   const ring = useRef<HTMLElement>(null)
   const state = useRef(startRhythm())
+  const walked = useRef(false)
   const bpm = TEMPOS[tempo]
 
   const hit = () => {
@@ -370,7 +371,11 @@ function Rhythm(props: { zh: boolean; view: () => OutdoorView | null; send: (str
   const say: Record<Grade, [string, string]> = { perfect: ['On the beat', '正好'], good: ['Close', '很近'], miss: ['Next one', '下一拍'] }
   return (
     <aside class={`rhythm ${on ? 'is-on' : ''}`}>
-      <button type="button" class="chip place-chip" aria-pressed={on} onClick={() => setOn(!on)}>{on ? (zh ? '收起' : 'Hide') : zh ? '节拍圈' : 'Rhythm rings'}</button>
+      <button type="button" class="chip place-chip" aria-pressed={on} onClick={() => {
+        // The first time, stroll to the middle: that is where the rings are, and you can walk off at any moment.
+        if (!on && !walked.current) { walked.current = true; props.view()?.walkTo(0, 0) }
+        setOn(!on)
+      }}>{on ? (zh ? '收起' : 'Hide') : zh ? '节拍圈' : 'Rhythm rings'}</button>
       {on && (
         <div class="rhythm-body">
           <div class="rhythm-target" aria-hidden="true"><i /><b ref={ring} /></div>
