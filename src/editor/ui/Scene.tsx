@@ -21,6 +21,13 @@ const HOT_ICON: Record<string, IconName> = {
 }
 
 /** Turns a project (owner's full view, or a public projection) into what the 3D room needs. */
+/** The newest public entry, for the little screen on the desk. */
+function latestPost(p: Project): { title: string; date: string } | undefined {
+  const posts = [...p.posts].filter((x) => x.visibility !== 'private').sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const post = posts[0]
+  return post ? { title: post.title, date: post.createdAt.slice(0, 10) } : undefined
+}
+
 export function toHomeData(p: Project): HomeData {
   const r = p.room
   const posts = new Map(p.posts.map((x) => [x.id, x]))
@@ -30,6 +37,7 @@ export function toHomeData(p: Project): HomeData {
     outfit:p.privateHome?.outfit,
     pins:p.privateHome?.pins?.map(pin=>{const a=p.assets.find(a=>a.id===pin.assetId);return {...pin,url:a&&assetUrl(a)}}),
     sign:p.privateHome?.sign, lightTrigger:p.privateHome?.lightTrigger,
+    siteTitle:p.site.title, latestPost:latestPost(p),
     house: r.house,
     wall: r.wall,
     floor: r.floor,

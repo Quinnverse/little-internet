@@ -46,6 +46,7 @@ import { SLOT_POSES } from './slots.ts'
 export type HomeData = {
   period?: string; lampsOn?:boolean; lightTrigger?:string
   outfit?:'warm'|'cool'|'hidden';pins?:PinView[];sign?:string
+  siteTitle?:string;latestPost?:{title:string;date:string}
   house: House
   wall: WallId
   floor: FloorId
@@ -295,6 +296,7 @@ export class RoomView {
     const skinChanged =
       !prev || prev.house !== data.house || prev.wall !== data.wall || prev.floor !== data.floor || prev.welcome !== data.welcome || this.kitUsed !== kitReady()
     if (skinChanged) this.buildStatic(data)
+    this.liveScreen?.setContent(data.siteTitle ?? '', data.latestPost?.title ?? '', data.latestPost?.date ?? '')
     if(this.avatar){this.avatar.group.visible=this.mode==='home'&&data.outfit!=='hidden';this.avatar.setVariant(data.outfit==='cool'?'cool':'warm')}
     if(skinChanged || prev?.sign!==data.sign){
       if(this.stringLights){
@@ -394,6 +396,7 @@ export class RoomView {
       this.extendVilla(data.house)
     this.root.add(this.shell.group)
       const f = kitFurniture(this.ctx, data.welcome)
+      this.liveScreen = (this.ctx as unknown as { liveScreen?: import('./builders.ts').LiveScreen }).liveScreen ?? null
       this.led = f.led
       this.root.add(f.group)
       calmPalette(f.group)
@@ -1221,6 +1224,7 @@ export class RoomView {
   private recordRackQuat = new THREE.Quaternion()
   private deckSpinNode: THREE.Object3D | null = null
   private discSpin = 0
+  liveScreen: import('./builders.ts').LiveScreen | null = null
   private discPose = new THREE.Quaternion()
   private updateDeck(dt: number) {
     const d = this.setupDeck()
@@ -1457,6 +1461,7 @@ export class RoomView {
     if (animated) {
       if (this.dust) this.dust.rotation.y = t * 0.018
       this.updateDeck(dt)
+      this.liveScreen?.update(dt)
       this.avatar?.update(dt,t)
       this.pet.update(dt, t)
       if (this.led && this.data?.welcome) this.led.emissiveIntensity = 0.7 + (Math.sin(t * 3) + 1) * 0.5

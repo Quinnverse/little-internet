@@ -3,7 +3,7 @@ import {windowDrapes} from './interior.ts'
 import type { DecorKind, FloorId, House, MemoryKind, WallId } from '../core/room.ts'
 import type { BuildCtx, MemoryLook, Shell, Wall } from './builders.ts'
 import type { Exterior } from './exterior.ts'
-import { screenTexture } from './builders.ts'
+import { LiveScreen } from './builders.ts'
 import { ball, floorRoughness, floorTexture, glowTexture, labelTexture, photoTex, softenTex, WALL_COLORS } from './materials.ts'
 import { getModel } from './models.ts'
 
@@ -533,11 +533,15 @@ export function kitFurniture(ctx: BuildCtx, hasWelcome: boolean): { group: THREE
     screen.userData.kit=false
     screen.geometry = screen.geometry.clone()
     planarUV(screen)
-    const tex = screenTexture()
-    const sm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.5, roughness: 0.35 })
+    const live = new LiveScreen()
+    ;(ctx as unknown as { liveScreen?: LiveScreen }).liveScreen = live
+    // A screen is light, not a lit surface: the diffuse term is black so daylight cannot wash it out,
+    // and the picture is the emissive map alone. Intensities are tuned so the paper-white page of the
+    // homepage reads as paper, not as a lamp.
+    const sm = new THREE.MeshStandardMaterial({ color: '#000000', map: live.texture, emissiveMap: live.texture, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.35, toneMapped: false })
     sm.name = 'screen-live'
     screen.material = sm
-    ctx.glows.push({ mat: sm, day: 0.45, night: 1.1 })
+    ctx.glows.push({ mat: sm, day: 0.42, night: 0.9 })
   }
   const kb = put(g, 'keyboard_mouse', { at: [1.38, 0.775, 0.68], yaw: 0.12, pick: 'computer' })
   picks.push(kb)

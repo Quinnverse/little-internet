@@ -272,6 +272,88 @@ export function buildShell(house: House, wallId: WallId, floorId: FloorId, ctx: 
 
 // ---------------------------------------------------------------- built-in furniture
 
+/**
+ * The screen on the desk is a little CRT running the owner's own homepage: the site title, the latest
+ * entry's title scrolling past, a blinking cursor and a clock that keeps real time. Left alone for a
+ * minute it goes to a starfield, and comes back the moment anything in the home changes.
+ */
+export class LiveScreen {
+  readonly texture: THREE.CanvasTexture
+  private c = document.createElement('canvas')
+  private g: CanvasRenderingContext2D
+  private t = 0
+  private redraw = 0
+  private idle = 0
+  private siteTitle = ''
+  private latest = ''
+  private latestDate = ''
+  private stars: { x: number; y: number; v: number; r: number }[] = Array.from({ length: 70 }, () => ({ x: Math.random() * 256, y: Math.random() * 192, v: 6 + Math.random() * 30, r: Math.random() < 0.15 ? 1.4 : 0.8 }))
+  constructor() {
+    this.c.width = 256; this.c.height = 192
+    this.g = this.c.getContext('2d')!
+    this.texture = new THREE.CanvasTexture(this.c)
+    this.texture.colorSpace = THREE.SRGBColorSpace
+    this.draw()
+  }
+  setContent(siteTitle: string, latest: string, latestDate: string) {
+    if (siteTitle === this.siteTitle && latest === this.latest && latestDate === this.latestDate) return
+    this.siteTitle = siteTitle; this.latest = latest; this.latestDate = latestDate
+    this.idle = 0; this.redraw = 0
+  }
+  update(dt: number) {
+    this.t += dt; this.idle += dt; this.redraw -= dt
+    // Asleep: starfield, 20 fps is plenty. Awake: redraw on cursor ticks and scroll steps.
+    if (this.idle > 60) { if (this.redraw > 0) return; this.redraw = 0.05; this.drawStars(); return }
+    if (this.redraw > 0) return
+    this.redraw = 0.12
+    this.draw()
+  }
+  private draw() {
+    const g = this.g, W = 256, H = 192
+    g.fillStyle = '#2a4d9b'; g.fillRect(0, 0, W, H)
+    g.fillStyle = '#ece8d8'; g.fillRect(0, 22, W, H - 22)
+    // title bar with three little window buttons
+    g.fillStyle = '#1d3a7a'; g.fillRect(0, 0, W, 22)
+    for (let i = 0; i < 3; i++) { g.fillStyle = ['#f7c948', '#7ac7a1', '#e98ca0'][i]!; g.beginPath(); g.arc(12 + i * 14, 11, 4, 0, Math.PI * 2); g.fill() }
+    g.fillStyle = '#fff'; g.font = 'bold 12px monospace'; g.textAlign = 'left'; g.fillText((this.siteTitle || 'home.html').slice(0, 22), 54, 15)
+    // marquee: the latest entry, scrolling slowly so it is read as "something is happening here"
+    const title = this.latest || (this.siteTitle ? '~ ' + this.siteTitle + ' ~' : '~ my little corner ~')
+    g.font = 'bold 15px "Comic Sans MS", cursive, sans-serif'
+    const tw = g.measureText(title).width
+    const x = this.idle < 2 ? 12 : 12 - ((this.t * 18) % (tw + 60))
+    g.fillStyle = '#d6496b'
+    g.save(); g.beginPath(); g.rect(0, 28, W, 26); g.clip(); g.fillText(title, x, 46); if (x + tw < W) g.fillText(title, x + tw + 60, 46); g.restore()
+    // a few "site blocks" that are really the owner's memory titles, as coloured cards
+    const cols = ['#f7c948', '#7ac7a1', '#e98ca0', '#79a8e8']
+    for (let i = 0; i < 4; i++) { g.fillStyle = cols[i]!; g.fillRect(12 + i * 60, 66, 52, 34) }
+    g.fillStyle = '#2a4d9b'; g.font = '11px monospace'
+    g.fillText(this.latestDate ? 'last entry  ' + this.latestDate : 'no entries yet', 12, 118)
+    // prompt line with a blinking cursor
+    g.fillStyle = '#1d3a7a'; g.font = '12px monospace'; g.fillText('> write something today', 12, 140)
+    if (Math.floor(this.t * 2) % 2 === 0) { g.fillRect(12 + g.measureText('> write something today').width + 4, 131, 7, 11) }
+    // clock, bottom right, real time
+    const now = new Date()
+    g.fillStyle = '#d6496b'; g.font = 'bold 12px monospace'; g.textAlign = 'right'
+    g.fillText(now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0'), W - 10, H - 10)
+    // a "visitors" chip bottom-left
+    g.textAlign = 'left'; g.fillStyle = '#2a4d9b'; g.fillText('visitors: you!', 12, H - 10)
+    // scanlines, faint, so it reads as glass over a picture tube
+    g.fillStyle = 'rgba(0,0,0,.06)'; for (let y = 22; y < H; y += 3) g.fillRect(0, y, W, 1)
+    this.texture.needsUpdate = true
+  }
+  private drawStars() {
+    const g = this.g, W = 256, H = 192
+    g.fillStyle = '#05070f'; g.fillRect(0, 0, W, H)
+    for (const s of this.stars) {
+      s.y += s.v * 0.05; if (s.y > H) { s.y = -2; s.x = Math.random() * W }
+      g.fillStyle = s.r > 1 ? '#fff4d8' : 'rgba(220,225,255,.8)'
+      g.beginPath(); g.arc(s.x, s.y, s.r, 0, Math.PI * 2); g.fill()
+    }
+    g.fillStyle = 'rgba(200,210,255,.5)'; g.font = '10px monospace'; g.textAlign = 'center'; g.fillText('· sleeping ·', W / 2, H - 12)
+    this.texture.needsUpdate = true
+  }
+}
+
 export function screenTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = 256
