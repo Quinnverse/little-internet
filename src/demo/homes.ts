@@ -418,6 +418,12 @@ function midnight(baseUrl: string): Project {
 
 /** Builds a demo home. `baseUrl` is the server root ending in "/" (used for neighbour links). */
 export function buildDemo(id: DemoId, baseUrl: string): Project {
+  const p = buildDemoRoom(id, baseUrl)
+  // A demo is a home somebody already lives in, so the room gets the clutter of a real life.
+  return { ...p, site: { ...p.site, showcase: true } }
+}
+
+function buildDemoRoom(id: DemoId, baseUrl: string): Project {
   switch (id) {
     case 'the-book-nook':
       return bookNook(baseUrl)

@@ -99,6 +99,12 @@ const SiteSettingsSchema = z.object({
   lang: z.enum(LANGS).default('en'),
   /** Marks a sample home made by the Little Internet team. Shown to every visitor. */
   demo: z.boolean().optional(),
+  /**
+   * A home that has been lived in: the room gets the small residue of a life (a book left face down,
+   * paper that missed the bin). The sandbox copy of a demo keeps this so the room feels settled even
+   * though it is no longer marked as an official demo.
+   */
+  showcase: z.boolean().optional(),
 })
 
 const GhostSettingsSchema = z.object({

@@ -861,3 +861,181 @@ export function buildMemory(kind: MemoryKind, look: MemoryLook, ctx: BuildCtx): 
   shadowAll(g)
   return g
 }
+
+// ---------------------------------------------------------------- clutter
+
+/**
+ * The small evidence that somebody actually lives here: a book left face down, paper that missed
+ * the bin, slippers kicked off under the desk. Showcase homes only — a new room should stay empty,
+ * because the emptiness is what the visitor is being invited to fill.
+ */
+export function buildClutter(): THREE.Group {
+  const g = new THREE.Group()
+  g.name = 'clutter'
+
+  const PAPER = '#f1e7d4'
+  const SPINE = ['#7b4a3c', '#3f5a6b', '#59664a', '#8a6b7f']
+
+  const foldedBook = (w: number, d: number, color: string, x: number, y: number, z: number, rotY: number, tilt = 0) => {
+    const b = new THREE.Group()
+    // Face down: the cover is the flat thing you see, the pages are the thin edge.
+    const cover = box(w, 0.011, d, color, 0.006, { roughness: 0.9 })
+    cover.position.y = 0.005
+    const pages = box(w * 0.92, 0.026, d * 0.94, PAPER, 0.005)
+    pages.position.y = 0.024
+    const topCover = box(w, 0.009, d, color, 0.005)
+    topCover.position.y = 0.041
+    b.add(cover, pages, topCover)
+    b.position.set(x, y, z)
+    b.rotation.y = rotY
+    b.rotation.z = tilt
+    return b
+  }
+
+  const crumple = (r: number, x: number, z: number, seed: number) => {
+    const geo = new THREE.IcosahedronGeometry(r, 0)
+    const pos = geo.getAttribute('position') as THREE.BufferAttribute
+    // Knead the sphere into something uneven: a crushed ball, not a pebble.
+    for (let i = 0; i < pos.count; i++) {
+      const k = 0.62 + (((i * 37 + seed * 91) % 100) / 100) * 0.78
+      pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * (k * 0.78), pos.getZ(i) * k)
+    }
+    geo.computeVertexNormals()
+    const m = new THREE.Mesh(geo, mat(PAPER, { roughness: 0.95, flatShading: true }))
+    m.castShadow = true
+    m.receiveShadow = true
+    m.position.set(x, r * 0.55, z)
+    m.rotation.set(0.4 + seed * 0.2, seed * 1.7, 0.3)
+    return m
+  }
+
+  const openNotebook = (x: number, z: number, rotY: number) => {
+    const b = new THREE.Group()
+    const left = box(0.105, 0.008, 0.15, PAPER, 0.003)
+    left.position.set(-0.055, 0.012, 0)
+    left.rotation.z = 0.09
+    const right = box(0.105, 0.008, 0.15, PAPER, 0.003)
+    right.position.set(0.055, 0.012, 0)
+    right.rotation.z = -0.09
+    const under = box(0.215, 0.01, 0.155, SPINE[1]!, 0.004)
+    under.position.y = 0.003
+    // Two ruled lines so the open page reads as written on, at this scale.
+    for (let i = 0; i < 3; i++) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.004), mat('#9c8f7a', { roughness: 1 }))
+      line.rotation.x = -Math.PI / 2
+      line.position.set(0.052, 0.0175, -0.035 + i * 0.032)
+      b.add(line)
+    }
+    b.add(under, left, right)
+    b.position.set(x, 0, z)
+    b.rotation.y = rotY
+    return b
+  }
+
+  const pencil = (x: number, z: number, rotY: number, color = '#c9a24a') => {
+    const p = new THREE.Group()
+    const body = cyl(0.0055, 0.0055, 0.15, color, 8)
+    body.rotation.z = Math.PI / 2
+    const lead = cyl(0.0055, 0.002, 0.024, '#4a4a52', 8)
+    lead.rotation.z = Math.PI / 2
+    lead.position.x = 0.086
+    const eraser = cyl(0.0055, 0.0055, 0.012, '#d98a8a', 8)
+    eraser.rotation.z = Math.PI / 2
+    eraser.position.x = -0.08
+    p.add(body, lead, eraser)
+    p.position.set(x, 0.008, z)
+    p.rotation.y = rotY
+    return p
+  }
+
+  const mug = (x: number, z: number, rotY: number) => {
+    const m = new THREE.Group()
+    const belly = cyl(0.038, 0.032, 0.085, '#efe7dc', 18)
+    belly.position.y = 0.0425
+    const rim = cyl(0.039, 0.039, 0.008, '#ffffff', 18)
+    rim.position.y = 0.0885
+    const inside = new THREE.Mesh(new THREE.CircleGeometry(0.033, 18), mat('#8a6042', { roughness: 0.35 }))
+    inside.rotation.x = -Math.PI / 2
+    inside.position.y = 0.089
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 14, Math.PI * 1.15), mat('#efe7dc'))
+    handle.position.set(0.042, 0.05, 0)
+    handle.rotation.y = Math.PI / 2
+    m.add(belly, rim, inside, handle)
+    m.position.set(x, 0, z)
+    m.rotation.y = rotY
+    return m
+  }
+
+  const magazineStack = (x: number, z: number, rotY: number) => {
+    const s = new THREE.Group()
+    const tones = ['#d8cdb6', '#c6d4cd', '#e5d3bd']
+    tones.forEach((t, i) => {
+      const m = box(0.21, 0.009, 0.28, t, 0.003)
+      m.position.set(i * 0.012, 0.005 + i * 0.0095, i * 0.008)
+      m.rotation.y = i * 0.06
+      s.add(m)
+    })
+    s.position.set(x, 0, z)
+    s.rotation.y = rotY
+    return s
+  }
+
+  const pebble = (r: number, x: number, z: number, tone: string) => {
+    const geo = new THREE.IcosahedronGeometry(r, 0)
+    const m = new THREE.Mesh(geo, mat(tone, { roughness: 0.75, flatShading: true }))
+    m.scale.set(1.35, 0.55, 1)
+    m.position.set(x, r * 0.5, z)
+    m.rotation.y = r * 30
+    m.castShadow = true
+    m.receiveShadow = true
+    return m
+  }
+
+  /** Home from the market: the bag stays where it was dropped, a book poking out of it. */
+  const tote = (x: number, z: number, rotY: number) => {
+    const t = new THREE.Group()
+    const body = box(0.26, 0.30, 0.15, '#c2a184', 0.018, { roughness: 0.95 })
+    body.position.y = 0.15
+    const rim = box(0.265, 0.03, 0.155, '#a98a6e', 0.012)
+    rim.position.y = 0.295
+    // Two flat straps that fall over the side instead of standing up.
+    for (const sx of [-0.07, 0.07]) {
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.007, 8, 16, Math.PI * 0.9), mat('#a98a6e'))
+      strap.position.set(sx, 0.30, 0)
+      strap.rotation.x = Math.PI / 2
+      strap.rotation.z = 0.3
+      t.add(strap)
+    }
+    const book = box(0.13, 0.02, 0.10, '#6b7f8e', 0.005)
+    book.position.set(0.02, 0.31, 0.01)
+    book.rotation.set(0.12, 0.5, 0.08)
+    t.add(body, rim, book)
+    t.position.set(x, 0, z)
+    t.rotation.y = rotY
+    return t
+  }
+
+  // Where someone was reading and gave up. Books read best against the floorboards.
+  g.add(foldedBook(0.19, 0.135, SPINE[0]!, 1.30, 0, 1.62, 0.55, 0.02))
+  g.add(foldedBook(0.165, 0.12, SPINE[1]!, 1.36, 0.05, 1.67, 0.24, -0.035))
+  g.add(crumple(0.049, 1.92, 1.52, 1))
+  g.add(crumple(0.04, 2.42, 1.60, 2))
+
+  // A page left open on the boards, and the pencil that was dropped next to it.
+  g.add(openNotebook(1.98, 1.26, 0.9))
+  g.add(pencil(1.60, 1.52, 0.32))
+  g.add(pencil(2.31, 2.02, -1.1, '#8fa5b0'))
+
+  // Home from the market, and the bag goes down before the coat does.
+  g.add(tote(1.80, 2.02, 0.55))
+  g.add(magazineStack(2.56, 2.42, -0.35))
+  g.add(mug(3.02, 2.84, 0.7))
+
+  // Small stones carried in from outside and left on the rug's edge.
+  g.add(pebble(0.024, 3.70, 2.90, '#b9b3a6'))
+  g.add(pebble(0.017, 3.82, 2.78, '#9d968a'))
+  g.add(pebble(0.02, 3.88, 2.96, '#c2bcb0'))
+
+  shadowAll(g)
+  return g
+}

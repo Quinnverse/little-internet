@@ -24,6 +24,7 @@ import {
 import {
   buildAnsweringTable,
   buildChair,
+  buildClutter,
   buildDecor,
   buildDesk,
   buildMemory,
@@ -47,6 +48,8 @@ export type HomeData = {
   period?: string; lampsOn?:boolean; lightTrigger?:string
   outfit?:'warm'|'cool'|'hidden';pins?:PinView[];sign?:string
   siteTitle?:string;latestPost?:{title:string;date:string}
+  /** A lived-in home (the demos). Gets the small clutter of a real life on the floor. */
+  showcase?: boolean
   house: House
   wall: WallId
   floor: FloorId
@@ -415,6 +418,8 @@ export class RoomView {
         if (o) this.anchorsKit.set(id, o.getWorldPosition(new THREE.Vector3()))
       }
       this.doorTarget = this.doorOpen
+      // A settled home gets its residue back before anything else claims the floor.
+      if (data.showcase) this.root.add(buildClutter())
       this.staticLamps = this.ctx.lamps.length
       this.staticGlows = this.ctx.glows.length
       return
@@ -437,6 +442,7 @@ export class RoomView {
       if (o.userData.pick === 'window') this.pickRoots.push(o)
     })
     this.doorTarget = this.doorOpen
+    if (data.showcase) this.root.add(buildClutter())
     this.staticLamps = this.ctx.lamps.length
     this.staticGlows = this.ctx.glows.length
   }

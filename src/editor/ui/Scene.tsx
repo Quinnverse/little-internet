@@ -37,7 +37,7 @@ export function toHomeData(p: Project): HomeData {
     outfit:p.privateHome?.outfit,
     pins:p.privateHome?.pins?.map(pin=>{const a=p.assets.find(a=>a.id===pin.assetId);return {...pin,url:a&&assetUrl(a)}}),
     sign:p.privateHome?.sign, lightTrigger:p.privateHome?.lightTrigger,
-    siteTitle:p.site.title, latestPost:latestPost(p),
+    siteTitle:p.site.title, latestPost:latestPost(p), showcase:p.site.showcase === true,
     house: r.house,
     wall: r.wall,
     floor: r.floor,
