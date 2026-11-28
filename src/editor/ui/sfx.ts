@@ -337,6 +337,21 @@ function whoosh(c: AudioContext): void {
   n.stop(now + 0.7)
 }
 
+/** A soft wooden tick for the beat. Quiet enough to sit under the chime of a good hit. */
+function tick(c: AudioContext, accent: boolean): void {
+  const now = c.currentTime
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(accent ? 1250 : 920, now)
+  gain.gain.setValueAtTime(0.0001, now)
+  gain.gain.exponentialRampToValueAtTime(accent ? 0.05 : 0.035, now + 0.004)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07)
+  osc.connect(gain).connect(c.destination)
+  osc.start(now)
+  osc.stop(now + 0.09)
+}
+
 /** A far, soft firework: a low thump and a crackle of bright noise. */
 function boom(c: AudioContext): void {
   const now = c.currentTime
@@ -353,7 +368,7 @@ function boom(c: AudioContext): void {
   n.stop(now + 0.5)
 }
 
-export function sfx(kind: 'door' | 'stamp' | 'paper' | 'lamp' | 'lampOff' | 'chime' | 'whoosh' | 'boom'): void {
+export function sfx(kind: 'door' | 'stamp' | 'paper' | 'lamp' | 'lampOff' | 'chime' | 'whoosh' | 'boom' | 'tick' | 'tock'): void {
   if (muted) return
   const c = audio()
   if (!c) return
@@ -364,5 +379,7 @@ export function sfx(kind: 'door' | 'stamp' | 'paper' | 'lamp' | 'lampOff' | 'chi
   else if (kind === 'chime') chime(c)
   else if (kind === 'whoosh') whoosh(c)
   else if (kind === 'boom') boom(c)
+  else if (kind === 'tick') tick(c, false)
+  else if (kind === 'tock') tick(c, true)
   else paper(c)
 }

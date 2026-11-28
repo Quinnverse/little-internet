@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { House, WallId } from '../core/room.ts'
 import type { Anim, Emote, Look, Peer } from '../core/presence.ts'
 import { LANTERNS } from '../core/presence.ts'
+import { beatPhase, MAX_LEVEL } from '../core/rhythm.ts'
 import type { Period } from '../core/worldclock.ts'
 import { portalAt, resolveMove, type PlaceDef, type Portal } from '../world/places.ts'
 import { Avatar } from './avatar.ts'
@@ -118,6 +119,13 @@ export class OutdoorView {
   private sky: { night: boolean }
   private lanternMeshes: { post: THREE.Group; glow: THREE.Sprite; pool: THREE.Mesh; bulb: THREE.Mesh; on: boolean; x: number; z: number }[] = []
   private ripples: THREE.ShaderMaterial[] = []
+  /** The lawn's beat rings, innermost first, and what lights them. See `setBeat`. */
+  private beatRings: THREE.MeshBasicMaterial[] = []
+  private beatLevel = 0
+  private beatBpm = 0
+  private beatFlash = 0
+  /** The words over each arch. They fade as you come close: by then you are already walking through it. */
+  private archTags: { sp: THREE.Sprite; x: number; z: number }[] = []
   private fireflies: THREE.Points | null = null
   private peers = new Map<string, PeerView>()
   private pickables: THREE.Object3D[] = []
@@ -537,6 +545,7 @@ export class OutdoorView {
     const tag = textSprite(zh ? p.label.zh : p.label.en, { size: 36, k: 0.85 })
     tag.position.y = 4.5
     g.add(tag)
+    this.archTags.push({ sp: tag, x: p.x, z: p.z })
     // Face the middle of the place, so you walk through it toward the edge.
     g.position.set(p.x, 0, p.z)
     g.rotation.y = Math.atan2(-p.x, -p.z) + Math.PI
@@ -635,9 +644,21 @@ export class OutdoorView {
         m.position.y = 0.025
         this.scene.add(m)
       }
-      mk(3, '#fff6dc', 0.8)
-      mk(6.5, '#fff6dc', 0.55)
-      mk(10, '#fff6dc', 0.35)
+      // Eight rings that the beat lights one by one (see core/rhythm.ts). Dark until someone plays.
+      for (let i = 0; i < MAX_LEVEL; i++) {
+        const rad = 1.6 + i * 1.25
+        const col = new THREE.Color().setHSL(0.13 - i * 0.022, 1, 0.58)
+        const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        const ring = new THREE.Mesh(new THREE.RingGeometry(rad - 0.24, rad + 0.24, 72), mat)
+        ring.rotation.x = -Math.PI / 2
+        ring.position.y = 0.04
+        this.scene.add(ring)
+        this.beatRings.push(mat)
+      }
+      // The old white guide rings, quieter now that the beat rings are the thing to look at.
+      mk(3, '#fff6dc', 0.35)
+      mk(6.5, '#fff6dc', 0.25)
+      mk(10, '#fff6dc', 0.18)
       for (const [x, z] of [[-5, -5], [5, -5], [-5, 5], [5, 5]] as const) {
         const d = new THREE.Mesh(new THREE.CircleGeometry(0.8, 20), new THREE.MeshBasicMaterial({ color: '#f2c66d', transparent: true, opacity: 0.7, depthWrite: false }))
         d.rotation.x = -Math.PI / 2
@@ -800,6 +821,37 @@ export class OutdoorView {
     this.camera.updateProjectionMatrix()
   }
 
+  /**
+   * Lights the lawn's rings: `level` rings glow and swell on every beat of `bpm`. Pass bpm 0 to stop the swell (rings that
+   * are lit stay softly lit). The beat is read from the wall clock, so everyone on the lawn swells together.
+   */
+  setBeat(level: number, bpm: number) {
+    this.beatLevel = Math.max(0, Math.min(MAX_LEVEL, Math.round(level)))
+    this.beatBpm = bpm
+  }
+  /** Somebody else landed a beat: every lit ring flares for a moment. Strength 0..1. */
+  flashBeat(strength: number) {
+    this.beatFlash = Math.max(this.beatFlash, 0.35 + 0.65 * Math.max(0, Math.min(1, strength)))
+  }
+  private updateArchTags() {
+    const p = this.self.position
+    for (const a of this.archTags) {
+      const d = Math.hypot(p.x - a.x, p.z - a.z)
+      ;(a.sp.material as THREE.SpriteMaterial).opacity = Math.max(0, Math.min(1, (d - 3.2) / 3))
+    }
+  }
+  private updateBeat(dt: number) {
+    this.updateArchTags()
+    if (!this.beatRings.length) return
+    const swell = this.beatBpm > 0 ? Math.exp(-beatPhase(Date.now(), this.beatBpm) * 5) : 0
+    this.beatFlash = Math.max(0, this.beatFlash - dt * 1.8)
+    for (let i = 0; i < this.beatRings.length; i++) {
+      const target = i < this.beatLevel ? 0.55 + 0.45 * swell + 0.35 * this.beatFlash : 0
+      const m = this.beatRings[i]!
+      m.opacity += (target - m.opacity) * Math.min(1, dt * 8)
+    }
+  }
+
   private frame = (now: number) => {
     if (this.disposed) return
     this.raf = requestAnimationFrame(this.frame)
@@ -807,6 +859,7 @@ export class OutdoorView {
     this.last = now
     this.t += dt
     this.step(dt)
+    this.updateBeat(dt)
     this.renderer.render(this.scene, this.camera)
   }
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Anim, Emote, Peer } from '../../core/presence.ts'
+import { beatMs, beatPhase, grade as gradeBeat, MAX_LEVEL, press as pressBeat, startRhythm, TEMPOS, type Grade, type Tempo } from '../../core/rhythm.ts'
 import { worldTimeOf } from '../../core/worldclock.ts'
 import type { OutdoorView } from '../../room3d/outdoor.ts'
 import { PLACES_DEF, type PlaceId, type Portal } from '../../world/places.ts'
@@ -107,7 +108,8 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
             setLit(all)
             view.current?.setLanterns(all)
           },
-          onBurst: () => undefined,
+          // On the lawn a burst means somebody landed a beat: the lit rings flare for a moment.
+          onBurst: (_id, _x, _y, p) => { if (props.place === 'lawn') view.current?.flashBeat(p) },
         },
       )
     }
@@ -183,6 +185,7 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
       )}
 
       {props.place === 'garden' && <Breathing zh={zh} />}
+      {props.place === 'lawn' && <Rhythm zh={zh} view={() => view.current} send={(p) => client.current?.burst(0, 0, p)} />}
       {props.place === 'lawn' && <Stretch zh={zh} />}
 
       <nav class="place-do" aria-label={zh ? '在这里可以做的事' : 'What you can do here'}>
@@ -287,6 +290,106 @@ function Stretch(props: { zh: boolean }) {
       <span>{props.zh ? s.hint.zh : s.hint.en}</span>
       <em>{left}s</em>
       <i style={{ width: `${((slot - (now % slot)) / slot) * 100}%` }} />
+    </aside>
+  )
+}
+
+/**
+ * Rhythm rings: a game for the lawn that needs no camera. A ring closes in on a target; press (or tap the button, or press
+ * Space) as it arrives. Each press on the beat lights one of the lawn's eight rings. Missing only dims one ring.
+ *
+ * The beat is read off the wall clock (see core/rhythm.ts), so everyone on the lawn has the same beat without anything being
+ * sent. When you land one, others see the lit rings flare: that is the only thing shared, and it carries no name.
+ * It works sitting down, and a quiet click track can be turned off.
+ */
+function Rhythm(props: { zh: boolean; view: () => OutdoorView | null; send: (strength: number) => void }) {
+  const zh = props.zh
+  const [on, setOn] = useState(false)
+  const [tempo, setTempo] = useState<Tempo>('easy')
+  const [click, setClick] = useState(true)
+  const [level, setLevel] = useState(0)
+  const [last, setLast] = useState<Grade | null>(null)
+  const ring = useRef<HTMLElement>(null)
+  const state = useRef(startRhythm())
+  const bpm = TEMPOS[tempo]
+
+  const hit = () => {
+    const g = gradeBeat(Date.now(), bpm)
+    state.current = pressBeat(state.current, g)
+    setLevel(state.current.level)
+    setLast(g)
+    props.view()?.setBeat(state.current.level, bpm)
+    if (g !== 'miss') {
+      primeSound()
+      sfx('chime')
+      props.send(state.current.level / MAX_LEVEL)
+    }
+  }
+  const hitRef = useRef(hit)
+  hitRef.current = hit
+
+  useEffect(() => {
+    if (!on) {
+      props.view()?.setBeat(state.current.level, 0)
+      return
+    }
+    props.view()?.setBeat(state.current.level, bpm)
+    let raf = 0
+    let lastBeat = Math.floor(Date.now() / beatMs(bpm))
+    const loop = () => {
+      const now = Date.now()
+      const el = ring.current
+      if (el) {
+        const p = beatPhase(now, bpm)
+        el.style.transform = `scale(${(2.2 - 1.2 * p).toFixed(3)})`
+        el.style.opacity = String(0.25 + 0.75 * p)
+      }
+      const idx = Math.floor(now / beatMs(bpm))
+      if (idx !== lastBeat) {
+        lastBeat = idx
+        if (click) sfx(idx % 4 === 0 ? 'tock' : 'tick')
+      }
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || (e.target as HTMLElement | null)?.closest?.('input, textarea, select')) return
+      e.preventDefault()
+      if (!e.repeat) hitRef.current()
+    }
+    const up = (e: KeyboardEvent) => e.code === 'Space' && e.preventDefault()
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
+  }, [on, bpm, click])
+
+  const say: Record<Grade, [string, string]> = { perfect: ['On the beat', '正好'], good: ['Close', '很近'], miss: ['Next one', '下一拍'] }
+  return (
+    <aside class={`rhythm ${on ? 'is-on' : ''}`}>
+      <button type="button" class="chip place-chip" aria-pressed={on} onClick={() => setOn(!on)}>{on ? (zh ? '收起' : 'Hide') : zh ? '节拍圈' : 'Rhythm rings'}</button>
+      {on && (
+        <div class="rhythm-body">
+          <div class="rhythm-target" aria-hidden="true"><i /><b ref={ring} /></div>
+          <button type="button" class="rhythm-hit" onPointerDown={(e) => { e.preventDefault(); hit() }} onClick={(e) => { if (e.detail === 0) hit() }}>
+            {zh ? '踩点' : 'On the beat'}
+          </button>
+          <div class="rhythm-pips" role="img" aria-label={zh ? `点亮了 ${level} 圈，共 ${MAX_LEVEL} 圈` : `${level} of ${MAX_LEVEL} rings lit`}>
+            {Array.from({ length: MAX_LEVEL }, (_, i) => <i class={i < level ? 'lit' : ''} />)}
+          </div>
+          <p class="rhythm-say" role="status" aria-live="polite">{last ? say[last][zh ? 1 : 0] : zh ? '空格键也可以，坐着也能玩' : 'Space works too, and you can sit'}</p>
+          <div class="rhythm-tempo" role="group" aria-label={zh ? '速度' : 'Tempo'}>
+            {(['slow', 'easy', 'brisk'] as const).map((k) => (
+              <button type="button" class={`chip ${tempo === k ? 'selected' : ''}`} aria-pressed={tempo === k} onClick={() => setTempo(k)}>{zh ? { slow: '慢', easy: '舒缓', brisk: '轻快' }[k] : { slow: 'Slow', easy: 'Easy', brisk: 'Brisk' }[k]}</button>
+            ))}
+          </div>
+          <label class="rhythm-click"><input type="checkbox" checked={click} onChange={(e) => setClick(e.currentTarget.checked)} /> {zh ? '节拍声' : 'Click track'}</label>
+          <p class="rhythm-note">{zh ? '没有分数，也不会失败。踩偏只是暗一圈。' : 'No score and no failing. A miss just dims one ring.'}</p>
+        </div>
+      )}
     </aside>
   )
 }

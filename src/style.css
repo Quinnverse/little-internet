@@ -1458,3 +1458,26 @@ button.mail-row { cursor: pointer; }
 
 .place-name-toggle { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: .82rem; }
 .place-name-toggle input { width: 18px; height: 18px; min-height: 0; accent-color: #f0b36f; }
+
+/* Rhythm rings on the exercise lawn. Sits on the right under the round buttons; the stretch card steps aside while it is open. */
+.rhythm { position: absolute; z-index: 6; right: 14px; top: calc(72px + env(safe-area-inset-top, 0px)); display: grid; justify-items: end; gap: 8px; max-width: 184px; }
+.rhythm .chip { background: rgba(14, 16, 36, .72); color: #fff3d6; border-color: rgba(255, 233, 184, .35); }
+.rhythm .chip.selected { background: rgba(255, 224, 150, .92); color: #2b1606; }
+.rhythm-body { display: grid; justify-items: center; gap: 8px; padding: 12px; width: 184px; border-radius: 16px; background: rgba(14, 16, 36, .72); color: #fff3d6; backdrop-filter: blur(8px); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
+.rhythm-target { position: relative; width: 104px; height: 104px; display: grid; place-items: center; overflow: visible; }
+.rhythm-target i { position: absolute; inset: 22px; border-radius: 50%; border: 3px solid rgba(255, 233, 184, .95); box-shadow: 0 0 14px rgba(255, 214, 120, .55); }
+.rhythm-target b { position: absolute; inset: 22px; border-radius: 50%; border: 3px solid rgba(255, 190, 120, .9); will-change: transform; }
+.rhythm-hit { width: 100%; min-height: 52px; border-radius: 14px; border: 1px solid #ffdca0; background: linear-gradient(#f6b25d, #d98334); color: #2b1606; font: 800 1.05rem system-ui, sans-serif; touch-action: manipulation; }
+.rhythm-hit:active { transform: translateY(1px); filter: brightness(1.1); }
+.rhythm-pips { display: flex; gap: 4px; }
+.rhythm-pips i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 243, 214, .18); border: 1px solid rgba(255, 233, 184, .35); }
+.rhythm-pips i.lit { background: #ffd27a; box-shadow: 0 0 8px rgba(255, 210, 122, .9); }
+.rhythm-say { margin: 0; min-height: 2.2em; font-size: .82rem; text-align: center; color: #fff3d6; }
+.rhythm-tempo { display: flex; gap: 4px; }
+.rhythm-tempo .chip { min-height: 34px; padding: 0 9px; font-size: .78rem; }
+.rhythm-click { font-size: .78rem; display: flex; gap: 6px; align-items: center; }
+.rhythm-click input { width: auto; min-height: 0; }
+.rhythm-note { margin: 0; font-size: .72rem; opacity: .8; text-align: center; }
+.rhythm.is-on ~ .stretch { display: none; }
+@media (max-width: 700px) { .rhythm { top: calc(64px + env(safe-area-inset-top, 0px)); } .rhythm-body { width: 168px; padding: 10px; gap: 6px; } .rhythm-target { width: 84px; height: 84px; } .rhythm-target i, .rhythm-target b { inset: 18px; } .rhythm-note { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rhythm-hit:active { transform: none; } }
