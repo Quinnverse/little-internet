@@ -192,3 +192,41 @@ WebGL in three open pages starves the next page's load), so the test now closes 
 
 **Honesty fix.** README and steering said a Hunyuan3D prop ships. It no longer does (the Blender bookcase replaced it).
 Both now say the models are made in Blender by script and the Hunyuan pipeline is an unshipped experiment.
+
+## 2026-11-27 to 2026-11-28 — V8 world (Kiro Web sessions on `v8/game-world`)
+
+Written during the work, not afterwards. Evidence for each line is the commit it names; the session transcripts are the
+primary record and are held by the owner's Kiro account, not in this repository.
+
+**How Kiro was used.** The agent worked in a Kiro Web sandbox on a branch cut from `v7/refined-home`: it read the code,
+ran `tsc`, vitest, headless Chromium (Playwright) and a local server, and committed in small steps. Context-gatherer
+sub-agents mapped the v7 code before the first change. Specs, steering and hooks for V8 are in `.kiro/` (`specs/v8-world`,
+`steering/v8-world.md`, `hooks/presence-tests-on-save.json`).
+
+**Decisions Kiro compared, and what was chosen** (`.kiro/specs/v8-world/design.md`). Multiplayer: native WebSocket (`ws`) over
+Socket.IO and Colyseus, because the loop needs rooms of up to 24, a 10 Hz state message and four actions, and nothing else.
+Outdoor places: drawn in code and lazy-loaded (about 15 KB gzip) instead of downloaded models, so the home's first screen does
+not grow.
+
+**Bugs found by looking, not by the first tests.**
+- The home had no portal, so the place graph was not connected; a unit test on "every place reachable" caught it (`e3f7b21`).
+- Arrival points sat inside portal reach, so you bounced straight back; found by walking it in a browser.
+- Night foliage was nearly black and one tree filled a quarter of the plaza view; screenshots showed it, trees now fade when
+  they block the camera (`be0584b`).
+- The wave bubble was an empty ellipse: the emoji has no glyph in a sandbox without an emoji font (`be0584b`).
+- Renaming made you leave and rejoin in other players' views because the client closed the old socket first; fixed by
+  joining on a new socket first (`eb710ea`). The protocol script covers the server side; the browser client's path is not
+  yet exercised.
+- **My own mistake, corrected:** I reported the star hill as checked while the camera panel sat under the title and its
+  "Use camera" button could not be clicked. My tests fed hands through a test hook and never pressed it. Found only when a
+  benchmark clicked the real button (`4183fd5`). The restart benchmark and a hit-test now use the real button.
+- **Second correction:** I had attributed 4 to 7 s of hand start-up to model creation. On the hill (nothing else rendering)
+  the build took 0.6 s; the earlier figure was the 3D home competing for the CPU in software GL.
+
+**Measured, with the environment named.** Headless Chromium, SwiftShader, fake camera, files cached: first hand start 3.97 s
+click to first frame, restarts 1.34 s after the 60 s model reuse (`pool.ts`). Not a real phone.
+
+**Not verified:** any real device, a real hand or camera, Safari, a deployed server (DNS record missing and no SSH key).
+
+**Tooling traps worth remembering.** A `pkill -f` whose pattern appears in its own command line kills the shell. Background
+servers do not survive between tool calls, so a server and its test run in one call. `/tmp` is not shared between calls.
