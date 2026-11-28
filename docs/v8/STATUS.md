@@ -16,7 +16,10 @@ real phone, a real GPU, a real webcam, a real hand, or Safari.** Where a number 
 | Starlight hand play (`src/perception/starlight.ts`, `NightWindow`) | Finger or pinch draws; a fist gathers light that grows with the hold; opening it launches a rocket aimed by the fist's motion and a firework sized by the charge; two hands hold a ball of stars sized by their distance; a held two-hand heart draws a heart. A vanished hand lifts the pen. Keyboard: hold Space then release. Double click for a firework. | 12 unit tests on synthetic landmarks. Browser: synthetic landmarks through the real controller and renderer, screenshots of each stage. **Not a real hand.** |
 | Four-place navigation (`Nav.tsx`) | Dock is Home, Decorate, Bag, World; each opens a tray; "All features" lists all 21 destinations with a line each. Website is World > My website; the 3D computer still opens the desktop. | Screenshots, phone night and desktop day. `e2e-browser` 17/17. |
 | Test speed | B4: 29.95 s to 0.4 s, P7: 90 s to 19 s by comparing bytes with `Buffer.compare` instead of `toEqual` on typed arrays. No timeout raised. | Mutation check: injecting a random byte into `index.html` makes B4 fail. Full suite 238/238. |
-| Preview deployment | `deploy/compose.v8.yaml`, `deploy-v8.sh`, `rollback-v8.sh`, `docs/v8/DEPLOY.md`: own names (li-v8, port 18091), nothing shared with v3. | Scripts parse (`bash -n`). **Never run**: no container runtime here. |
+| World (`src/world/places.ts`, `room3d/outdoor.ts`, `PlaceScreen`, `WorldMap`) | Home, yard, plaza, lantern garden, exercise lawn, star hill as places you walk (or tap) between, with a map. Character, bag and collection state survive moving. Yard door leads home. Outdoor renderer is its own lazy chunk (about 15 KB gzip) so the home's first screen is unchanged. Trees fade when they would block the view. | 17 unit tests on the place graph (every place reachable, arrivals clear of portals). Two Playwright browsers walked home, yard, plaza, garden, hill and back on desktop and phone viewports; the yard door was walked through. |
+| Real presence (`server/presence.ts`, `src/core/presence.ts`, `presenceClient.ts`) | Native WebSocket (`ws`) on `/presence`, one room per public place, 24 people each. Anonymous "Guest XXXX" by default, own name only by opt-in. Wave, heart, cheer, 8 shared lanterns, fireworks on the hill. Rate limit, 1 KB frames, block list, reports go to a file for a human. `/api/presence` returns open-connection counts, nothing invented. A rename hands the seat over with no leave and keeps your position. | 9 unit tests and `scripts/presence-proof.mjs`: 21/21 checks (two clients see each other, position, wave, lantern, leave, reconnect, rename, counts) against a copy of the Docker runtime layout (`docs/v8/evidence/presence-proof.txt`). In browsers: two Chromiums both showed "2 here", saw each other in 3D, and a lantern lit by one showed lit in the other. **Not run over a real network, behind nginx, or with two real devices.** |
+| Fireflies and the jar (`perception/fireflies.ts`, `core/keeps.ts`) | On the star hill, "Catch fireflies": close your hand (or press) on one, carry it, open over the jar to keep it; open anywhere else and it flies off. A hand only grabs after being open, so a fist drifting over one catches nothing. Nothing is shared with others. The jar count is saved in the home's private part (never in exports) and survives a reload. No score, no timer, fireflies drift back in. | 20 unit tests (grab, miss, noisy frame, carry, keep, release, hand lost, pointer path, aspect, privacy projection, jar cap). Browser, desktop and phone viewports: mouse path and synthetic-hand path both catch and keep, count survives reload, jar is whole and overlaps no other control (bounding boxes). **Synthetic landmarks, not a real hand.** |
+| Preview deployment | `deploy/compose.v8.yaml`, `deploy-v8.sh`, `rollback-v8.sh`, `docs/v8/DEPLOY.md`: own names (li-v8, port 18091), nothing shared with v3; a vhost that passes WebSocket upgrades for `/presence`. | Scripts parse (`bash -n`). The runtime layout of the image was reproduced and served (health and WebSocket work). **The image was never built and nothing was deployed**: podman here has no `conmon`, there is no nginx, no SSH key, and `preview-little.quinnverse.tech` has no DNS record yet. See `DEPLOY.md`. |
 
 ### Loading numbers (headless, 10 Mbps emulated, service worker blocked, local server)
 
@@ -52,20 +55,29 @@ date on that point.
 | `e2e-check.mjs` (full 2.0 scenario, `bash scripts/e2e.sh`) | 15 of 17 checks, then stops. Stale in v7: the room has no "export" hotspot, rotate buttons moved into the menu (both fixed); still failing: "second keepsake in the room" and the Journal search label (`Search entries`). Needs the scenario rewritten against v7, not a one-line fix. |
 | The other 11 (`e2e-atelier`, `e2e-camera`, `e2e-mail`, `stability`, `live-check`, `shot-*`, `check-*`, `profile-*`, `rc-perception`) | **Not re-run.** They parse and use the new helpers; whether they pass is unknown. The camera ones also need real hand photos (`HAND_THUMBS`, `HAND_POINT`) that are not in the repo. |
 
-Unit and property tests: 238/238 (`npx vitest --run`), about 2.5 minutes. P4 (27 s) is real work (zip, unzip and scan every
+Unit and property tests: 274/274 (`npx vitest --run`), about 90 seconds. P4 (27 s) is real work (zip, unzip and scan every
 file for leaked private text) and is unchanged.
 
 ## Not started or not done
 
-Public spaces and multiplayer presence (no server code, so no two-client proof exists); world map and the four scenes
-(plaza, meditation garden, exercise lawn, star hill as a place); fireflies, shadow theatre, fog-glass writing, pumpkin
-carving; return-visit changes, event system, demo clock; memory cloud; advent calendar; Together Space; mirror, wardrobe
-and in-room setup; notebook diary and the other per-object interfaces; furniture close-ups and camera collision; a
-controllable resident with sit/read/rest; wardrobe, furniture and plant collections; free-form website editor fixes from the
-V5.2 trial (not re-checked); Boo conversation quality; asset licence list; optional full-resource download; updated README,
-REPORT and DEMO_SCRIPT; Kiro development log for this branch.
+Meditation garden and exercise lawn are places you can stand in with others, but breathing and stretch prompts are only a
+shared clock and there is no ambient-sound or pose work verified beyond the place existing. Gesture play still to do:
+fog-glass writing, shadow theatre, pumpkin carving, music particles, custom fireworks shapes, two-hand heart keepsake, Boo
+gesture. Fireflies exist only on the star hill (not the yard), and caught fireflies do not yet light anything at home.
+Gesture start time: the 4 to 7 s inside `createFromOptions` is still unexplained and unreduced (Worker, WASM precompile,
+singleton reuse across places, adaptive rate not tried). Return-visit changes, event system, demo clock; memory cloud;
+advent calendar; Together Space; mirror, wardrobe and in-room setup; notebook diary and the other per-object interfaces;
+furniture close-ups and camera collision; a controllable resident with sit/read/rest; free-form website editor fixes from
+the V5.2 trial (not re-checked); Boo conversation quality; asset licence list; optional full-resource download; updated
+README, REPORT and DEMO_SCRIPT; Kiro development log for this branch.
+
+Known visual gaps: the bottom hint text is hard to read where an arch glows behind it; the lantern garden and lawn have
+not been reviewed as closely as the plaza, yard and hill.
 
 ## Needs the owner
 
-A real phone (iPhone and Android) for gesture load time, frame rate and recognition, and to judge the feel. A host and
-hostname for the HTTPS preview (see `DEPLOY.md`).
+1. A DNS record `A preview-little.quinnverse.tech -> 124.223.15.11`, and either an SSH key for the sandbox or someone to run
+   the block in `DEPLOY.md` on the server. Port 22 is reachable from here, `~/.ssh` is empty, so nothing can be deployed
+   from here without a key.
+2. A real phone (iPhone and Android) for gesture load time, frame rate and recognition, and to judge the feel. Everything
+   above about hands is synthetic.
