@@ -45,3 +45,15 @@ The locally served MediaPipe Face Landmarker float16 v1 bundle is by Google (Apa
 The CRT controls, vents and speaker grille and the grooved record player are authored in the project's Blender source and distributed under the repository MIT licence. House selection illustrations and browser-synthesised room tone come from this project's earlier experience-integration branch. Owner recordings, album art and photographs are local user media. The reference videos, commercial album covers and game art are not included in the build.
 
 The small wood albedo in `src/room3d/textures/wood-table.jpg` is a resized derivative of Wood Table 001. Photography by Dimitrios Savva, processing by Rico Cilliers. The shipped file is embedded in the room renderer, including offline exports. [Source asset](https://polyhaven.com/a/wood_table_001) · [Poly Haven CC0 asset license](https://polyhaven.com/license).
+
+## V8 additions (checked 2026-11-28 from `node_modules/*/package.json`)
+
+| Item | Version | Licence |
+|---|---|---|
+| `ws` (WebSocket server, runtime on the server only) | 8.23.1 | MIT |
+| `@mediapipe/tasks-vision` (hand and face tracking, loaded only when the owner turns the camera on) | 1.2.3 | Apache-2.0 |
+
+Hand model `public/vision/hand_landmarker.task` (7,819,105 bytes, SHA-256
+`fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`) is Google's MediaPipe Hand Landmarker bundle; its model
+card lists Apache-2.0 (the card was not re-read this session). The outdoor places, the sky, the fireflies and the sounds are
+built in code and synthesised in the browser: no new image, audio or model files were added for V8.

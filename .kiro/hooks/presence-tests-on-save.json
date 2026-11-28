@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run presence and world tests when they change",
+      "trigger": "PostFileSave",
+      "matcher": "(server/presence|src/core/presence|src/world/|src/editor/presenceClient)",
+      "action": {
+        "type": "command",
+        "command": "npx vitest --run tests/presence.test.ts tests/world.test.ts >&2 || exit 1"
+      }
+    }
+  ]
+}
