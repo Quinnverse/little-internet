@@ -147,6 +147,26 @@ const WallPinSchema = z.object({
   size:z.number().min(10).max(70),rotation:z.number().min(-180).max(180),
 })
 export type WallPin=z.infer<typeof WallPinSchema>
+export const MOMENT_KINDS = ['birthday','anniversary','graduation','reunion','thanks','farewell','blessing'] as const
+export type MomentKind = (typeof MOMENT_KINDS)[number]
+
+const MomentSchema = z.object({
+  id,
+  kind:z.enum(MOMENT_KINDS),
+  /** The day it belongs to. The room offers it on that day, and lets you replay it any time after. */
+  day:z.iso.date(),
+  to:z.string().max(48).optional(),
+  message:z.string().max(600),
+  photoId:id.optional(),
+  recordId:id.optional(),
+  /** What the fireworks spell. Kept short because it has to fit inside a small piece of sky. */
+  word:z.string().max(14).optional(),
+  /** Which light the room should be in when it plays. */
+  light:z.enum(['dusk','midnight']).default('midnight'),
+  createdAt:z.string(),
+}).strict()
+export type Moment = z.infer<typeof MomentSchema>
+
 const ProjectShape = {
   privateHome:z.object({
     libraryId:id.optional(),
@@ -155,7 +175,10 @@ const ProjectShape = {
     lightTrigger:z.enum(['enter','lamps','touch']).optional(),wishName:z.string().max(48).optional(),
     sign:z.string().max(48).optional(), wish:z.string().max(240).optional(),
     period:z.enum(['auto','morning','afternoon','dusk','midnight']).optional(), lampsOn:z.boolean().optional(),
-    outfit:z.enum(['warm','cool','hidden']).optional(),paper:id.optional()
+    outfit:z.enum(['warm','cool','hidden']).optional(),paper:id.optional(),
+    // A moment is a ceremony the owner arranged for somebody (or for themselves): what day it is,
+    // the letter that opens it, the photo behind it, and the word the fireworks spell.
+    moments:z.array(MomentSchema).max(120).optional()
   }).optional(),
   schemaVersion: z.literal(SCHEMA_VERSION),
   site: SiteSettingsSchema,
