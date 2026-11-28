@@ -1225,3 +1225,14 @@ button.mail-row { cursor: pointer; }
 .ms.ms-at-candle .candle-wish{grid-row:2/4;grid-column:2}
 .ms.ms-at-candle .ms-candle-stage>.ms-ghost{grid-column:1;justify-self:center}
 .ms.ms-at-candle .ms-candle-stage::before{content:attr(data-line);grid-column:1;grid-row:2;justify-self:end;font:italic 500 clamp(30px,5vw,58px)/1.05 var(--serif);color:#fff1c6;text-align:right;text-shadow:0 0 28px rgba(255,210,130,.55)}
+
+/* ---- 3D night window: the sky is a WebGL scene now, so the old painted gradient goes away. ---- */
+.night-window.night-3d{background:#070a18;cursor:crosshair;outline:none}
+.night-window.night-3d:after{display:none}
+.night-window.night-3d:focus-visible{box-shadow:0 0 0 2px #ffe9b8 inset}
+.night-tools{position:absolute;z-index:3;top:.6rem;right:.6rem;display:flex;gap:.4rem}
+.night-tools .chip{backdrop-filter:blur(8px);background:rgba(14,16,36,.55);color:#fff3d6;border-color:rgba(255,233,184,.35)}
+.night-loading{position:absolute;inset:0;display:grid;place-items:center;color:#ffe9b8;font-style:italic;letter-spacing:.08em;background:#070a18;z-index:2}
+.sheet-sky{width:min(820px,94vw);max-width:min(820px,94vw)}
+.sheet-sky .night-window{height:clamp(300px,58vh,560px)}
+@media (max-width:700px){.sheet-sky{width:100vw;max-width:100vw}.sheet-sky .night-window{height:52vh}}

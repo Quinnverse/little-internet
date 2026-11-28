@@ -36,7 +36,7 @@ export function assetUrl(asset: Asset): string {
   return blobUrl(asset.data, asset.mime)
 }
 
-export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren; wide?: boolean }) {
+export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren; wide?: boolean; sky?: boolean }) {
   useLang()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose()
@@ -45,7 +45,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Com
   }, [props.onClose])
   return (
     <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div class={`sheet${props.wide ? ' sheet-wide' : ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
+      <div class={`sheet${props.wide ? ' sheet-wide' : ''}${props.sky ? ' sheet-sky' : ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
         <div class="sheet-grab" aria-hidden="true" />
         <div class="sheet-head">
           <h2>{props.title}</h2>
