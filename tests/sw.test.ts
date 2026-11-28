@@ -52,6 +52,14 @@ describe('service worker never caches private or closable content', () => {
     expect(sw.takes('https://little.example/'+path)).toBe(true)
   })
 
+  it.each(['vision/7fdfd2ea30f3bf06/hand_landmarker.task','vision/7fdfd2ea30f3bf06/wasm/vision_wasm_internal.wasm'])('caches the content-hashed asset %s',path=>{
+    expect(sw.takes('https://little.example/'+path)).toBe(true)
+  })
+
+  it.each(['vision/not-a-hash/hand_landmarker.task','vision/7fdfd2ea30f3bf06/other.task','vision/7fdfd2ea30f3bf06/hand_landmarker.task?x=1'])('does not take over %s',path=>{
+    expect(sw.takes('https://little.example/'+path)).toBe(false)
+  })
+
   it('ignores other origins and non-GET requests', () => {
     expect(sw.takes('https://elsewhere.example/x')).toBe(false)
     expect(sw.takes('https://little.example/', 'POST')).toBe(false)

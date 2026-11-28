@@ -1,3 +1,4 @@
+import { preloadVision } from './assets.ts'
 import { GestureRecognizer } from './recognizer.ts'
 import { createHandTracker, type HandTracker } from './tracker.ts'
 import type { Hand, PerceptionEvent } from './types.ts'
@@ -73,15 +74,19 @@ export class CameraSession {
     activeCamera?.stop()
     activeCamera = this
     const epoch=++this.epoch
-    for(const key of ['start','hand-resolver-start','hand-resolver-ready','hand-graph-ready','first-frame','first-action','feedback-frame'])performance.clearMarks('li-'+key)
+    for(const key of ['start','permission-ready','play-ready','hand-resolver-start','hand-resolver-ready','hand-graph-ready','hand-warm','face-ready','first-frame','first-action','feedback-frame'])performance.clearMarks('li-'+key)
     performance.mark('li-start')
     this.firstFrame=true;this.firstAction=true
     this.lastVideoTime = -1
     this.cb.onState('asking')
+    // Model downloads do not need the camera, so they start now and run while the permission prompt is open.
+    // If the owner says no, the files are simply cached for next time. Nothing is created until permission is granted.
+    const preloading = preloadVision({ hands: this.cb.hands !== false, face: !!this.cb.onFace }).catch(() => undefined)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false })
       if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
       this.stream=stream
+      performance.mark('li-permission-ready')
     } catch (e) {
       if(epoch!==this.epoch)return
       activeCamera = null
@@ -94,21 +99,22 @@ export class CameraSession {
       this.video.muted = true
       this.video.playsInline = true
       await this.video.play()
+      performance.mark('li-play-ready')
       if(epoch!==this.epoch)return
-      if (this.cb.hands !== false) {
-        this.cb.onStage?.('Hand model · 手部模型')
-        const tracker = await createHandTracker('VIDEO', this.cb.preferCPU)
-        if (epoch !== this.epoch) { tracker.close(); return }
-        this.tracker = tracker
-      }
-      if(this.cb.onFace){
-        this.cb.onStage?.('Face model · 面部模型')
-        const {createFaceTracker}=await import('./face.ts')
-        if(epoch!==this.epoch)return
-        const face=await createFaceTracker()
-        if(epoch!==this.epoch){face.close();return}
-        this.face=face
-      }
+      this.cb.onStage?.('Getting ready · 准备中')
+      await preloading
+      if(epoch!==this.epoch)return
+      // Hand and face graphs are built side by side; each closes itself if the session was stopped meanwhile.
+      const [handR, faceR] = await Promise.allSettled([
+        this.cb.hands !== false ? createHandTracker('VIDEO', this.cb.preferCPU) : Promise.resolve(null),
+        this.cb.onFace ? import('./face.ts').then((m) => m.createFaceTracker()) : Promise.resolve(null),
+      ])
+      const tracker = handR.status === 'fulfilled' ? handR.value : null
+      const face = faceR.status === 'fulfilled' ? faceR.value : null
+      const failed = handR.status === 'rejected' ? handR.reason : faceR.status === 'rejected' ? faceR.reason : null
+      if (failed || epoch !== this.epoch) { tracker?.close(); face?.close(); if (failed && epoch === this.epoch) throw failed; return }
+      if (tracker) this.tracker = tracker
+      if (face) { this.face = face; performance.mark('li-face-ready') }
     } catch (e) {
       if(epoch!==this.epoch)return
       this.stop()

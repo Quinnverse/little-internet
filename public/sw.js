@@ -6,7 +6,7 @@
 const PREVIEW_CACHE = 'li-preview'
 const SHELL_CACHE = 'li-shell-v2'
 const VISION_CACHE='li-vision-'+new URL(self.location.href).searchParams.get('vision')
-const VISION_FILES=/^vision\/(?:hand_landmarker\.task|face_landmarker\.task|wasm\/vision_wasm_(?:module_)?internal\.(?:js|wasm))$/
+const VISION_FILES=/^vision\/(?:[0-9a-f]{16}\/)?(?:hand_landmarker\.task|face_landmarker\.task|wasm\/vision_wasm_(?:module_)?internal\.(?:js|wasm))$/
 const NEVER = /(^|\/)(api|ring|vision)(\/|$)|\/healthz$|\/@[a-z0-9-]+(\/|$)/
 
 self.addEventListener('install', () => self.skipWaiting())

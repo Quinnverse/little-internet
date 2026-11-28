@@ -1273,3 +1273,6 @@ button.mail-row { cursor: pointer; }
 .rg-timeline button:hover{background:#0000000a}
 .rg-timeline img{width:44px;height:34px;object-fit:cover;border-radius:4px}
 @media (max-width:520px){.rg-cards{grid-template-columns:1fr}.rg-card{min-height:0;flex-direction:row;align-items:center}.rg-card img{width:72px;flex:none}}
+
+/* real download progress for the camera models */
+.cam-dl progress { width: 9em; height: 0.6em; vertical-align: middle; accent-color: var(--accent); }

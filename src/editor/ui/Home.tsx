@@ -1,3 +1,4 @@
+import { prefetchVisionWhenIdle } from '../../perception/assets.ts'
 import { dayPart, formatClock, worldTimeOf } from '../../core/worldclock.ts'
 import {stopAmbient} from './sfx.ts'
 import {TapeShelf} from './TapeShelf.tsx'
@@ -118,6 +119,10 @@ export function Home(props: { ctx: Ctx }) {
   const [decorating, setDecorating] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [view, setView] = useState<RoomView | null>(null)
+  // Once the room is up and the browser is idle, fetch the hand-tracking files so "Use camera" does not start
+  // from zero. Skipped on data saver, slow or cellular connections. It only downloads; no camera is touched.
+  const roomUp = view !== null
+  useEffect(() => (roomUp ? prefetchVisionWhenIdle() : undefined), [roomUp])
   const [flat, setFlat] = useState(() => flatPref() || sceneFailed())
   // Quiet by default: names and markers show on hover/focus, or when the owner asks (Hints button or Settings).
   const [assistAlways, setAssistAlways] = useState(assistPref())

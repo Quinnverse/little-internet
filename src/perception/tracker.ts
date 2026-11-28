@@ -1,3 +1,4 @@
+import { loadFileset, loadKit, loadModel } from './assets.ts'
 import type { Hand } from './types.ts'
 
 /**
@@ -11,16 +12,16 @@ export type HandTracker = {
   close: () => void
 }
 
-const url = (p: string) => new URL(p, document.baseURI).href
-
 export async function createHandTracker(mode: 'VIDEO' | 'IMAGE' = 'VIDEO', preferCPU = false): Promise<HandTracker> {
-  const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision')
+  const kit = await loadKit()
   performance.mark('li-hand-resolver-start')
-  const fileset = await FilesetResolver.forVisionTasks(url('vision/wasm'))
+  // Engine files and model bytes download in parallel and are shared with anything else that asked first.
+  const [fileset, modelBytes] = await Promise.all([loadFileset(), loadModel('hand_landmarker.task')])
   performance.mark('li-hand-resolver-ready')
   const make = (delegate: 'GPU' | 'CPU') =>
-    HandLandmarker.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath: url('vision/hand_landmarker.task'), delegate },
+    kit.HandLandmarker.createFromOptions(fileset, {
+      // A fresh view each time: a failed GPU attempt must not leave the CPU fallback without its model.
+      baseOptions: { modelAssetBuffer: new Uint8Array(modelBytes), delegate },
       runningMode: mode,
       numHands: 2,
       minHandDetectionConfidence: 0.5,
@@ -38,6 +39,18 @@ export async function createHandTracker(mode: 'VIDEO' | 'IMAGE' = 'VIDEO', prefe
   }
   performance.mark('li-hand-graph-ready',{detail:{delegate}})
   let lastTs = -1
+  if (mode === 'VIDEO') {
+    // The first real inference pays for shader compilation and buffer allocation. Pay it on a blank frame now,
+    // while the owner is still looking at "getting ready", not on their first wave.
+    try {
+      const blank = document.createElement('canvas')
+      blank.width = blank.height = 64
+      lm.detectForVideo(blank, (lastTs = 1))
+    } catch {
+      /* a failed warm-up only means the first frame is slower */
+    }
+    performance.mark('li-hand-warm')
+  }
   return {
     delegate,
     detect(source, ts) {

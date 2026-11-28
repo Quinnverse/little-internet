@@ -311,6 +311,9 @@ export function createApp(opts: AppOptions): {
   const squeezed = new Map<string, Buffer>()
   const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.xml', '.svg', '.webmanifest'])
 
+  /** `/vision/<16 hex>/...`: the directory name is a hash of the files, so the bytes behind a URL never change. */
+  const HASHED_VISION = /^\/vision\/[0-9a-f]{16}\//
+
   function serveFile(req: IncomingMessage, res: ServerResponse, root: string, rel: string, fallbackIndex = true, immutable = false) {
     const abs = resolve(root, `.${sep}${normalize(rel)}`)
     if (abs !== root && !abs.startsWith(root + sep)) throw new HttpError(404, 'Not found')
@@ -339,14 +342,14 @@ export function createApp(opts: AppOptions): {
       Vary: 'Accept-Encoding',
     }
     // Vision assets have stable filenames. Validate the local copy before transferring megabytes again.
-    if(root===resolve(opts.appDir??'') && rel.startsWith('/vision/') && !range){
+    if(root===resolve(opts.appDir??'') && rel.startsWith('/vision/') && !HASHED_VISION.test(rel) && !range){
       const tag='W/"'+st.size.toString(16)+'-'+Math.floor(st.mtimeMs).toString(16)+'"'
       headers.ETag=tag
       if(req.headers['if-none-match']===tag){res.writeHead(304,headers);return void res.end()}
     }
     const ext = extname(file).toLowerCase()
     const accept = String(req.headers['accept-encoding'] ?? '')
-    if(!range && root===resolve(opts.appDir??'') && rel.startsWith('/vision/wasm/') && ext==='.wasm' && /\bbr\b/.test(accept) && existsSync(file+'.br')){
+    if(!range && root===resolve(opts.appDir??'') && /^\/vision\/(?:[0-9a-f]{16}\/)?wasm\//.test(rel) && ext==='.wasm' && /\bbr\b/.test(accept) && existsSync(file+'.br')){
       headers['Content-Encoding']='br'
       headers['Content-Length']=statSync(file+'.br').size
       res.writeHead(200,headers)
@@ -682,7 +685,7 @@ export function createApp(opts: AppOptions): {
     }
 
     // The editor app.
-    if (opts.appDir) return serveFile(req, res, resolve(opts.appDir), path === '/' ? '/index.html' : path, true, path.startsWith('/assets/'))
+    if (opts.appDir) return serveFile(req, res, resolve(opts.appDir), path === '/' ? '/index.html' : path, true, path.startsWith('/assets/') || HASHED_VISION.test(path))
     throw new HttpError(404, 'Not found')
   }
 

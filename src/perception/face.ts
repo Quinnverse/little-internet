@@ -1,11 +1,12 @@
+import {loadFileset,loadKit,loadModel} from './assets.ts'
 /** Local motion cues only. No face embeddings, persistence or emotion inference. */
 export type FaceCue = 'smile' | 'blink' | 'left' | 'right'
 export type FaceTracker = { readonly present:boolean; detect(video:HTMLVideoElement,time:number):FaceCue|null; close():void }
 export async function createFaceTracker():Promise<FaceTracker>{
- const {FaceLandmarker,FilesetResolver}=await import('@mediapipe/tasks-vision')
- const files=await FilesetResolver.forVisionTasks(new URL('vision/wasm',document.baseURI).href)
- const model=await FaceLandmarker.createFromOptions(files,{
-  baseOptions:{modelAssetPath:new URL('vision/face_landmarker.task',document.baseURI).href,delegate:'CPU'},
+ const kit=await loadKit()
+ const [files,bytes]=await Promise.all([loadFileset(),loadModel('face_landmarker.task')])
+ const model=await kit.FaceLandmarker.createFromOptions(files,{
+  baseOptions:{modelAssetBuffer:new Uint8Array(bytes),delegate:'CPU'},
   runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:.75,minFacePresenceConfidence:.75,minTrackingConfidence:.7,
   outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true,
  })

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { onVisionProgress, type LoadProgress } from '../../perception/assets.ts'
 import { cameraSupported, CameraSession, type CamHint, type CamState } from '../../perception/camera.ts'
 import { ContextRouter, type Action, type Mode } from '../../perception/router.ts'
 import type { Hand, PerceptionEvent } from '../../perception/types.ts'
@@ -14,6 +15,9 @@ import { Icon } from './icons.tsx'
  */
 export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; mode: Mode; onAction: (a: Action) => void; hint: string; immersive?:boolean; softwareRenderer?:boolean; onFace?:(cue:import('../../perception/face.ts').FaceCue)=>void }) {
   const [stage,setStage]=useState(''),[mirror,setMirror]=useState(true)
+  // Real bytes of the model that is downloading right now (nothing is shown when it is already cached).
+  const [dl, setDl] = useState<LoadProgress | null>(null)
+  useEffect(() => onVisionProgress((p) => setDl(p.phase === 'model' ? p : null)), [])
   const [state, setState] = useState<CamState>('off')
   const [msg, setMsg] = useState('')
   const [hint, setHint] = useState<CamHint>('ok')
@@ -144,6 +148,11 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
       </div>
       {state === 'off' && !msg && <p class="muted small">{ta('cam.privacy')}</p>}
       {state === 'asking' && <p class="muted small" role="status">{ta('cam.asking')}</p>}
+      {(state === 'loading' || state === 'asking') && dl?.total && dl.loaded !== undefined && dl.loaded < dl.total && (
+        <p class="muted small cam-dl" role="status">
+          <progress max={dl.total} value={dl.loaded} aria-label={ta('cam.loading')} /> {Math.round((dl.loaded / dl.total) * 100)}% · {(dl.loaded / 1048576).toFixed(1)} / {(dl.total / 1048576).toFixed(1)} MB
+        </p>
+      )}
       {state === 'loading' && <p class="muted small" role="status">{ta('cam.loading')} {stage}</p>}
       {state === 'error' && <p class="error small" role="alert">{msg}</p>}
       {live && state !== 'asking' && <button class="btn btn-small" aria-expanded={preview} onClick={()=>setPreview(!preview)}>
