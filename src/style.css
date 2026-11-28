@@ -1347,6 +1347,9 @@ button.mail-row { cursor: pointer; }
 .night-cam .cam-preview { width: 100%; margin: .3rem 0 0; }
 .night-cam .cam-feedback { text-align: left; }
 @media (max-width: 700px) { .night-cam { width: min(13rem, 56%); } }
+/* On the star hill the title block owns the top-left corner, so the camera panel sits below it, and narrower on a phone so it stays clear of the jar. */
+.place-hill .night-cam { top: 7.6rem; max-height: calc(100% - 16rem); }
+@media (max-width: 700px) { .place-hill .night-cam { top: 6.4rem; width: min(11rem, 46%); } }
 
 /* ================= four places, each a small tray ================= */
 .dock-four { gap: 2px; padding: 6px; }

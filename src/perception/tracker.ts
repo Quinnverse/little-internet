@@ -1,4 +1,5 @@
 import { loadFileset, loadKit, loadModel } from './assets.ts'
+import { Pool } from './pool.ts'
 import type { Hand } from './types.ts'
 
 /**
@@ -12,7 +13,32 @@ export type HandTracker = {
   close: () => void
 }
 
+/**
+ * How long a hand model stays loaded after the last camera that used it stopped. Long enough to turn hands off and on, or
+ * walk from one place to another and use them there, without paying the start-up cost again; short enough that the memory
+ * is given back if nobody comes back.
+ */
+export const HAND_IDLE_MS = 60_000
+
+const pool = new Pool<HandTracker>(HAND_IDLE_MS)
+
+/**
+ * A hand tracker. Live video ones are shared: the first call builds it, later calls (while it is in use or shortly after)
+ * get the same one at once. `close()` gives it back; it is really closed after `HAND_IDLE_MS` with nobody using it.
+ */
 export async function createHandTracker(mode: 'VIDEO' | 'IMAGE' = 'VIDEO', preferCPU = false): Promise<HandTracker> {
+  if (mode !== 'VIDEO') return buildHandTracker(mode, preferCPU)
+  const before = pool.size
+  const h = await pool.acquire(`${mode}:${preferCPU}`, () => buildHandTracker(mode, preferCPU))
+  if (before > 0) performance.mark('li-hand-reused')
+  const t = h.value
+  return { delegate: t.delegate, detect: t.detect, close: h.release }
+}
+
+/** Closes every shared tracker that nobody is using right now (for tests and a "free memory" control). */
+export const dropIdleHandTrackers = () => pool.drain()
+
+async function buildHandTracker(mode: 'VIDEO' | 'IMAGE', preferCPU: boolean): Promise<HandTracker> {
   const kit = await loadKit()
   performance.mark('li-hand-resolver-start')
   // Engine files and model bytes download in parallel and are shared with anything else that asked first.
