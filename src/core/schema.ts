@@ -153,6 +153,10 @@ const WallPinSchema = z.object({
   size:z.number().min(10).max(70),rotation:z.number().min(-180).max(180),
 })
 export type WallPin=z.infer<typeof WallPinSchema>
+/** Something the owner caught or made while playing outside. Private: it lives in `privateHome`, which never leaves the browser or enters an export. */
+export const KEEP_KINDS = ['firefly'] as const
+export const KeepSchema = z.object({ id, kind: z.enum(KEEP_KINDS), place: z.string().max(24), at: z.string().max(40) })
+export type Keep = z.infer<typeof KeepSchema>
 export const MOMENT_KINDS = ['birthday','anniversary','graduation','reunion','thanks','farewell','blessing'] as const
 export type MomentKind = (typeof MOMENT_KINDS)[number]
 
@@ -184,7 +188,9 @@ const ProjectShape = {
     outfit:z.enum(['warm','cool','hidden']).optional(),paper:id.optional(),
     // A moment is a ceremony the owner arranged for somebody (or for themselves): what day it is,
     // the letter that opens it, the photo behind it, and the word the fireworks spell.
-    moments:z.array(MomentSchema).max(120).optional()
+    moments:z.array(MomentSchema).max(120).optional(),
+    /** Fireflies caught in the jar, and later other keepsakes from play. */
+    keeps:z.array(KeepSchema).max(300).optional()
   }).optional(),
   schemaVersion: z.literal(SCHEMA_VERSION),
   site: SiteSettingsSchema,

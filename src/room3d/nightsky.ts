@@ -146,6 +146,16 @@ export class NightSky {
     this.group.add(this.points)
     this.sparkMat = mat
 
+    // --- the catchable fireflies and the hand cursor: a few dozen points, rewritten by `setFlies`.
+    const fgeo2 = new THREE.BufferGeometry()
+    fgeo2.setAttribute('position', new THREE.BufferAttribute(this.flyPos, 3).setUsage(THREE.DynamicDrawUsage))
+    fgeo2.setAttribute('aColor', new THREE.BufferAttribute(this.flyCol, 3).setUsage(THREE.DynamicDrawUsage))
+    fgeo2.setAttribute('aSize', new THREE.BufferAttribute(this.flySiz, 1).setUsage(THREE.DynamicDrawUsage))
+    fgeo2.setDrawRange(0, 0)
+    this.flyPts = new THREE.Points(fgeo2, mat)
+    this.flyPts.frustumCulled = false
+    this.group.add(this.flyPts)
+
     // Lights for the lawn only; everything else is unlit.
     this.group.add(new THREE.HemisphereLight('#3a3a6a', '#0a0a14', 0.6))
     const moonLight = new THREE.DirectionalLight('#cfd6ff', 0.8)
@@ -156,6 +166,10 @@ export class NightSky {
     this.camera.lookAt(0, 4, -40)
   }
   private fireflies!: THREE.Points
+  private flyPts!: THREE.Points
+  private flyPos = new Float32Array(48 * 3)
+  private flyCol = new Float32Array(48 * 3)
+  private flySiz = new Float32Array(48)
   private sparkMat!: THREE.ShaderMaterial
 
   resize(w: number, h: number, dpr: number) {
@@ -207,6 +221,40 @@ export class NightSky {
     }
     if (word) this.spell(word, p)
     this.onSpent?.(Math.round(354 * k))
+  }
+
+  /**
+   * The fireflies to catch, and the cursor (a hand or a pointer) if there is one. Sky coordinates, -1..1.
+   * `held` glows brighter; the cursor is a small pale light that tightens when closed.
+   */
+  setFlies(list: readonly { x: number; y: number; kind: 'fly' | 'held' | 'cursor'; seed?: number; closed?: boolean }[]) {
+    const n = Math.min(list.length, 48)
+    for (let i = 0; i < n; i++) {
+      const f = list[i]!
+      const p = this.screenToWorld(f.x, f.y, 11)
+      this.flyPos[i * 3] = p.x; this.flyPos[i * 3 + 1] = p.y; this.flyPos[i * 3 + 2] = p.z
+      const tw = 0.7 + 0.3 * Math.sin(this.t * 3.1 + (f.seed ?? 0) * 5)
+      let r = 1, g = 0.9, b = 0.42, size = 1.7 * tw
+      if (f.kind === 'held') { r = 1; g = 0.97; b = 0.6; size = 3.2 }
+      else if (f.kind === 'cursor') { r = 0.8; g = 0.86; b = 1; size = f.closed ? 0.7 : 1.25 }
+      this.flyCol[i * 3] = r; this.flyCol[i * 3 + 1] = g; this.flyCol[i * 3 + 2] = b
+      this.flySiz[i] = size
+    }
+    const geo = this.flyPts.geometry
+    geo.attributes.position.needsUpdate = true
+    geo.attributes.aColor.needsUpdate = true
+    geo.attributes.aSize.needsUpdate = true
+    geo.setDrawRange(0, n)
+  }
+
+  /** A small shower of warm light where something was kept. */
+  sparkle(nx: number, ny: number) {
+    const p = this.screenToWorld(nx, ny, 11)
+    const n = this.reduced ? 6 : 18
+    for (let i = 0; i < n; i++) {
+      const th = Math.random() * Math.PI * 2, r = 0.6 + Math.random() * 1.6
+      this.spawn(p.x, p.y, p.z, Math.cos(th) * r, Math.sin(th) * r + 0.6, (Math.random() - 0.5) * 0.4, 0.9 + Math.random() * 0.7, 50 + Math.random() * 14, 0.7, 0.5, 0.35)
+    }
   }
 
   /** The hand left the sky (or changed what it is doing): the next stroke starts fresh instead of joining the last one. */

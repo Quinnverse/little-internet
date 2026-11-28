@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { addKeep, countKeeps } from '../../core/keeps.ts'
 import type { Peer } from '../../core/presence.ts'
+import { FireflyGame, jarFor, type FlyEvent } from '../../perception/fireflies.ts'
 import { Starlight, type SkyCommand, type StarPose } from '../../perception/starlight.ts'
 import type { Hand } from '../../perception/types.ts'
 import { NightSky } from '../../room3d/nightsky.ts'
@@ -25,6 +27,13 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   const client = useRef<PresenceClient | null>(null)
   const ctl = useRef(new Starlight())
   const space = useRef(0)
+  const game = useRef(new FireflyGame())
+  const [aspect, setAspect] = useState(1.6)
+  const [mode, setMode] = useState<'sky' | 'flies'>('sky')
+  const modeRef = useRef(mode)
+  modeRef.current = mode
+  const ctxRef = useRef(props.ctx)
+  ctxRef.current = props.ctx
   const lastPointer = useRef<[number, number]>([0, -0.2])
   const [ready, setReady] = useState(false)
   const [sensing, setSensing] = useState(false)
@@ -54,6 +63,8 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
         if (!w || !h) return
         renderer.setSize(w, h, false)
         s.resize(w, h, renderer.getPixelRatio())
+        game.current.aspect = w / h
+        setAspect(w / h)
       }
       resize()
       ro = new ResizeObserver(resize)
@@ -62,7 +73,17 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
       const loop = (now: number) => {
         if (disposed) return
         raf = requestAnimationFrame(loop)
-        s.update(Math.min(0.05, (now - prev) / 1000))
+        const dt = Math.min(0.05, (now - prev) / 1000)
+        s.update(dt)
+        if (modeRef.current === 'flies') {
+          const g = game.current
+          g.update(dt)
+          s.setFlies([
+            ...g.flies.map((f) => ({ x: f.x, y: f.y, kind: 'fly' as const, seed: f.ph })),
+            ...(g.held ? [{ x: g.held.x, y: g.held.y, kind: 'held' as const }] : []),
+            ...(g.cursor ? [{ x: g.cursor.x, y: g.cursor.y, kind: 'cursor' as const, closed: g.cursor.closed }] : []),
+          ])
+        } else s.setFlies([])
         prev = now
         renderer.render(s.group, s.camera)
       }
@@ -128,16 +149,37 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
       }
     }
   }
+  function playFlies(events: FlyEvent[]) {
+    for (const e of events) {
+      if (e.type === 'catch') { primeSound(); sfx('chime') }
+      else if (e.type === 'keep') {
+        primeSound()
+        sfx('lamp')
+        { const j = jarFor(game.current.aspect); sky.current?.sparkle(j.x, j.y) }
+        // Saved with the home, privately. The id is random; the time is the real time.
+        const id = 'f' + crypto.randomUUID().replaceAll('-', '').slice(0, 12)
+        ctxRef.current.apply(addKeep({ id, kind: 'firefly', place: 'hill', at: new Date().toISOString() }))
+      }
+    }
+  }
   const feed = (hands: readonly Hand[]) => {
+    if (modeRef.current === 'flies') return playFlies(game.current.feed(hands))
     apply(ctl.current.feed(hands, performance.now()))
     if (ctl.current.pose !== pose) setPose(ctl.current.pose)
   }
   useEffect(() => {
     if (!sensing) {
       apply(ctl.current.reset())
+      playFlies(game.current.reset())
       setPose('none')
     }
   }, [sensing])
+  useEffect(() => {
+    // A fist means "gather light" in one mode and "catch" in the other, so nothing may carry over.
+    apply(ctl.current.reset())
+    playFlies(game.current.reset())
+    sky.current?.lift()
+  }, [mode])
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!space.current) return
@@ -148,9 +190,10 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   useEffect(() => {
     const env = (import.meta as unknown as { env?: { DEV?: boolean; MODE?: string } }).env
     if (!env?.DEV && env?.MODE !== 'e2e') return
-    const w = window as unknown as { __liFeedHands?: typeof feed }
+    const w = window as unknown as { __liFeedHands?: typeof feed; __liFlies?: unknown }
     w.__liFeedHands = feed
-    return () => void delete w.__liFeedHands
+    w.__liFlies = { game: game.current, mode: () => modeRef.current, kept: () => countKeeps(ctxRef.current.project, 'firefly') }
+    return () => { delete w.__liFeedHands; delete w.__liFlies }
   })
 
   const ndc = (e: { clientX: number; clientY: number }) => {
@@ -159,6 +202,8 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   }
   const onControl = (e: { target: EventTarget | null }) => !!(e.target as HTMLElement | null)?.closest?.('button, input, label, a, .night-cam, .place-top, .place-do')
 
+  const kept = countKeeps(project, 'firefly')
+  const jar = jarFor(aspect)
   const count = others.length + (status === 'live' ? 1 : 0)
   const line =
     status === 'live' ? (count <= 1 ? (zh ? '现在只有你' : 'Just you right now') : zh ? `${count} 人在山丘上` : `${count} on the hill`)
@@ -183,10 +228,11 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           const [x, y] = lastPointer.current
           apply([{ type: 'launch', x, y, tx: x, ty: Math.min(0.9, y + 0.55), power: Math.min(1, 0.25 + (held / 1500) * 0.75) }])
         }}
-        onPointerDown={(e) => { if (onControl(e)) return; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const [x, y] = ndc(e); lastPointer.current = [x, y]; sky.current?.lift(); sky.current?.draw(x, y) }}
-        onPointerMove={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); lastPointer.current = [x, y]; if (e.buttons) sky.current?.draw(x, y) }}
-        onPointerUp={() => sky.current?.lift()}
-        onDblClick={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); primeSound(); sfx('boom'); sky.current?.burst(x, y, undefined, 0.7); client.current?.burst(x, y, 0.7) }}
+        onPointerDown={(e) => { if (onControl(e)) return; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const [x, y] = ndc(e); lastPointer.current = [x, y]; if (mode === 'flies') return playFlies(game.current.pointerDown(x, y)); sky.current?.lift(); sky.current?.draw(x, y) }}
+        onPointerMove={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); lastPointer.current = [x, y]; if (mode === 'flies') return playFlies(game.current.pointerMove(x, y)); if (e.buttons) sky.current?.draw(x, y) }}
+        onPointerUp={() => { if (mode === 'flies') return playFlies(game.current.pointerUp()); sky.current?.lift() }}
+        onPointerCancel={() => { if (mode === 'flies') playFlies(game.current.reset()) }}
+        onDblClick={(e) => { if (onControl(e) || mode === 'flies') return; const [x, y] = ndc(e); primeSound(); sfx('boom'); sky.current?.burst(x, y, undefined, 0.7); client.current?.burst(x, y, 0.7) }}
       />
       {!ready && <div class="place-loading">{zh ? '抬头…' : 'looking up…'}</div>}
 
@@ -203,13 +249,24 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
       </header>
 
       <nav class="place-do" aria-label={zh ? '在这里可以做的事' : 'What you can do here'}>
-        <button type="button" class="chip place-chip" onClick={() => setSensing(!sensing)}>{sensing ? (zh ? '关掉手势' : 'Stop the camera') : zh ? '用手势画星光' : 'Paint with your hands'}</button>
+        <button type="button" class="chip place-chip" onClick={() => setSensing(!sensing)}>{sensing ? (zh ? '关掉手势' : 'Stop the camera') : mode === 'flies' ? (zh ? '用手来抓' : 'Use your hands') : zh ? '用手势画星光' : 'Paint with your hands'}</button>
+        <button type="button" class={`chip place-chip ${mode === 'flies' ? 'is-on' : ''}`} aria-pressed={mode === 'flies'} onClick={() => setMode(mode === 'flies' ? 'sky' : 'flies')}>{mode === 'flies' ? (zh ? '回到星光' : 'Back to starlight') : zh ? '抓萤火虫' : 'Catch fireflies'}</button>
         <button type="button" class="chip place-chip" onClick={() => { const [x, y] = lastPointer.current; primeSound(); sfx('boom'); sky.current?.burst(x, Math.max(0.1, y + 0.3), undefined, 0.8); client.current?.burst(x, Math.max(0.1, y + 0.3), 0.8) }}>{zh ? '放一束烟花' : 'Let one go'}</button>
       </nav>
+      {mode === 'flies' && (
+        <div class="hill-jar" style={{ left: `${((jar.x + 1) / 2) * 100}%`, top: `${((1 - jar.y) / 2) * 100}%`, height: `${jar.r * 100}%` }} role="img" aria-label={zh ? `玻璃罐，里面有 ${kept} 只萤火虫` : `Glass jar with ${kept} fireflies`}>
+          <b>{kept}</b>
+        </div>
+      )}
       {sensing && <div class="night-cam"><CameraControl mode="boo" hint="Starlight" onHands={feed} onAction={() => undefined} /></div>}
-      <p class="place-hint">{sensing ? hint(pose, zh) : zh ? '拖动画星光 · 双击放烟花 · 按住空格聚光，松开放出' : 'Drag to draw starlight · double-click for fireworks · hold Space to gather, release to let go'}</p>
+      <p class="place-hint">{mode === 'flies' ? fliesHint(sensing, zh) : sensing ? hint(pose, zh) : zh ? '拖动画星光 · 双击放烟花 · 按住空格聚光，松开放出' : 'Drag to draw starlight · double-click for fireworks · hold Space to gather, release to let go'}</p>
     </div>
   )
+}
+
+function fliesHint(sensing: boolean, zh: boolean): string {
+  if (sensing) return zh ? '张开手靠近萤火虫，握拳抓住，带到罐子上方张开手放进去；在别处张开它就飞走了' : 'Open your hand near a firefly, close it to catch, carry it over the jar and open to keep it. Open it anywhere else and it flies off'
+  return zh ? '按住萤火虫，拖到罐子里松开；松开在别处它就飞走了。想用手，就打开摄像头' : 'Press a firefly, drag it to the jar and let go. Let go anywhere else and it flies off. To use your hands, turn the camera on'
 }
 
 function hint(p: StarPose, zh: boolean): string {
