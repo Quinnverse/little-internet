@@ -110,7 +110,7 @@ export class RoomView {
   private opts: ViewOptions
   private root = new THREE.Group()
   // DEV-only handle so a probe can name the mesh that is the wrong colour instead of guessing.
-  expose() { if (import.meta.env.DEV) { const w = window as unknown as Record<string, unknown>; w.__room = this.root; w.__cam = this.camera; w.THREE = THREE } }
+  expose() { if (import.meta.env.DEV) { const w = window as unknown as Record<string, unknown>; w.__room = this.root; w.__cam = this.camera; w.THREE = THREE; w.__view = this } }
   private dynamic = new THREE.Group()
   private shell!: Shell
   private ctx: BuildCtx = { lamps: [], glows: [], winds: [], drawers: [] }
@@ -1143,6 +1143,59 @@ export class RoomView {
     else this.renderer.render(this.scene, this.camera)
   }
 
+  /**
+   * A turntable is not a spinning disc: it is a platter coming up to speed while a tone arm swings over
+   * and drops. Both halves take about a second, which is the whole reason putting a record on feels
+   * like something you did rather than something that happened.
+   */
+  private deck: { pivot: THREE.Object3D | null; spin: number; speed: number; arm: number; dropped: boolean } | null = null
+  private setupDeck() {
+    if (this.deck) return this.deck
+    // The kit is flattened into the root with an `hs_` prefix on the group, so the parts are found by
+    // their own names rather than through a parent that is not named the way the source file names it.
+    const disc = this.root.getObjectByName('record')
+    const arm = this.root.getObjectByName('tone-arm')
+    const head = this.root.getObjectByName('head-shell')
+    const base = this.root.getObjectByName('arm-base')
+    let pivot: THREE.Object3D | null = null
+    if (arm && head && base) {
+      // Swing both halves around the arm's base, not around their own centres, or the needle slides sideways.
+      pivot = new THREE.Group()
+      pivot.position.copy(base.position)
+      arm.parent!.add(pivot)
+      pivot.attach(arm)
+      pivot.attach(head)
+      pivot.userData.rest = pivot.rotation.y
+      pivot.userData.restY = pivot.position.y
+    }
+    // The loop runs before the room is assembled, so a miss is not a verdict: try again next frame.
+    if (!pivot || !disc) return { pivot: null, spin: 0, speed: 0, arm: 0, dropped: false }
+    this.deck = { pivot, spin: 0, speed: 0, arm: 0, dropped: false }
+    this.deckSpinNode = disc
+    return this.deck
+  }
+  private deckSpinNode: THREE.Object3D | null = null
+  private updateDeck(dt: number) {
+    const d = this.setupDeck()
+    const target = this.recordPlaying ? 3.49 : 0
+    const ease = 1 - Math.exp(-dt * (this.recordPlaying ? 4.2 : 2.4))
+    d.speed += (target - d.speed) * ease
+    if (d.speed > 0.002 && this.deckSpinNode) this.deckSpinNode.rotation.y += d.speed * dt
+    // The arm only lowers once the platter is moving; a needle on a still record is a scratch.
+    const armGoal = this.recordPlaying ? 1 : 0
+    d.arm += (armGoal - d.arm) * (1 - Math.exp(-dt * 3.2))
+    if (d.pivot) {
+      const rest = (d.pivot.userData.rest as number) ?? 0
+      d.pivot.rotation.y = rest - d.arm * 0.34
+      // The kit models the arm a good 3 cm clear of the platter, which reads as hovering. It lowers with
+      // the swing and drops the last millimetre onto the groove, where the needle actually goes.
+      const lift = 1 - d.arm
+      const landing = d.arm > 0.9 ? 0.004 * Math.min(1, (d.arm - 0.9) * 10) : 0
+      d.pivot.position.y = ((d.pivot.userData.restY as number) ?? 0.1) - 0.027 * (1 - lift) - landing
+      this.dirty = true
+    }
+  }
+
   private makeDust() {
     const count = 150
     const pos = new Float32Array(count * 3)
@@ -1324,7 +1377,7 @@ export class RoomView {
     if(this.avatar&&!this.avatar.moving&&this.route.length){const next=this.route.shift()!;this.avatar.goTo(next.x+.5,next.z+.5);this.dirty=true}
     if (animated) {
       if (this.dust) this.dust.rotation.y = t * 0.018
-      if(this.recordPlaying){const disc=this.root.getObjectByName('record');if(disc)disc.rotation.y+=dt*3.49}
+      this.updateDeck(dt)
       this.avatar?.update(dt,t)
       this.pet.update(dt, t)
       if (this.led && this.data?.welcome) this.led.emissiveIntensity = 0.7 + (Math.sin(t * 3) + 1) * 0.5
