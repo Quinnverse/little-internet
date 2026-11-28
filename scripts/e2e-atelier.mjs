@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { chromium } from 'playwright'
+import { go } from './lib/nav.mjs'
 
 const APP = process.env.APP ?? 'http://127.0.0.1:4173/'
 const STATIC = process.env.STATIC ?? 'http://127.0.0.1:4174/'
@@ -48,7 +49,7 @@ await page.getByRole('button', { name: 'Move in' }).click()
 await page.locator('.home').waitFor()
 
 async function write(title, body, open) {
-  await page.getByRole('button', { name: 'Write', exact: true }).click()
+  await go(page, 'Write')
   await page.getByLabel('Title', { exact: true }).fill(title)
   await page.getByLabel('Entry', { exact: true }).fill(body)
   if (open) await page.locator('.door-toggle').getByRole('button', { name: 'Open to visitors' }).click()
@@ -61,7 +62,7 @@ await write('Harbor lights', 'PUBLICBODY the lighthouse blinked twice.', true)
 await write('Unsent letter', 'TOPSECRETBODY not for anyone.', false)
 
 // ---- Life Archive: a structured reading note, found by its book, filtered by type, changed in a batch
-await page.getByRole('button', { name: 'Journal', exact: true }).click()
+await go(page, 'Journal')
 await page.getByRole('button', { name: 'New entry' }).click()
 await page.getByRole('button', { name: 'Reading note', exact: true }).click()
 await page.getByLabel('Title', { exact: true }).fill('Notes on a long novel')
@@ -119,7 +120,7 @@ const nowPrivate = await page.evaluate(async () => {
 check('boo: confirming applies the change', nowPrivate === 'private')
 // make it public again for the website steps below
 await page.locator('.sheet-head button[aria-label="Close"]').last().click()
-await page.getByRole('button', { name: 'Journal', exact: true }).click()
+await go(page, 'Journal')
 await page.locator('.entry', { hasText: 'Harbor lights' }).locator('.entry-door').click()
 await page.locator('.sheet-head button[aria-label="Close"]').last().click()
 
@@ -220,7 +221,7 @@ await visitor.close()
 
 // ---- 13: privacy change updates the live site
 await page.locator('.atelier').getByRole('button', { name: /Back home/ }).click()
-await page.getByRole('button', { name: 'Journal', exact: true }).click()
+await go(page, 'Journal')
 await page.locator('.entry', { hasText: 'Harbor lights' }).locator('.entry-door').click()
 await page.getByText('Your public website was updated to match.').waitFor({ timeout: 20000 })
 const after = await (await fetch(url)).text()
@@ -319,7 +320,7 @@ check('backup restores the website layout in a fresh browser', restored > 0 && (
 await fp.locator('.at-bar button').first().click()
 fp.once('dialog', (d) => d.accept())
 await fp.getByRole('button', { name: 'Home menu' }).click()
-await fp.getByRole('button', { name: 'Settings', exact: true }).click()
+await go(fp, 'Settings')
 await fp.getByRole('button',{name:'Device',exact:true}).click()
 await fp.getByRole('button', { name: 'Delete this home from this device' }).click()
 await fp.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})

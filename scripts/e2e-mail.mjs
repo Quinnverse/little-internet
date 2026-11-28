@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { go } from './lib/nav.mjs'
 
 const BASE = (process.env.BASE ?? 'http://127.0.0.1:4173').replace(/\/+$/, '') + '/'
 const SHOTS = process.env.SHOTS ?? '.e2e-mail'
@@ -39,7 +40,7 @@ async function device(slug, title) {
   return { ctx, page, slug }
 }
 const openPeople = async (d, tab) => {
-  await d.page.getByRole('button', { name: 'Letters' }).click()
+  await go(d.page, 'Letters')
   await d.page.getByRole('tab', { name: new RegExp(tab) }).waitFor()
   await d.page.getByRole('tab', { name: new RegExp(tab) }).click()
 }

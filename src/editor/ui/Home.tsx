@@ -1,4 +1,5 @@
 import { prefetchVisionWhenIdle } from '../../perception/assets.ts'
+import { FeatureDirectory, Tray, type NavGroup, type NavItem } from './Nav.tsx'
 import { dayPart, formatClock, worldTimeOf } from '../../core/worldclock.ts'
 import {stopAmbient} from './sfx.ts'
 import {TapeShelf} from './TapeShelf.tsx'
@@ -132,6 +133,8 @@ export function Home(props: { ctx: Ctx }) {
   const [tour,setTour]=useState(()=>{try{return localStorage.getItem('boo-tour:'+ctx.project.site.slug)?-1:0}catch{return -1}})
   const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1')}catch{}}
   const [toolsOpen,setToolsOpen]=useState(false)
+  const [tray, setTray] = useState<NavGroup['id'] | null>(null)
+  const [directory, setDirectory] = useState(false)
   const [date,setDate]=useState(''),[occasion,setOccasion]=useState('')
   async function keepRoomPhoto(){
     if(!view)return
@@ -337,6 +340,57 @@ export function Home(props: { ctx: Ctx }) {
     setUndoable(0)
   }
 
+  /** Where everything lives. The dock shows four of these; the directory lists all of them. */
+  const goto = (fn: () => void) => () => {
+    setTray(null)
+    setDirectory(false)
+    fn()
+  }
+  const navGroups: NavGroup[] = [
+    {
+      id: 'home', icon: 'home', en: 'Home', zh: '家园',
+      items: [
+        { id: 'write', icon: 'pen', en: 'Write a page', zh: '写一页', hintEn: 'Diary, notes, anything you want to keep', hintZh: '日记、便签、想留住的事', run: goto(() => onPick('diary')) },
+        { id: 'letters', icon: 'mail', en: 'Letters', zh: '信箱', hintEn: 'Friends, letters and hearts', hintZh: '好友、信件和爱心', badge: unread, run: goto(() => open({ kind: 'people' })) },
+        { id: 'voice', icon: 'phone', en: 'Answering machine', zh: '答录机', hintEn: 'Leave or play a voice message', hintZh: '留一段话，或听一听', run: goto(() => onPick('voice')) },
+        { id: 'boo', icon: 'ghost', en: 'Boo', zh: 'Boo', hintEn: 'Ask Boo about your days', hintZh: '和 Boo 聊聊你的日子', run: goto(() => onPick('pet')) },
+        { id: 'sky', icon: 'moon', en: 'Night window', zh: '窗外夜空', hintEn: 'Draw starlight and let off fireworks', hintZh: '画星光、放烟花', run: goto(() => open({ kind: 'sky' })) },
+        { id: 'room', icon: 'reset', en: 'Back to the room', zh: '回到房间', hintEn: 'Close everything and look at the whole room', hintZh: '合上一切，看看整间屋子', run: goto(() => { setPanel(null); view?.resetView() }) },
+      ],
+    },
+    {
+      id: 'decorate', icon: 'sofa', en: 'Decorate', zh: '布置',
+      items: [
+        { id: 'room-deco', icon: 'sofa', en: 'Rearrange the room', zh: '布置房间', hintEn: 'Furniture, walls, floors and light', hintZh: '家具、墙面、地板和灯光', run: goto(startDecorate) },
+        { id: 'atelier', icon: 'palette', en: 'Website atelier', zh: '网站工坊', hintEn: 'Design your personal website', hintZh: '装修你的个人网站', run: goto(() => setAtelier(true)) },
+        { id: 'wall-deco', icon: 'photo', en: 'Photo wall', zh: '照片墙', hintEn: 'Pin photos, notes and keepsakes', hintZh: '钉上照片、便签和纪念物', run: goto(() => open({ kind: 'wall' })) },
+      ],
+    },
+    {
+      id: 'bag', icon: 'suitcase', en: 'Bag', zh: '背包',
+      items: [
+        { id: 'journal', icon: 'book', en: 'Journal', zh: '生活记录', hintEn: 'Everything you have written, searchable', hintZh: '你写过的一切，可以搜索', run: goto(() => open({ kind: 'journal' })) },
+        { id: 'album', icon: 'photo', en: 'Photo album', zh: '相册', hintEn: 'Your photos', hintZh: '你的照片', run: goto(() => open({ kind: 'wall' })) },
+        { id: 'records', icon: 'play', en: 'Records', zh: '唱片', hintEn: 'Put a record on the player', hintZh: '放一张唱片', run: goto(() => open({ kind: 'records' })) },
+        { id: 'tapes', icon: 'cassette', en: 'Tapes', zh: '录像带', hintEn: 'Videos you keep', hintZh: '你收藏的视频', run: goto(() => open({ kind: 'cinema' })) },
+        { id: 'calendar', icon: 'note', en: 'Calendar and moments', zh: '日历与时刻', hintEn: 'Days worth keeping, and ceremonies for them', hintZh: '值得记住的日子，和为它们准备的仪式', run: goto(() => open({ kind: 'calendar' })) },
+        { id: 'game', icon: 'star', en: 'Remember When', zh: '还记得吗', hintEn: 'A small game made from your own entries', hintZh: '用你自己的记录玩的小游戏', run: goto(() => open({ kind: 'game' })) },
+      ],
+    },
+    {
+      id: 'world', icon: 'globe', en: 'World', zh: '世界',
+      items: [
+        { id: 'website', icon: 'computer', en: 'My website', zh: '我的网站', hintEn: 'Visit, publish, or take it down', hintZh: '访问、发布或撤下', run: goto(() => open({ kind: 'computer' })) },
+        { id: 'neighbours', icon: 'link', en: 'Neighbours', zh: '邻居', hintEn: 'Walk the webring to other homes', hintZh: '沿着 Webring 去别人的家', run: goto(() => open({ kind: 'walk' })) },
+        { id: 'door', icon: 'door', en: 'The front door', zh: '前门', hintEn: 'Who can come in, and closing the door', hintZh: '谁可以进来，以及关上门', run: goto(() => onPick('door')) },
+        { id: 'move', icon: 'download', en: 'Move my home', zh: '带走我的家', hintEn: 'Download your website or a private backup', hintZh: '下载网站或私人备份', run: goto(() => open({ kind: 'move' })) },
+        { id: 'settings', icon: 'gear', en: 'Settings', zh: '设置', hintEn: 'Light, name, Boo, this device', hintZh: '灯光、门牌、Boo、本机', run: goto(() => open({ kind: 'settings' })) },
+        { id: 'tour', icon: 'eye', en: 'Tour with Boo', zh: '跟 Boo 逛逛', hintEn: 'Replay the short walk-through', hintZh: '重新看一遍简短引导', run: goto(() => setTour(0)) },
+      ],
+    },
+  ]
+  const trayGroup = navGroups.find((g) => g.id === tray) ?? null
+
   const flatMode = flat || !!(view === null && sceneFailed())
 
   return (
@@ -379,6 +433,7 @@ export function Home(props: { ctx: Ctx }) {
         <div class="hud-actions">
           <button class="round" aria-expanded={toolsOpen} aria-label={lang==='zh'?'家园菜单':'Home menu'} onClick={()=>setToolsOpen(!toolsOpen)}>☰</button>
           {toolsOpen&&<><button class="chip" onClick={()=>{setTour(0);setToolsOpen(false)}}>{lang==='zh'?'跟 Boo 逛逛':'Tour with Boo'}</button>
+          <button class="chip" onClick={()=>{setDirectory(true);setToolsOpen(false)}}>{lang==='zh'?'全部功能':'All features'}</button>
           <button class="chip" onClick={()=>view?.showResident()}>{lang==='zh'?'找到小人':'Find resident'}</button>
           {!flatMode && <button class="chip" aria-pressed={inspect} onClick={()=>setInspect(!inspect)}>{lang==='zh'?'观察家具':'Inspect furniture'}</button>}
           {!flatMode && <button class="chip" onClick={()=>view?.rotateBy(-Math.PI / 4)}>{lang==='zh'?'向左转':'Turn left'}</button>}
@@ -400,18 +455,20 @@ export function Home(props: { ctx: Ctx }) {
           <b>{formatClock(wt)}</b>
           <span>{dayPart(wt.hour, zhUI)}</span>
         </div>
-        <nav class="dock" aria-label="Home">
-          <button type="button" class="dock-btn dock-write" onClick={() => onPick('diary')} aria-label={t('hud.write')}>
-            <Icon name="pen" size={20} /> <span>{t('hud.write')}</span>
-          </button>
-          <i class="dock-sep" aria-hidden="true" />
-          <DockBtn icon="book" label={t('hud.journal')} onClick={() => open({ kind: 'journal' })} text />
-          <DockBtn icon="sofa" label={t('hud.decorate')} onClick={startDecorate} text />
-          <DockBtn icon="globe" label={zhUI ? '网站' : 'Website'} onClick={() => open({ kind: 'computer' })} text />
-          <DockBtn icon="palette" label={zhUI ? '工坊' : 'Atelier'} onClick={() => setAtelier(true)} text />
-          <DockBtn icon="mail" label={zhUI ? '信箱' : 'Letters'} onClick={() => open({ kind: 'people' })} badge={unread} text />
-          <DockBtn icon="gear" label={t('hud.settings')} onClick={() => open({ kind: 'settings' })} text />
+        <nav class="dock dock-four" aria-label={zhUI ? '主要入口' : 'Main places'}>
+          {navGroups.map((g) => {
+            const badge = g.items.reduce((n, it) => n + (it.badge ?? 0), 0)
+            return (
+              <button key={g.id} type="button" class={`dock-btn dock-place${tray === g.id ? ' is-on' : ''}`} aria-haspopup="menu" aria-expanded={tray === g.id} onClick={() => { setPanel(null); setTray(tray === g.id ? null : g.id) }}>
+                <Icon name={g.icon} size={20} />
+                <span>{zhUI ? g.zh : g.en}</span>
+                {!!badge && <span class="badge-count" aria-label={ta('mail.unread', { n: badge })}>{badge}</span>}
+              </button>
+            )
+          })}
         </nav>
+        {trayGroup && <Tray group={trayGroup} zh={zhUI} onPick={(i: NavItem) => i.run()} onClose={() => setTray(null)} onDirectory={() => { setTray(null); setDirectory(true) }} />}
+        {directory && <FeatureDirectory groups={navGroups} zh={zhUI} onPick={(i: NavItem) => i.run()} onClose={() => setDirectory(false)} />}
         </>
       )}
 
@@ -513,15 +570,6 @@ export function Home(props: { ctx: Ctx }) {
 
 const momentLabel=(k:Moment['kind'])=>({birthday:'生日',anniversary:'纪念日',graduation:'毕业',reunion:'重逢',thanks:'感谢',farewell:'告别',blessing:'祝福'})[k]
 
-function DockBtn(props: { icon: IconName; label: string; onClick: () => void; text?: boolean; badge?: number }) {
-  return (
-    <button type="button" class={`dock-btn${props.text ? ' dock-text' : ''}`} onClick={props.onClick} aria-label={props.label} title={props.label}>
-      <Icon name={props.icon} size={20} />
-      {props.text && <span>{props.label}</span>}
-      {!!props.badge && <span class="badge-count" aria-label={ta('mail.unread', { n: props.badge })}>{props.badge}</span>}
-    </button>
-  )
-}
 
 /** The same objects as plain cards, for devices without WebGL or when the owner turns 3D off. */
 function FlatHome(props: { ctx: Ctx; onPick: (id: string) => void }) {

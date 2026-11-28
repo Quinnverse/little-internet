@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { go } from './lib/nav.mjs'
 
 const BASE = (process.env.BASE ?? 'http://127.0.0.1:4175').replace(/\/+$/, '') + '/'
 const OUT = process.env.SHOTS ?? '.e2e-camera'
@@ -75,7 +76,7 @@ async function home(browser, name, grant = true) {
 {
   const browser = await launch(point)
   const page = await home(browser, 'Cam B ')
-  await page.getByRole('button', { name: 'Letters' }).click()
+  await go(page, 'Letters')
   await page.getByRole('dialog').getByRole('button', { name: 'Write', exact: true }).waitFor()
   await page.waitForFunction(() => !document.querySelector('[role=dialog] .btn-primary.btn-small[disabled]'))
   await page.getByRole('dialog').getByRole('button', { name: 'Write', exact: true }).click()

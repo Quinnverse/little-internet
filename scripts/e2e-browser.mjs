@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { chromium, firefox, webkit, devices } from 'playwright'
+import { go } from './lib/nav.mjs'
 
 const BASE = (process.env.BASE ?? 'http://127.0.0.1:4173').replace(/\/+$/, '') + '/'
 const KIND = process.env.BROWSER ?? 'webkit'
@@ -112,7 +113,7 @@ check('no horizontal overflow in the phone editor', overflow <= 0, String(overfl
 await page.waitForTimeout(800) // autosave debounce
 await page.reload()
 await page.locator('.home').waitFor({ timeout: 30000 })
-await page.getByRole('button', { name: 'Atelier', exact: true }).first().click()
+await go(page, 'Atelier')
 await page.locator('.atelier').waitFor()
 await page.frameLocator('.at-frame').locator('[data-w]').first().waitFor()
 check('the edit survives a reload (IndexedDB)', (await page.frameLocator('.at-frame').locator('[data-w]').count()) === n0 + 1)
@@ -131,7 +132,7 @@ await page.locator('.insp-thumb').waitFor({ timeout: 10000 }).then(
 // ---- export a website ZIP and a backup; both download and unzip
 await page.locator('.at-bar button').first().click()
 // The dock's Website button opens the website menu (publish, move my home); the 3D computer opens the desktop.
-await page.getByRole('button', { name: 'Website', exact: true }).click()
+await go(page, 'Website')
 await page.locator('.crt-item', { hasText: 'Move my home' }).click()
 await page.getByRole('button', { name: 'Skip' }).click({ timeout: 4000 }).catch(() => {})
 const [d1] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download website ZIP' }).click()])

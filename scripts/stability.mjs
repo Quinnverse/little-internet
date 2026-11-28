@@ -3,6 +3,7 @@
 // Scenarios: cold start x N, repeated panel/decorate/language toggles, WebGL context loss and restore,
 // background/foreground, offline reload. Counts WebGL contexts created and warnings the browser prints.
 import { chromium } from 'playwright'
+import { go } from './lib/nav.mjs'
 const BASE = (process.env.BASE ?? 'http://127.0.0.1:4173') + '/'
 const results = []
 const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? `  (${extra})` : ''}`) }
@@ -56,7 +57,7 @@ for (let i = 0; i < 3; i++) {
   await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.locator('.setup').waitFor({ state: 'detached' }).catch(() => {})
   p.once('dialog', (d) => d.accept())
-  await p.getByRole('button', { name: 'Settings', exact: true }).click()
+  await go(p, 'Settings')
   await p.getByRole('button', { name: 'Delete this home from this device' }).click()
   await p.getByRole('button', { name: /show me a demo|示范家园/ }).click({ timeout: 15000 }).catch(() => {})
   await p.locator('.setup').waitFor({ timeout: 20000 })
@@ -72,9 +73,9 @@ await p.locator('.home .scene canvas').waitFor({ timeout: 30000 })
 await p.waitForTimeout(1500)
 const before = await p.evaluate(() => window.__gl.created)
 for (let i = 0; i < 12; i++) {
-  await p.getByRole('button', { name: 'Journal', exact: true }).click()
+  await go(p, 'Journal')
   await p.locator('.sheet-head button[aria-label="Close"]').last().click()
-  await p.getByRole('button', { name: 'Decorate', exact: true }).click({ timeout: 4000 }).catch(() => {})
+  await go(p, 'Decorate', { timeout: 4000 }).catch(() => {})
   await p.locator('.deco').getByRole('button', { name: 'Done' }).click({ timeout: 4000 }).catch(() => {})
 }
 const after = await p.evaluate(() => window.__gl.created)

@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { chromium } from 'playwright'
+import { go } from './lib/nav.mjs'
 
 const APP = 'http://127.0.0.1:4173/'
 const SITE = 'http://127.0.0.1:4174/'
@@ -66,9 +67,9 @@ try {
 
   // ------------------------------------------------------------------ 2. Home
   await page.locator('.home .scene canvas').waitFor()
-  await hot(page, 'diary').waitFor()
+  await hot(page, 'diary').waitFor({ state: 'attached' }) // hotspots are invisible until hovered in v7
   check('home opens on the 3D room with the title', (await page.locator('.home-title h1').textContent()) === 'Moon’s corner')
-  for (const id of ['diary', 'computer', 'voice', 'pet', 'shelf', 'window', 'door', 'export']) {
+  for (const id of ['diary', 'computer', 'voice', 'pet', 'shelf', 'window', 'door']) {
     check(`hotspot: ${id}`, (await hot(page, id).count()) === 1)
   }
   await page.waitForTimeout(1500)
@@ -79,14 +80,16 @@ try {
 
   // Camera: rotate and reset.
   const az0 = await page.evaluate(() => window.__view?.azimuth ?? null)
-  await page.getByRole('button', { name: 'Rotate right' }).click()
+  await page.getByRole('button', { name: 'Home menu' }).click()
+  await page.getByRole('button', { name: 'Turn right' }).click()
   await page.waitForTimeout(500)
   await page.screenshot({ path: join(SHOTS, '02b-home-rotated.png') })
-  await page.getByRole('button', { name: 'Rotate left' }).click()
+  await page.getByRole('button', { name: 'Turn left' }).click() // the menu stays open after Turn right
+  await page.getByRole('button', { name: 'Home menu' }).click()
   void az0
 
   // ------------------------------------------------------------------ 3. Private entry with a keepsake
-  await page.getByRole('button', { name: 'Write', exact: true }).click()
+  await go(page, 'Write')
   await page.getByLabel('Title', { exact: true }).fill('Unsent letter')
   await page.getByLabel('Entry', { exact: true }).fill('Not for anyone yet. TOPSECRETBODY')
   await page.getByRole('button', { name: 'Shell', exact: true }).click()
@@ -96,7 +99,7 @@ try {
   check('keepsake appears in the room', (await page.locator('button.hotspot[data-id^="memory:"]').count()) === 1)
 
   // ------------------------------------------------------------------ 4. Public entry with photo and photo frame
-  await page.getByRole('button', { name: 'Write', exact: true }).click()
+  await go(page, 'Write')
   await page.getByLabel('Title', { exact: true }).fill('First day at the sea')
   await page.getByLabel('Entry', { exact: true }).fill('Salt air.\n\nCold water, warm sand.')
   const chooser = page.waitForEvent('filechooser')
@@ -112,7 +115,7 @@ try {
   await page.screenshot({ path: join(SHOTS, '04-home-keepsakes.png') })
 
   // ------------------------------------------------------------------ 5. Journal: same entries, list view
-  await page.getByRole('button', { name: 'Journal', exact: true }).click()
+  await go(page, 'Journal')
   await page.locator('.entry').first().waitFor()
   check('journal lists both entries', (await page.locator('.entry').count()) === 2)
   check('new entries are private by default', (await page.locator('.entry', { hasText: 'Unsent letter' }).getByText('Private').count()) === 1)
@@ -122,7 +125,7 @@ try {
   await page.getByRole('button', { name: 'Close' }).click()
 
   // ------------------------------------------------------------------ 6. Decorate and undo
-  await page.getByRole('button', { name: 'Decorate', exact: true }).click()
+  await go(page, 'Decorate')
   await page.locator('.deco').waitFor()
   await page.getByRole('button', { name: 'Sage' }).click()
   await page.getByRole('button', { name: 'Checker' }).click()
@@ -346,7 +349,7 @@ try {
   await (await chooserZip).setFiles(zipPath)
   await page.getByText('Home replaced.').waitFor()
   await page.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('button', { name: 'Journal', exact: true }).click()
+  await go(page, 'Journal')
   check('re-import brings back the public entry only', (await page.locator('.entry').count()) === 1)
   await page.getByRole('button', { name: 'Close' }).click()
   check('re-import keeps the public keepsake in the room', (await page.locator('button.hotspot[data-id^="memory:"]').count()) === 1)
@@ -357,7 +360,7 @@ try {
   await (await chooserBk).setFiles(backupPath)
   await page.getByText('Home replaced.').waitFor()
   await page.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('button', { name: 'Journal', exact: true }).click()
+  await go(page, 'Journal')
   check('private backup restores private entries', (await page.locator('.entry').count()) === 2)
   await page.getByRole('button', { name: 'Close' }).click()
 
@@ -373,7 +376,7 @@ try {
   await page.screenshot({ path: join(SHOTS, '12-chinese-journal.png') })
   await page.getByRole('button', { name: '关闭' }).click()
   await page.getByRole('button', { name: 'Language', exact: false }).or(page.getByRole('button', { name: '语言' })).click()
-  await page.getByRole('button', { name: 'Write', exact: true }).waitFor()
+  await page.locator('.dock-four').waitFor()
   check('switches back to English', true)
 
   // ------------------------------------------------------------------ 15. Tablet and desktop layouts
@@ -404,7 +407,7 @@ try {
     await p.waitForTimeout(1500)
     await p.screenshot({ path: join(SHOTS, `13-${name}-home.png`) })
     check(`${name}: no horizontal scroll`, await noOverflow(p))
-    await p.getByRole('button', { name: 'Write', exact: true }).click()
+    await go(p, 'Write')
     await p.waitForTimeout(500)
     await p.screenshot({ path: join(SHOTS, `14-${name}-sheet.png`) })
     const sheetBox = await p.locator('.sheet').boundingBox()

@@ -1,6 +1,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
+import { go } from './lib/nav.mjs'
 const dir=process.env.SHOTS||'.v6-review'
 mkdirSync(dir,{recursive:true})
 const b=await chromium.launch({...(process.env.TEST_PROXY?{proxy:{server:process.env.TEST_PROXY}}:{}),headless:process.env.HEADFUL!=='1',channel:process.env.PW_CHANNEL})
@@ -20,7 +21,7 @@ try{
  await p.waitForTimeout(700)
  await p.screenshot({path:dir+'/home.png'})
  await p.getByRole('button',{name:'Home menu'}).click()
- await p.getByRole('button',{name:'Settings',exact:true}).click()
+ await go(p, 'Settings')
  await p.getByRole('button',{name:'Afternoon',exact:true}).click()
  await p.getByLabel('Words in lights').fill('BLUE HOUR');await p.getByRole('button',{name:'Hang on wall'}).click()
  await p.screenshot({path:dir+'/settings.png'});await close()

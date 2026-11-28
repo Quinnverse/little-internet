@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { go } from './lib/nav.mjs'
 const BASE = (process.env.BASE ?? 'http://127.0.0.1:4176').replace(/\/+$/, '') + '/'
 const OUT = process.env.SHOTS ?? '.shots-letter'
 mkdirSync(OUT, { recursive: true })
@@ -15,7 +16,7 @@ for (const [name, vp, mobile] of [['desktop', { width: 1280, height: 860 }, fals
   await page.getByPlaceholder('Moon’s little home').fill('Shot ' + name + Math.random().toString(36).slice(2, 6))
   await page.getByRole('button', { name: 'Move in' }).click()
   await page.locator('.home').waitFor()
-  await page.getByRole('button', { name: 'Letters' }).click()
+  await go(page, 'Letters')
   await page.getByRole('dialog').getByRole('button', { name: 'Write', exact: true }).waitFor()
   await page.waitForFunction(() => !document.querySelector('[role=dialog] .btn-primary.btn-small[disabled]'))
   await page.screenshot({ path: `${OUT}/${name}-hub.png` })

@@ -2,6 +2,7 @@
 // Usage: SERVER=http://127.0.0.1:4173 SHOTS=.shots node scripts/shot-owner.mjs [375|390|768|1440 ...]
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { go } from './lib/nav.mjs'
 const APP = (process.env.SERVER ?? 'http://127.0.0.1:4173') + '/'
 const SHOTS = process.env.SHOTS ?? '.shots'
 mkdirSync(SHOTS, { recursive: true })
@@ -38,13 +39,13 @@ for (const k of want) {
   await p.getByRole('button', { name: 'Night', exact: true }).click({ timeout: 3000 }).catch(() => {})
   await p.waitForTimeout(1500); await s('02-home-night')
   await closeAll(); await p.waitForTimeout(500)
-  await p.getByRole('button', { name: 'Decorate', exact: true }).click({ timeout: 3000 }).catch(() => {})
+  await go(p, 'Decorate', { timeout: 3000 }).catch(() => {})
   await p.waitForTimeout(1200); await s('03-decorate')
   await p.locator('.deco').getByRole('button', { name: 'Done' }).click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(600)
-  await p.getByRole('button', { name: 'Write', exact: true }).click({ timeout: 3000 }).catch(() => {})
+  await go(p, 'Write', { timeout: 3000 }).catch(() => {})
   await p.waitForTimeout(800); await s('04-write'); await over('write')
   await closeAll()
-  await p.getByRole('button', { name: 'Journal', exact: true }).click({ timeout: 3000 }).catch(() => {})
+  await go(p, 'Journal', { timeout: 3000 }).catch(() => {})
   await p.waitForTimeout(600); await s('05-journal')
   await p.locator('.entry-main').first().click({ timeout: 3000 }).catch(() => {})
   await p.waitForTimeout(600); await s('06-entry-keepsake'); await over('entry')
