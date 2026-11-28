@@ -1,79 +1,69 @@
 # Deploying the V8 preview to preview-little.quinnverse.tech
 
-**Status: not deployed.** The scripts and the vhost have never run against a real Docker or nginx. What was checked in the
-sandbox is listed at the end, with what it does not prove.
+**Status: not deployed.** Everything is driven by one script, `deploy/v8ctl.sh`. It has never run on a real server. What was
+and was not checked in the sandbox is at the end.
 
-It uses new names only (`li-v8` project, `li-v8-app` container, `li-v8-data` volume, port `18091` on `127.0.0.1`), so it
-cannot touch v3 (`li-v3-*`, port 18090), the older `little-internet` project, or production.
+It uses new names only (compose project `li-v8`, container `li-v8-app`, volume `li-v8-data`, port `18091` on `127.0.0.1`, one
+nginx file named after the host). It reads other containers and vhosts and never changes them. It refuses to overwrite an nginx
+file it did not write.
 
-## Why I did not deploy it myself (checked 2026-11-28 from the sandbox)
+## What the sandbox saw (2026-11-28, read-only)
 
 | Check | Result |
 | --- | --- |
-| `quinnverse.tech`, `resurrection.quinnverse.tech` | resolve to 124.223.15.11, `/healthz` returns 200 |
-| `preview-little.quinnverse.tech`, `little.quinnverse.tech` | **no DNS record** |
+| `preview-little.quinnverse.tech` | **resolves to 124.223.15.11** (it did not earlier today) |
+| `http://preview-little...` | answers `301` from nginx (a default server redirecting to https) |
+| `https://preview-little...` | serves another site's certificate (`CN=apply.quinnverse.tech`), so there is no certificate or vhost for this name yet |
 | port 22 on 124.223.15.11 | open |
-| SSH credentials in the sandbox | **none** (`~/.ssh` is empty) |
-| GitHub Actions secrets / workflows | not readable (403), no workflows in the repo |
+| SSH credentials in the sandbox | none (`~/.ssh` is empty). Nothing can be deployed from here without a key, and no key should be sent in chat |
 
-So the blocker is credentials, plus one DNS record. I did not look for another way in.
+So the remaining steps are on the server: build and start the container, get a certificate, add the vhost.
 
-## Minimum permissions needed (nothing else is read or changed)
-
-1. One DNS record: `A  preview-little.quinnverse.tech  ->  124.223.15.11`.
-2. A shell on the server as a user that can run `docker compose`, write one file in `/etc/nginx/conf.d/`, reload nginx,
-   and run `certbot` for that one hostname. Either give that user an SSH key for the sandbox, or run the block below.
-
-## Copy-paste block (run on the server)
+## On the server (three commands, as root or a user in the `docker` group; step 3 needs root)
 
 ```bash
-# 0. read only: confirm the port is free and see what already runs
-ss -ltn | grep -E ':18091\b' || echo "port 18091 free"
-docker ps --format '{{.Names}} {{.Ports}}'
-
-# 1. start the app (HTTP on 127.0.0.1 only)
-git clone --branch v8/game-world https://github.com/Quinnverse/little-internet.git /opt/li-v8
-cd /opt/li-v8
-PUBLIC_BASE_URL=https://preview-little.quinnverse.tech deploy/deploy-v8.sh
-curl -fsS http://127.0.0.1:18091/healthz
-
-# 2a. HTTP-only vhost so certbot can answer the challenge
-sed -e 's/little.quinnverse.tech/preview-little.quinnverse.tech/g' -e 's/18090/18091/g' deploy/nginx-little-http.conf \
-  > /etc/nginx/conf.d/preview-little.quinnverse.tech.conf && nginx -t && systemctl reload nginx
-certbot certonly --webroot -w /var/www/certbot -d preview-little.quinnverse.tech
-
-# 2b. final vhost. Unlike the v3 one it passes WebSocket upgrades on /presence, which multiplayer needs.
-cp deploy/nginx-v8.conf /etc/nginx/conf.d/preview-little.quinnverse.tech.conf && nginx -t && systemctl reload nginx
-
-# 3. three demo homes (any machine with Node 22.18+ and this repo, after npm ci)
-SERVER=https://preview-little.quinnverse.tech KEYS=$HOME/.li-v8-demo-keys.json node scripts/seed-demo.mjs
-
-# 4. check from outside
-BASE=https://preview-little.quinnverse.tech node scripts/live-check.mjs
-BASE=https://preview-little.quinnverse.tech node scripts/presence-proof.mjs   # proves the proxy passes WebSocket upgrades
+git clone --branch v8/game-world https://github.com/Quinnverse/little-internet.git /opt/li-v8 && cd /opt/li-v8
+deploy/v8ctl.sh check          # read-only. Fix anything it marks FAIL before going on
+deploy/v8ctl.sh up             # builds this checkout, starts li-v8-app, waits for /healthz, then verifies it locally
+sudo deploy/v8ctl.sh nginx     # http vhost, certbot for the host, final vhost with the WebSocket block, then verifies https
 ```
 
-If step 2a's `sed` produces a file whose `server_name` does not read `preview-little.quinnverse.tech`, stop and look at it
-before reloading nginx. Check that `/etc/nginx/conf.d/` does not already hold a file for this hostname.
+To deploy an exact commit: `deploy/v8ctl.sh up <commit-or-branch>`. If another service already uses 18091, use
+`PORT=<free port> deploy/v8ctl.sh up` and the same `PORT` for the `nginx` step. To use a different host name: `HOST=...`.
 
-The Brotli and `immutable` cache headers for the vision files come from `server/index.ts`, not from nginx, so nginx must
-pass `Accept-Encoding` and the response headers through unchanged (both vhosts do).
+Other commands: `verify [url]` (health, `/`, a WebSocket upgrade on `/presence` that must answer `101`, live counts, TLS
+issuer, that `/data` is on `li-v8-data`), `status`, `logs [n]`, `rollback`.
+
+Then the multiplayer proof from any machine with Node and this repo (after `npm ci`):
+
+```bash
+BASE=https://preview-little.quinnverse.tech node scripts/presence-proof.mjs
+SERVER=https://preview-little.quinnverse.tech KEYS=$HOME/.li-v8-demo-keys.json node scripts/seed-demo.mjs   # three demo homes
+```
+
+## Data
+
+The database is the volume `li-v8-data` (its own SQLite file, empty at first). Presence rooms are in memory and empty after a
+restart; nothing about who was where is stored. Logs: `deploy/v8ctl.sh logs`. Reports from the in-world report button are
+appended to `reports.jsonl` in the volume for a human to read.
 
 ## Roll back
 
-```bash
-cd /opt/li-v8 && deploy/rollback-v8.sh
-```
+`deploy/v8ctl.sh rollback` starts the previous V8 image if one was recorded, otherwise stops only `li-v8-app`. The volume is
+kept. To remove the vhost too: delete `/etc/nginx/conf.d/preview-little.quinnverse.tech.conf`, then `nginx -t && systemctl reload nginx`.
 
-Stops only `li-v8-app` (or returns to the previous V8 image if one was recorded). The data volume is kept. To remove the
-vhost as well: delete `/etc/nginx/conf.d/preview-little.quinnverse.tech.conf`, then `nginx -t && systemctl reload nginx`.
+## Minimum permissions
+
+DNS (done). A shell on the server that can run `docker compose`, write one file in `/etc/nginx/conf.d/`, reload nginx and run
+`certbot` for one name. If you would rather I run it, create a limited deploy user with exactly that and an SSH key whose
+private half stays with you; send only the public half to be authorised, or run the three commands yourself.
 
 ## What was checked in the sandbox, and what that does not prove
 
-- `bash -n` on the deploy scripts. Nothing more.
-- A production build, plus a copy of the Docker runtime stage's file layout (`npm ci --omit=dev`, only `server/`,
-  `src/core`, `src/runtime`, `dist/`), started with the image's environment variables. `/healthz` is OK and the
-  `/presence` WebSocket works: `scripts/presence-proof.mjs`, 21/21 checks (`docs/v8/evidence/presence-proof.txt`).
-- **Not checked:** the image build itself (podman here has no `conmon`, so no container runs), `compose.v8.yaml`, the
-  volume permissions for the `node` user on `/data`, either nginx vhost (`nginx` is not installed here), certbot, and
-  anything over the public internet. The first real run is the first test of all of those.
+- `bash -n` on every script. `v8ctl.sh check` run here: it reports docker as unusable (podman without `conmon`) and finds the
+  DNS record, as it should.
+- `v8ctl.sh verify` against a real local server started from a copy of the image's runtime layout: health, `/`, the
+  WebSocket upgrade (`101`) and the live counts pass; against a port with nothing on it every check fails, as it should.
+- The same layout served the multiplayer proof, 21/21 checks (`docs/v8/evidence/presence-proof.txt`).
+- **Not checked:** the image build, `compose.v8.yaml`, volume permissions for the `node` user on `/data`, both nginx vhosts
+  (no nginx here), certbot, and anything over the public internet. The first real run is the first test of all of those.
