@@ -32,6 +32,7 @@ import { ta } from '../i18nAtelier.ts'
 import { hasKey, savedServer, siteStatus, siteUrl } from '../publish.ts'
 
 import { Sheet } from './common.tsx'
+import { RememberGame } from './RememberGame.tsx'
 import { PEOPLE_ON, PeopleSheet } from './PeopleSheet.tsx'
 import {CameraControl} from './CameraControl.tsx'
 import { flushOutbox, inbox as fetchInbox } from '../people.ts'
@@ -51,6 +52,7 @@ type Panel =
   | { kind:'moment'; edit?: Moment }
   | { kind:'moment-play'; moment: Moment }
   | { kind: 'walk' }
+  | { kind: 'game' }
   | { kind: 'move' }
   | { kind: 'settings' }
   | { kind: 'light' }
@@ -466,8 +468,9 @@ export function Home(props: { ctx: Ctx }) {
       {panel?.kind==='desktop'&&<Sheet title="Little Internet OS" onClose={close}><div class="crt-bezel"><div class="crt-status"><span>Little Internet OS</span><time>{new Date().toLocaleDateString(lang)}</time></div><div class="crt-desktop" style={ctx.project.assets.some(a=>a.id===ctx.project.privateHome?.paper)?{backgroundImage:'url('+assetUrl(ctx.project.assets.find(a=>a.id===ctx.project.privateHome?.paper)!)+')',backgroundSize:'cover'}:{}}>
         <button onClick={()=>{setPanel(null);setPreviewing(ctx.project.web.published?'published':'draft')}}><Icon name="computer"/>{lang==='zh'?'我的网站':'My Website'}</button>
         <button onClick={()=>{setPanel(null);setAtelier(true)}}><Icon name="palette"/>{lang==='zh'?'网站工坊':'Website Atelier'}</button>
-        {([['cinema','Movie Collection','录像带','cassette'],['calendar','Calendar','日历','note'],['journal','Memories','记忆','book'],['wall','Photo Album','相册','photo'],['records','Record Shelf','唱片架','shelf'],['sky','Night Window','夜空','moon'],['walk','Internet Neighbors','邻居','link'],['settings','Settings','设置','gear']] as const).map(([kind,label,cn,icon])=><button onClick={()=>setPanel({kind})}><Icon name={icon}/>{lang==='zh'?cn:label}</button>)}</div><div class="crt-hardware" aria-hidden="true"><i/><b/></div></div><label>▧ {lang==='zh'?'桌面壁纸':'Wallpaper'} <select value={ctx.project.privateHome?.paper??''} onChange={e=>{const id=e.currentTarget.value;ctx.apply(p=>({...p,privateHome:{...p.privateHome,paper:id||undefined}}))}}><option value="">—</option>{ctx.project.posts.flatMap(post=>post.imageIds.map((id,i)=><option value={id}>{post.title} · {i+1}</option>))}</select></label></Sheet>}
+        {([['cinema','Movie Collection','录像带','cassette'],['calendar','Calendar','日历','note'],['journal','Memories','记忆','book'],['wall','Photo Album','相册','photo'],['records','Record Shelf','唱片架','shelf'],['sky','Night Window','夜空','moon'],['walk','Internet Neighbors','邻居','link'],['settings','Settings','设置','gear'],['game','Remember When','还记得吗','star']] as const).map(([kind,label,cn,icon])=><button onClick={()=>setPanel({kind})}><Icon name={icon}/>{lang==='zh'?cn:label}</button>)}</div><div class="crt-hardware" aria-hidden="true"><i/><b/></div></div><label>▧ {lang==='zh'?'桌面壁纸':'Wallpaper'} <select value={ctx.project.privateHome?.paper??''} onChange={e=>{const id=e.currentTarget.value;ctx.apply(p=>({...p,privateHome:{...p.privateHome,paper:id||undefined}}))}}><option value="">—</option>{ctx.project.posts.flatMap(post=>post.imageIds.map((id,i)=><option value={id}>{post.title} · {i+1}</option>))}</select></label></Sheet>}
       {panel?.kind==='cinema'&&<TapeShelf ctx={ctx} close={close}/>}
+      {panel?.kind==='game'&&<RememberGame ctx={ctx} close={close} openPost={(id)=>{const post=ctx.project.posts.find(x=>x.id===id);if(post)open({kind:'entry',post},id)}}/>}
       {panel?.kind==='calendar'&&<Sheet title={lang==='zh'?'值得记住的日子':'Days worth keeping'} onClose={close}>
         <form class="cal-form" onSubmit={e=>{e.preventDefault();const r=ctx.apply(p=>({...p,privateHome:{...p.privateHome,dates:[...(p.privateHome?.dates??[]),{id:'d'+crypto.randomUUID().replaceAll('-','').slice(0,12),day:date,name:occasion.trim()}]}}));if(r.ok)setOccasion('');else ctx.toast(r.reason,'error')}}><input required type="date" value={date} onInput={e=>setDate(e.currentTarget.value)}/><input required maxLength={100} value={occasion} placeholder={lang==='zh'?'这一天有什么特别？':'What is special about this day?'} onInput={e=>setOccasion(e.currentTarget.value)}/><button>＋</button></form>
         <div class="cal-moments">
