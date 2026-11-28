@@ -570,6 +570,18 @@ export function kitFurniture(ctx: BuildCtx, hasWelcome: boolean): { group: THREE
   // face) also removed the prints — they share geometry groups and material instances with the board.
   // So the board stays, but it is lit softer: no shadow casting, and its whiteness is pulled down.
   const photoWall = put(g, 'photo_wall', { at: [1.0, 1.75, 0.0], pick:'wall' })
+  // The kit's polaroids each hold a flat paint chip, which from across the room reads as six empty
+  // cards. They get hand-drawn prints instead: same flat shapes as everything else, but with a horizon
+  // in them, so the wall reads as remembered places rather than as placeholder colour.
+  for (let i = 0; i < 6; i++) {
+    const print = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.157, 0.148),
+      new THREE.MeshStandardMaterial({ map: memoryPrint(i), roughness: 0.86, metalness: 0 }),
+    )
+    print.position.set(-0.62 + i * 0.25, -0.1, 0.0305)
+    print.rotation.z = (-1) ** i * 0.06
+    photoWall.add(print)
+  }
   photoWall.traverse((o) => {
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return
@@ -716,4 +728,158 @@ export function kitExterior(house: House, wall: WallId): Exterior {
 
 export function kitExteriorGlows(ex: Exterior, ctx: BuildCtx) {
   registerGlows(ex.group, ctx, 'exterior')
+}
+
+
+/**
+ * Six tiny prints for the clothesline. Flat shapes only — the room is a set of painted objects, so a
+ * photographic image here would break the style; what they need is a horizon, a subject and a little
+ * light, which is all a memory looks like at 2 cm tall.
+ */
+const printCache = new Map<number, THREE.CanvasTexture>()
+function memoryPrint(i: number): THREE.CanvasTexture {
+  const hit = printCache.get(i)
+  if (hit) return hit
+  const s = 168
+  const c = document.createElement('canvas')
+  c.width = s
+  c.height = Math.round(s * 0.96)
+  const g = c.getContext('2d')!
+  const h = c.height
+  const sky = (a: string, b: string) => {
+    const grad = g.createLinearGradient(0, 0, 0, h)
+    grad.addColorStop(0, a)
+    grad.addColorStop(1, b)
+    g.fillStyle = grad
+    g.fillRect(0, 0, s, h)
+  }
+  // hills far and near
+  const hill = (baseY: number, amp: number, color: string, seed: number) => {
+    g.fillStyle = color
+    g.beginPath()
+    g.moveTo(0, h)
+    g.lineTo(0, baseY)
+    for (let x = 0; x <= s; x += 4) {
+      g.lineTo(x, baseY + Math.sin(x / 26 + seed) * amp * 0.5 + Math.sin(x / 9 + seed * 2) * amp * 0.14)
+    }
+    g.lineTo(s, h)
+    g.closePath()
+    g.fill()
+  }
+  const sun = (x: number, y: number, r: number, color: string) => {
+    g.fillStyle = color
+    g.beginPath()
+    g.arc(x, y, r, 0, Math.PI * 2)
+    g.fill()
+  }
+  switch (i) {
+    case 0: // dusk over the hills
+      sky('#f2b48b', '#f7e2c4')
+      sun(s * 0.66, h * 0.3, 13, '#fff3d8')
+      hill(h * 0.62, 10, '#c98f74', 1)
+      hill(h * 0.78, 8, '#9a6d5c', 2.4)
+      break
+    case 1: // the sea, one boat
+      sky('#cfe3ec', '#eef4ef')
+      g.fillStyle = '#7fa6bb'
+      g.fillRect(0, h * 0.62, s, h * 0.16)
+      g.fillStyle = '#5d7f6a'
+      g.fillRect(0, h * 0.78, s, h * 0.22)
+      g.fillStyle = '#f6f1e6'
+      g.beginPath()
+      g.moveTo(s * 0.52, h * 0.46)
+      g.lineTo(s * 0.52, h * 0.62)
+      g.lineTo(s * 0.38, h * 0.62)
+      g.closePath()
+      g.fill()
+      g.fillStyle = '#b4603f'
+      g.fillRect(s * 0.34, h * 0.62, s * 0.26, 3)
+      break
+    case 2: // a plant on the window sill
+      sky('#efe4cf', '#dfe9df')
+      g.fillStyle = '#b7cdb4'
+      g.fillRect(0, h * 0.72, s, h * 0.28)
+      g.fillStyle = '#a9714c'
+      g.fillRect(s * 0.36, h * 0.62, s * 0.22, h * 0.16)
+      g.fillStyle = '#6f9270'
+      for (let k = 0; k < 5; k++) {
+        g.beginPath()
+        g.ellipse(s * 0.47 + (k - 2) * 11, h * 0.5 - (k % 2) * 9, 6, 13, (k - 2) * 0.4, 0, Math.PI * 2)
+        g.fill()
+      }
+      break
+    case 3: { // a lit corner at night
+      sky('#3a3247', '#6a5870')
+      const glow = g.createRadialGradient(s * 0.62, h * 0.42, 4, s * 0.62, h * 0.42, s * 0.5)
+      glow.addColorStop(0, 'rgba(255,224,170,0.95)')
+      glow.addColorStop(1, 'rgba(255,224,170,0)')
+      g.fillStyle = glow
+      g.fillRect(0, 0, s, h)
+      g.fillStyle = '#2a2333'
+      g.fillRect(0, h * 0.72, s, h * 0.28)
+      g.fillStyle = '#e8d9b6'
+      g.fillRect(s * 0.28, h * 0.7, s * 0.3, 3)
+      g.fillRect(s * 0.32, h * 0.64, s * 0.18, h * 0.06)
+      g.fillStyle = '#f7e2b4'
+      g.fillRect(s * 0.56, h * 0.31, 5, h * 0.42)
+      g.beginPath()
+      g.moveTo(s * 0.45, h * 0.3); g.lineTo(s * 0.62, h * 0.24); g.lineTo(s * 0.62, h * 0.33)
+      g.closePath()
+      g.fill()
+      break
+    }
+    case 4: { // the cat, asleep on the rug
+      sky('#f1dccd', '#e4c6ba')
+      g.fillStyle = '#ddd0bb'
+      g.beginPath()
+      g.ellipse(s * 0.5, h * 0.84, s * 0.56, h * 0.2, 0, 0, Math.PI * 2)
+      g.fill()
+      g.fillStyle = '#4a4038'
+      g.beginPath()
+      g.ellipse(s * 0.54, h * 0.68, s * 0.2, h * 0.11, 0, 0, Math.PI * 2)
+      g.fill()
+      g.beginPath()
+      g.arc(s * 0.34, h * 0.61, 10, 0, Math.PI * 2)
+      g.fill()
+      g.beginPath()
+      g.moveTo(s * 0.27, h * 0.55); g.lineTo(s * 0.3, h * 0.48); g.lineTo(s * 0.335, h * 0.55)
+      g.moveTo(s * 0.35, h * 0.55); g.lineTo(s * 0.385, h * 0.48); g.lineTo(s * 0.41, h * 0.55)
+      g.fill()
+      g.strokeStyle = '#4a4038'
+      g.lineWidth = 4
+      g.beginPath()
+      g.moveTo(s * 0.7, h * 0.72)
+      g.quadraticCurveTo(s * 0.82, h * 0.6, s * 0.74, h * 0.5)
+      g.stroke()
+      break
+    }
+    default: // a kite over the rooftops
+      sky('#dfe8f0', '#f7ece0')
+      g.fillStyle = '#b6a394'
+      for (let k = 0; k < 4; k++) g.fillRect(k * s * 0.26, h * (0.66 + (k % 2) * 0.06), s * 0.22, h * 0.4)
+      g.fillStyle = '#d06a52'
+      g.beginPath()
+      g.moveTo(s * 0.62, h * 0.18); g.lineTo(s * 0.78, h * 0.34); g.lineTo(s * 0.62, h * 0.44); g.lineTo(s * 0.48, h * 0.32)
+      g.closePath()
+      g.fill()
+      g.strokeStyle = '#8d8574'
+      g.lineWidth = 1.2
+      g.beginPath()
+      g.moveTo(s * 0.62, h * 0.44)
+      g.quadraticCurveTo(s * 0.7, h * 0.56, s * 0.58, h * 0.66)
+      g.stroke()
+  }
+  // A print has a light, faintly uneven surface; a single flat fill reads as a swatch.
+  g.globalAlpha = 0.07
+  for (let k = 0; k < 240; k++) {
+    g.fillStyle = k % 2 ? '#ffffff' : '#000000'
+    g.fillRect(Math.random() * s, Math.random() * h, 1, 1)
+  }
+  g.globalAlpha = 1
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  tex.userData.roomOwned = true
+  printCache.set(i, tex)
+  return tex
 }

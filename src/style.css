@@ -241,10 +241,16 @@ input[type='checkbox'] { accent-color: var(--accent); }
   background: var(--paper); border-radius: 24px 24px 0 0;
   padding: 6px 18px calc(22px + var(--safe-bottom));
   box-shadow: 0 -12px 40px rgba(60, 35, 20, 0.25);
-  animation: sheet-up 0.24s cubic-bezier(.2,.8,.2,1);
+  animation: sheet-settle 0.42s cubic-bezier(.22,.9,.28,1) both;
 }
 .sheet-grab { width: 42px; height: 5px; border-radius: 3px; background: #d9c8a8; margin: 6px auto 0; }
-@keyframes sheet-up { from { transform: translateY(40px); opacity: 0.4; } }
+/* Paper does not slide in like a web modal: it comes up, tilts a hair, overshoots and settles. The
+   0.4s tail is what makes a panel feel like something with weight instead of a div fading in. */
+@keyframes sheet-settle {
+  0% { transform: translateY(44px) scale(0.985); opacity: 0; }
+  55% { transform: translateY(-4px) scale(1.004); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
 .sheet-head { position: sticky; top: -6px; display: flex; justify-content: space-between; align-items: center; background: var(--paper); padding: 8px 0; z-index: 1; }
 .sheet-head h2 { margin: 0; font-size: 1.25rem; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
@@ -335,7 +341,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 /* ================= tablet / desktop: sheets dock on the right so the room stays visible ================= */
 @media (min-width: 900px) {
   .sheet-backdrop { background: transparent; align-items: stretch; justify-content: flex-end; padding: 16px; pointer-events: none; }
-  .sheet { pointer-events: auto; width: 440px; max-width: 440px; max-height: calc(100dvh - 32px); height: auto; align-self: center; border-radius: 26px; padding-bottom: 22px; animation: sheet-in 0.24s cubic-bezier(.2,.8,.2,1); }
+  .sheet { pointer-events: auto; width: 440px; max-width: 440px; max-height: calc(100dvh - 32px); height: auto; align-self: center; border-radius: 26px; padding-bottom: 22px; animation: sheet-settle-side 0.42s cubic-bezier(.22,.9,.28,1) both; }
   .sheet-wide { width: 520px; max-width: 520px; }
   .sheet-grab { display: none; }
   .toast { top: 22px; }
@@ -344,7 +350,11 @@ input[type='checkbox'] { accent-color: var(--accent); }
   /* While a panel is docked on the right, keep its neighbours from sitting underneath it. */
   .home:has(.sheet-backdrop) .dock, .home:has(.sheet-backdrop) .hud-actions { opacity: 0; pointer-events: none; }
 }
-@keyframes sheet-in { from { transform: translateX(30px); opacity: 0.4; } }
+@keyframes sheet-settle-side {
+  0% { transform: translateX(34px) rotate(-0.9deg) scale(0.985); opacity: 0; }
+  55% { transform: translateX(-3px) rotate(0.2deg) scale(1.003); opacity: 1; }
+  100% { transform: translateX(0) rotate(0) scale(1); opacity: 1; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sheet, .toast, .deco, .scene { animation: none; transition: none; }
