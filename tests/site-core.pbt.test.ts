@@ -211,11 +211,14 @@ describe('site core properties', () => {
   it('P7: generation and export are deterministic', () => {
     fc.assert(
       fc.property(projectArb, (p: Project) => {
-        expect(generateSite(p)).toEqual(generateSite(structuredClone(p)))
-        expect(exportSite(p)).toEqual(exportSite(structuredClone(p)))
+        // Byte comparison: toEqual walks a typed array one element at a time, and each site carries ~4 MB of runtime.
+        const a = generateSite(p), b = generateSite(structuredClone(p))
+        expect([...a.keys()]).toEqual([...b.keys()])
+        for (const [k, v] of a) expect(Buffer.compare(v, b.get(k)!), k).toBe(0)
+        expect(Buffer.compare(exportSite(p), exportSite(structuredClone(p)))).toBe(0)
       }),
       { numRuns: 50 },
     )
-    // Every export compresses room.js (three.js + the embedded models, about 2 MB): 100 exports take a while.
+    // Every export still compresses room.js (three.js + the embedded models): that part is real work, not comparison.
   }, 180_000)
 })

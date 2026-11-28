@@ -126,7 +126,13 @@ describe('Task B: a visitor sees exactly the exported files', () => {
         const a = generateSite(p)
         const b = generateSite(structuredClone(p))
         expect([...a.keys()]).toEqual([...b.keys()])
-        for (const [k, v] of a) expect(v).toEqual(b.get(k))
+        // Byte comparison, not toEqual: the generated site carries the ~4 MB room runtime, and toEqual walks a typed
+        // array element by element (about 1 s per project here, against under 1 ms for Buffer.compare).
+        for (const [k, v] of a) {
+          const w = b.get(k)!
+          expect(v.byteLength, `${k} length`).toBe(w.byteLength)
+          expect(Buffer.compare(v, w), `${k} bytes`).toBe(0)
+        }
       }),
       { numRuns: 30 },
     )
