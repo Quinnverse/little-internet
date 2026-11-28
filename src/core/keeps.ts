@@ -24,3 +24,9 @@ export function addKeep(keep: Keep): (p: Project) => Project {
     return { ...p, privateHome: { ...p.privateHome, keeps: next.length > MAX_KEEPS ? next.slice(next.length - MAX_KEEPS) : next } }
   }
 }
+
+/** Fireflies it takes to be able to make one jar lamp. Keeping fireflies is never spent: a lamp does not use them up. */
+export const FIREFLIES_PER_LAMP = 3
+
+/** How many jar lamps the owner has earned so far. */
+export const lampsEarned = (p: Pick<Project, 'privateHome'>): number => Math.floor(countKeeps(p, 'firefly') / FIREFLIES_PER_LAMP)

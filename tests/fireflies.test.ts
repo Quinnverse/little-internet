@@ -4,10 +4,11 @@ import { palmCenter, pinchPoint } from '../src/perception/gestures.ts'
 import { sky } from '../src/perception/starlight.ts'
 import type { Hand } from '../src/perception/types.ts'
 import { hand } from './perception-fixtures.ts'
-import { addKeep, countKeeps, MAX_KEEPS } from '../src/core/keeps.ts'
+import { addKeep, countKeeps, FIREFLIES_PER_LAMP, lampsEarned, MAX_KEEPS } from '../src/core/keeps.ts'
 import { parseProject } from '../src/core/schema.ts'
 import { publicProjection } from '../src/core/privacy.ts'
-import { createProject } from '../src/editor/commands.ts'
+import { addDecor, createProject, removeDecor } from '../src/editor/commands.ts'
+import { roomIssues } from '../src/core/room.ts'
 
 /** Synthetic hands, not a recorded camera. A seeded game so the fireflies start in the same places every time. */
 const seeded = () => {
@@ -226,5 +227,58 @@ describe('the jar is saved with the home, privately', () => {
     for (let i = 0; i < MAX_KEEPS + 5; i++) p = addKeep(keep(i))(p)
     expect(countKeeps(p, 'firefly')).toBe(MAX_KEEPS)
     expect(p.privateHome!.keeps![0]!.id).toBe(keep(5).id)
+  })
+})
+
+describe('a jar lamp is made from caught fireflies', () => {
+  const base = () => createProject({ title: 'T', slug: 't', style: 'blank', ghostName: 'Boo', ghostColor: 'white' })
+  const keep = (n: number) => ({ id: 'k' + String(n).padStart(4, '0'), kind: 'firefly' as const, place: 'hill', at: '2026-11-28T20:00:00.000Z' })
+  const withFlies = (n: number) => {
+    let p = base()
+    for (let i = 0; i < n; i++) p = addKeep(keep(i))(p)
+    return p
+  }
+
+  it('three fireflies earn one lamp, six earn two, and fewer earn none', () => {
+    expect(FIREFLIES_PER_LAMP).toBe(3)
+    expect([0, 1, 2, 3, 5, 6, 9].map((n) => lampsEarned(withFlies(n)))).toEqual([0, 0, 0, 1, 1, 2, 3])
+  })
+
+  it('placing one before earning it is refused, with a reason that says what to do', () => {
+    expect(() => addDecor('jl1', 'jarlamp')(withFlies(2))).toThrow(/Catch 3 fireflies.*You have 2/)
+  })
+
+  it('with three fireflies one lamp can be placed, a second cannot, and nothing is used up', () => {
+    const p1 = addDecor('jl1', 'jarlamp')(withFlies(3))
+    expect(p1.room.decor.some((d) => d.kind === 'jarlamp')).toBe(true)
+    expect(countKeeps(p1, 'firefly')).toBe(3)
+    expect(() => addDecor('jl2', 'jarlamp')(p1)).toThrow(/Catch 3 fireflies/)
+  })
+
+  it('picking a lamp up again lets you put it somewhere else', () => {
+    const p1 = addDecor('jl1', 'jarlamp')(withFlies(3))
+    const p2 = removeDecor('jl1')(p1)
+    expect(() => addDecor('jl2', 'jarlamp')(p2)).not.toThrow()
+  })
+
+  it('the room stays valid with a lamp in it, and the project still validates', () => {
+    const p = addDecor('jl1', 'jarlamp')(withFlies(3))
+    expect(roomIssues(p.room)).toEqual([])
+    expect(parseProject(JSON.parse(JSON.stringify(p))).ok).toBe(true)
+  })
+
+  it('a project restored without its private jar still loads: the rule is not in the schema', () => {
+    const p = addDecor('jl1', 'jarlamp')(withFlies(3))
+    const { privateHome: _gone, ...rest } = p
+    expect(parseProject(JSON.parse(JSON.stringify(rest))).ok).toBe(true)
+  })
+
+  it('the public projection shows a lamp exists but nothing about how many fireflies were caught', () => {
+    const p = addDecor('jl1', 'jarlamp')(withFlies(7))
+    const pub = publicProjection(p)
+    expect(pub.room.decor.some((d) => d.kind === 'jarlamp')).toBe(true)
+    expect(pub.privateHome).toBeUndefined()
+    expect(JSON.stringify(pub)).not.toContain('firefly')
+    expect(JSON.stringify(pub)).not.toContain('keeps')
   })
 })

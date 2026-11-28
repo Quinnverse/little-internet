@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { countKeeps, lampsEarned } from '../../core/keeps.ts'
 import { DECOR_KINDS, FLOORS, HOUSES, LIGHTS, MAX_DECOR, WALLS, freeSlotsFor } from '../../core/room.ts'
 import { FLOOR_SWATCH, WALL_SWATCH } from '../../room3d/materials.ts'
 import {
@@ -41,6 +42,7 @@ export function Decorate(props: {
 
   const add = (kind: (typeof DECOR_KINDS)[number]) => {
     if (room.decor.length >= MAX_DECOR) return ctx.toast(t('deco.full'), 'error')
+    if (kind === 'jarlamp' && room.decor.filter((d) => d.kind === 'jarlamp').length >= lampsEarned(ctx.project)) return ctx.toast(t('deco.needFireflies', { n: String(countKeeps(ctx.project, 'firefly')) }), 'error')
     const id = randomId()
     if (apply(addDecor(id, kind))) props.setSelected(`decor:${id}`)
   }
@@ -195,6 +197,7 @@ export const KIND_ICON: Record<string, IconName> = {
   stool: 'stool',
   basket: 'basket',
   bookcase: 'book',
+  jarlamp: 'lamp',
   shell: 'shell',
   candle: 'candle',
   book: 'book',

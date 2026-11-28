@@ -8,7 +8,8 @@ Evidence kinds: U unit, P protocol script, B headless browser (software GL, synt
 - [x] 3 Starlight hand play (U: 12; B synthetic landmarks)
 - [x] 4 Firefly catching and jar (U: 20; B: mouse and synthetic hands; reload keeps the count)
 - [x] 5 Hand model reuse (U: 9; B headless: restart 3.97 s to 1.34 s)
-- [ ] 6 Keeps become usable objects (firefly lamp, postcard, pumpkin) 
+- [x] 6a Firefly jar lamp from keeps (U: 7; B: real UI path, screenshot). Postcard and pumpkin not done.
+- [ ] 6b Keeps: postcard from starlight, pumpkin, gifts, a bag/collection view
 - [ ] 7 Garden and lawn visual review and polish
 - [ ] 8 Real-device checks (D): none done
 - [ ] 9 Deployed preview (S): blocked on DNS record and server access

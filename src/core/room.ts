@@ -14,7 +14,7 @@ export const WALLS = ['cream', 'sage', 'blush', 'sky', 'plum'] as const
 export const FLOORS = ['oak', 'walnut', 'tile', 'checker'] as const
 export const LIGHTS = ['auto', 'day', 'night'] as const
 
-export const DECOR_KINDS = ['plant', 'cactus', 'floorlamp', 'armchair', 'stool', 'basket', 'bookcase'] as const
+export const DECOR_KINDS = ['plant', 'cactus', 'floorlamp', 'armchair', 'stool', 'basket', 'bookcase', 'jarlamp'] as const
 export const MEMORY_KINDS = [
   'shell',
   'candle',
@@ -192,6 +192,22 @@ export function firstFreeCell(room: Room): [number, number] | undefined {
     }
   }
   return undefined
+}
+
+/** The free floor cell closest to the middle of the room (ties go to the one nearer the back), or undefined when full. */
+export function freeCellNearMiddle(room: Room): [number, number] | undefined {
+  const taken = new Set(room.decor.map((d) => key(d.x, d.z)))
+  const mid = (FLOOR_SIZE - 1) / 2
+  let best: [number, number] | undefined
+  let bd = Infinity
+  for (let zz = 0; zz < FLOOR_SIZE; zz++) {
+    for (let x = 0; x < FLOOR_SIZE; x++) {
+      if (RESERVED.has(key(x, zz)) || taken.has(key(x, zz))) continue
+      const d = (x - mid) ** 2 + (zz - mid) ** 2
+      if (d < bd) { bd = d; best = [x, zz] }
+    }
+  }
+  return best
 }
 
 export function canPlaceDecor(room: Room, itemId: string | undefined, x: number, zz: number): string | null {

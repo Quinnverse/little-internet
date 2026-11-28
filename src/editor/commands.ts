@@ -19,12 +19,14 @@ import {
   canPlaceDecor,
   defaultRoom,
   firstFreeCell,
+  freeCellNearMiddle,
   freeSlotsFor,
   MAX_DECOR,
   type DecorKind,
   type MemoryKind,
   type Room,
 } from '../core/room.ts'
+import { countKeeps, lampsEarned } from '../core/keeps.ts'
 import { uniquePostSlug } from './ids.ts'
 
 export type Command = (p: Project) => Project
@@ -403,8 +405,12 @@ export const addDecor =
   (id: string, kind: DecorKind): Command =>
   (p) => {
     if (p.room.decor.length >= MAX_DECOR) throw new Error('The room is full')
+    // A jar lamp is made from caught fireflies (3 each, never used up). The rule lives here, not in the schema, so a project
+    // that was exported or restored without its private jar still loads.
+    if (kind === 'jarlamp' && p.room.decor.filter((d) => d.kind === 'jarlamp').length >= lampsEarned(p)) throw new Error(`Catch 3 fireflies on the star hill to make a jar lamp. You have ${countKeeps(p, 'firefly')}.`)
     if (p.room.decor.some((d) => d.id === id)) throw new Error('Duplicate id')
-    const spot = firstFreeCell(p.room)
+    // The jar is the thing to look at, so it goes near the middle; everything else keeps filling from the front.
+    const spot = kind === 'jarlamp' ? freeCellNearMiddle(p.room) : firstFreeCell(p.room)
     if (!spot) throw new Error('No free floor space')
     const decor = [...p.room.decor, { id, kind, x: spot[0], z: spot[1], rot: 0 }]
     return { ...p, room: { ...p.room, decor } }

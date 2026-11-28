@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { DecorKind, FloorId, House, MemoryKind, WallId } from '../core/room.ts'
+import { buildJarLamp } from './jarlamp.ts'
 import { ball, box, cyl, floorTexture, glowTexture, labelTexture, mat, place, WALL_COLORS } from './materials.ts'
 
 export type BuildCtx = {
@@ -689,6 +690,9 @@ export function buildDecor(kind: DecorKind, ctx: BuildCtx): THREE.Group {
       g.add(place(ball(0.04, '#f06aa0'), 0, 0.9, 0))
       break
     }
+    case 'jarlamp':
+      g.add(buildJarLamp(ctx))
+      break
     case 'floorlamp': {
       g.add(place(cyl(0.18, 0.2, 0.04, '#44505b'), 0, 0.02, 0))
       g.add(place(cyl(0.018, 0.018, 1.45, '#44505b', 8), 0, 0.75, 0))

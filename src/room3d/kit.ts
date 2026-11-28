@@ -5,6 +5,7 @@ import type { BuildCtx, MemoryLook, Shell, Wall } from './builders.ts'
 import type { Exterior } from './exterior.ts'
 import { LiveScreen } from './builders.ts'
 import { ball, floorRoughness, floorTexture, glowTexture, labelTexture, photoTex, softenTex, WALL_COLORS } from './materials.ts'
+import { buildJarLamp } from './jarlamp.ts'
 import { getModel } from './models.ts'
 
 /**
@@ -632,9 +633,12 @@ const DECOR_MODEL: Record<DecorKind, string> = {
   stool: 'stool',
   basket: 'basket',
   bookcase: 'mini_bookcase',
+  // Built from primitives (src/room3d/jarlamp.ts); there is no model file, and this name is never looked up.
+  jarlamp: 'none',
 }
 
 export function kitDecor(kind: DecorKind, ctx: BuildCtx): THREE.Group {
+  if (kind === 'jarlamp') return buildJarLamp(ctx)
   const g = new THREE.Group()
   const m = need(DECOR_MODEL[kind])
   g.add(m)
