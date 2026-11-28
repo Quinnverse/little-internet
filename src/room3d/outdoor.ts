@@ -44,7 +44,7 @@ const PALETTE = {
   pathNight: '#6d6580',
   trunk: '#7a5638',
   leaf: ['#5f9a5a', '#78b068', '#4f8650'],
-  leafNight: ['#27473a', '#2f5543', '#203c33'],
+  leafNight: ['#3d6e56', '#478062', '#356350'],
   wood: '#a77b52',
   stone: '#bfb8ad',
   water: '#6fb7c9',
@@ -102,7 +102,7 @@ function textSprite(text: string, opts: { size?: number; bg?: string; fg?: strin
   return sp
 }
 
-const EMOTE_GLYPH: Record<Emote, string> = { wave: '👋', heart: '♥', cheer: '✦' }
+const EMOTE_GLYPH: Record<Emote, string> = { wave: 'Hi', heart: '♥', cheer: '✦' }
 
 export class OutdoorView {
   readonly renderer: THREE.WebGLRenderer
@@ -130,6 +130,8 @@ export class OutdoorView {
   private dist = 13
   private wantDist = 13
   private camTarget = new THREE.Vector3()
+  /** Trees that fade out when they would block the view of the avatar. */
+  private trees: { x: number; z: number; rad: number; mats: THREE.MeshStandardMaterial[]; op: number }[] = []
   private pointers = new Map<number, { x: number; y: number }>()
   private down: { x: number; y: number; t: number; az: number } | null = null
   private pinch = 0
@@ -400,18 +402,21 @@ export class OutdoorView {
     const g = new THREE.Group()
     const night = this.sky.night
     const r = rng(seed * 977 + Math.floor(x * 13 + z * 7))
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.26 * scale, 1.6 * scale, 8), new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 1 }))
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.26 * scale, 1.6 * scale, 8), new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 1, transparent: true }))
     trunk.position.y = 0.8 * scale
     g.add(trunk)
     const leaves = night ? PALETTE.leafNight : PALETTE.leaf
     for (let i = 0; i < 3; i++) {
-      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry((1.1 - i * 0.18) * scale, 1), new THREE.MeshStandardMaterial({ color: leaves[(i + Math.floor(r() * 3)) % 3]!, roughness: 0.95, flatShading: true }))
+      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry((1.1 - i * 0.18) * scale, 1), new THREE.MeshStandardMaterial({ color: leaves[(i + Math.floor(r() * 3)) % 3]!, roughness: 0.95, flatShading: true, emissive: night ? '#2c5a46' : '#000000', emissiveIntensity: night ? 0.55 : 0, transparent: true }))
       blob.position.set((r() - 0.5) * 0.4 * scale, (1.9 + i * 0.75) * scale, (r() - 0.5) * 0.4 * scale)
       g.add(blob)
     }
     g.position.set(x, 0, z)
     g.rotation.y = r() * Math.PI * 2
     this.scene.add(g)
+    const mats: THREE.MeshStandardMaterial[] = []
+    g.traverse((o) => o instanceof THREE.Mesh && mats.push(o.material as THREE.MeshStandardMaterial))
+    this.trees.push({ x, z, rad: 1.3 * scale, mats, op: 1 })
   }
 
   private bench(x: number, z: number, h: number) {
@@ -805,6 +810,22 @@ export class OutdoorView {
     this.renderer.render(this.scene, this.camera)
   }
 
+  /** A tree between the camera and the avatar, or right beside the camera, turns see-through so it never fills the screen. */
+  private fadeBlockingTrees(dt: number) {
+    const c = this.camera.position, t = this.camTarget
+    const vx = t.x - c.x, vz = t.z - c.z
+    const len2 = vx * vx + vz * vz || 1
+    for (const tr of this.trees) {
+      const u = Math.max(0, Math.min(1, ((tr.x - c.x) * vx + (tr.z - c.z) * vz) / len2))
+      const onLine = Math.hypot(c.x + vx * u - tr.x, c.z + vz * u - tr.z) < tr.rad + 0.8
+      const nearCam = Math.hypot(tr.x - c.x, tr.z - c.z) < tr.rad + 3.2
+      const want = onLine || nearCam ? 0.18 : 1
+      if (Math.abs(tr.op - want) < 0.005) continue
+      tr.op += (want - tr.op) * Math.min(1, dt * 7)
+      for (const m of tr.mats) m.opacity = tr.op
+    }
+  }
+
   private step(dt: number) {
     const o = this.opts
     // --- input to motion
@@ -895,5 +916,6 @@ export class OutdoorView {
     const h = Math.cos(pitch) * this.dist, v = Math.sin(pitch) * this.dist
     this.camera.position.set(this.camTarget.x + Math.sin(this.az) * h, this.camTarget.y + v, this.camTarget.z + Math.cos(this.az) * h)
     this.camera.lookAt(this.camTarget)
+    this.fadeBlockingTrees(dt)
   }
 }
