@@ -35,9 +35,9 @@ export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLe
  }
  const selected=pins.find(i=>i.id===sel)
  return <Sheet wide title={zh?'墙上的日子':'Days on the wall'} onClose={close}>
- <div class="pinboard" ref={board}>{pins.map(i=>{
+ <div class="pinboard" ref={board}>{pins.map((i,idx)=>{
  const a=p.assets.find(a=>a.id===i.assetId)
- return <button data-mount={i.mount??'pin'} class={'paper-pin '+(sel===i.id?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',width:i.size+'%',transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>select(i.id)}
+ return <button data-mount={i.mount??'pin'} class={'paper-pin '+(sel===i.id?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',width:i.size+'%',zIndex:sel===i.id?pins.length+1:idx+1,transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>select(i.id)}
  onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);select(i.id);drag.current={id:i.id,x:e.clientX,y:e.clientY,left:i.x,top:i.y}}}
  onPointerMove={e=>{const d=drag.current,r=board.current?.getBoundingClientRect();if(!d||!r||d.id!==i.id)return;e.currentTarget.style.left=Math.max(0,Math.min(100,d.left+(e.clientX-d.x)*100/r.width))+'%';e.currentTarget.style.top=Math.max(0,Math.min(100,d.top+(e.clientY-d.y)*100/r.height))+'%'}}
  onPointerCancel={e=>{drag.current=null;e.currentTarget.style.left=i.x+'%';e.currentTarget.style.top=i.y+'%'}}
@@ -47,7 +47,8 @@ export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLe
  <label>{zh?'角度':'Angle'}<input type="range" min="-180" max="180" value={selected.rotation} onInput={e=>patch(sel,{rotation:+e.currentTarget.value})}/></label>
  {selected.moment&&<button onClick={()=>openLetter(selected.moment!)}>{zh?'拆开这封信':'Open this letter'}</button>}
  <button onClick={()=>patch(sel,{mount:selected.mount==='tape'?'pin':'tape'})}>{selected.mount==='tape'?(zh?'换图钉':'Use pin'):(zh?'用胶带贴':'Use tape')}</button>
- <button onClick={()=>save([...pins.filter(i=>i.id!==sel),selected])}>{zh?'置顶':'Bring forward'}</button><button onClick={()=>save(pins.filter(i=>i.id!==sel))}>{zh?'从墙上取下':'Unpin'}</button></div>}
+ <span class="pin-order">{['⤒','↑','↓','⤓'].map((g,k)=><button title={[(zh?'放到最上面':'To front'),(zh?'上移一层':'Forward'),(zh?'下移一层':'Backward'),(zh?'放到最下面':'To back')][k]} onClick={()=>{const at=pins.findIndex(i=>i.id===sel);if(at<0)return;const next=pins.slice();const [me]=next.splice(at,1);if(k===0)next.push(me);else if(k===3)next.unshift(me);else next.splice(Math.max(0,Math.min(next.length,at+(k===1?1:-1))),0,me);save(next)}}>{g}</button>)}</span>
+ <button onClick={()=>save(pins.filter(i=>i.id!==sel))}>{zh?'从墙上取下':'Unpin'}</button></div>}
  {current&&<div class="album-leaf"><img src={assetUrl(current.asset)} alt={current.post.title}/><p>{current.post.createdAt.slice(0,10)} · {current.post.title}</p>
  <button disabled={page<=0} onClick={()=>setPage(page-1)}>←</button> {page+1}/{photos.length} <button disabled={page>=photos.length-1} onClick={()=>setPage(page+1)}>→</button> <button onClick={()=>add(current.post.title,current.asset.id,current.post.id)}>{zh?'贴到墙上':'Pin this photo'}</button></div>}
  <label>{zh?'把照片放进相册':'Add to album'} <input type="file" accept="image/*" onChange={async e=>{const f=e.currentTarget.files?.[0];if(!f)return;try{const asset={id:randomId(),...await processPhoto(f)};if(run(ctx,compose(addAsset(asset),addPost({id:randomId(),title:f.name.slice(0,80),body:'',imageIds:[asset.id],createdAt:new Date().toISOString(),kind:'photo'}))))setPage(photos.length)}catch{ctx.toast(zh?'照片无法打开':'Could not open photo','error')}}}/></label>

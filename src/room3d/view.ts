@@ -855,6 +855,8 @@ export class RoomView {
       this.want.az=nearestAz(this.az,.08)
       this.want.tgt.copy(p)
       this.want.radius=this.camera.fov>45?1.85:2.65
+      // The deck sits between the window and the record crate; frame both so the record's journey is in view.
+      if(id==='records'){this.want.tgt.x+=.1;this.want.tgt.y-=.12;this.want.radius=this.camera.fov>45?2.0:2.75}
     }else this.want.radius = Math.max(2.4, this.baseRadius * 0.3)
     this.want.pol = Math.max(this.basePol, 1.05)
     this.dirty = true
@@ -1149,6 +1151,11 @@ export class RoomView {
    * like something you did rather than something that happened.
    */
   private deck: { pivot: THREE.Object3D | null; spin: number; speed: number; arm: number; dropped: boolean } | null = null
+  /** Where the record lives when it is not playing: a little rack on the cabinet top, right of the deck. */
+  private rack: THREE.Group | null = null
+  private carrierT = 0          // 0 = on the rack, 1 = on the platter
+  private carrierGoal = 0
+  private recordHome = new THREE.Vector3(2.96, 0.9, 0.36)
   private setupDeck() {
     if (this.deck) return this.deck
     // The kit is flattened into the root with an `hs_` prefix on the group, so the parts are found by
@@ -1171,16 +1178,62 @@ export class RoomView {
     // The loop runs before the room is assembled, so a miss is not a verdict: try again next frame.
     if (!pivot || !disc) return { pivot: null, spin: 0, speed: 0, arm: 0, dropped: false }
     this.deck = { pivot, spin: 0, speed: 0, arm: 0, dropped: false }
-    this.deckSpinNode = disc
+    this.buildRack(disc)
     return this.deck
   }
+  /**
+   * The record waits beside the deck, propped against the little start knob the way a sleeve leans on a
+   * turntable's plinth; when music starts it is lifted, turned over and set down on the platter.
+   */
+  private buildRack(disc: THREE.Object3D) {
+    if (this.rack) return
+    this.deckSpinNode = disc
+    this.recordHome.copy(disc.position)
+    this.recordRestQuat.copy(disc.quaternion)
+    // Standing on edge to the right of the platter, tilted back a little so it catches the light.
+    this.recordRackPos.set(this.recordHome.x + 0.24, this.recordHome.y + 0.13, this.recordHome.z + 0.02)
+    // Edge-on pose = the rest pose turned about its own X axis, then angled so it is not a flat silhouette.
+    this.recordRackQuat.copy(this.recordRestQuat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.22, 0.55, 0)))
+    // The kit disc is a plain near-black disc with no map; standing up, that reads as a ball. It also
+    // ships without UVs, with rounded normals, and with the kit's world-space UV rewrite baked into its
+    // shader. A fresh material is simpler than undoing all three.
+    const src = disc as THREE.Mesh
+    const g = src.geometry
+    const np = g.attributes.position, nn = g.attributes.normal
+    for (let i = 0; i < np.count; i++) nn.setXYZ(i, 0, np.getY(i) >= 0 ? 1 : -1, 0)
+    nn.needsUpdate = true
+    if (!g.attributes.uv) {
+      const uv = new Float32Array(np.count * 2)
+      for (let i = 0; i < np.count; i++) { uv[i * 2] = (np.getX(i) + 1) / 2; uv[i * 2 + 1] = 1 - (np.getZ(i) + 1) / 2 }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+    }
+    src.material = new THREE.MeshStandardMaterial({ map: vinylTex(), roughness: 0.6, metalness: 0.02, side: THREE.DoubleSide })
+    this.rack = new THREE.Group()
+    // A thin wooden rest, so the disc is not balancing on nothing.
+    const rest = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.12), new THREE.MeshStandardMaterial({ color: '#8a6a4a', roughness: 0.9 }))
+    rest.position.copy(this.recordRackPos).add(new THREE.Vector3(0.02, -0.1, 0))
+    this.rack.add(rest)
+    this.root.add(this.rack)
+    this.dirty = true
+  }
+  private recordRestQuat = new THREE.Quaternion()
+  private recordRackPos = new THREE.Vector3()
+  private recordRackQuat = new THREE.Quaternion()
   private deckSpinNode: THREE.Object3D | null = null
+  private discSpin = 0
+  private discPose = new THREE.Quaternion()
   private updateDeck(dt: number) {
     const d = this.setupDeck()
+    this.updateCarrier(dt)
     const target = this.recordPlaying ? 3.49 : 0
     const ease = 1 - Math.exp(-dt * (this.recordPlaying ? 4.2 : 2.4))
     d.speed += (target - d.speed) * ease
-    if (d.speed > 0.002 && this.deckSpinNode) this.deckSpinNode.rotation.y += d.speed * dt
+    if (this.deckSpinNode) {
+      // The disc's pose is a quaternion (rack ↔ platter); the spin is a turn about its own axis on top.
+      this.discSpin += d.speed * dt
+      const spinQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.discSpin)
+      this.deckSpinNode.quaternion.copy(this.discPose).multiply(spinQ)
+    }
     // The arm only lowers once the platter is moving; a needle on a still record is a scratch.
     const armGoal = this.recordPlaying ? 1 : 0
     d.arm += (armGoal - d.arm) * (1 - Math.exp(-dt * 3.2))
@@ -1194,6 +1247,32 @@ export class RoomView {
       d.pivot.position.y = ((d.pivot.userData.restY as number) ?? 0.1) - 0.027 * (1 - lift) - landing
       this.dirty = true
     }
+  }
+  /**
+   * The record itself: lifted off the rack, carried over the platter, lowered onto the spindle; and the
+   * reverse when the music stops. The platter only starts once it is down, and the arm follows.
+   */
+  private updateCarrier(dt: number) {
+    const disc = this.deckSpinNode
+    if (!disc || !this.recordRestQuat) return
+    this.carrierGoal = this.recordPlaying ? 1 : 0
+    const speed = this.carrierGoal > this.carrierT ? 1.5 : 1.2
+    this.carrierT += Math.sign(this.carrierGoal - this.carrierT) * Math.min(Math.abs(this.carrierGoal - this.carrierT), dt * speed)
+    const t = Math.max(0, Math.min(1, this.carrierT))
+    const a = this.recordRackPos, b = this.recordHome
+    // Lift straight up, carry across in a shallow arc, lower onto the spindle. The disc turns from
+    // upright to flat during the carry, which is the part that reads as "turning it over in your hands".
+    const lift = 0.26
+    let pos: THREE.Vector3
+    if (t < 0.3) pos = a.clone().lerp(a.clone().add(new THREE.Vector3(0, lift, 0)), t / 0.3)
+    else if (t < 0.7) { const u = (t - 0.3) / 0.4; pos = a.clone().add(new THREE.Vector3(0, lift, 0)).lerp(b.clone().add(new THREE.Vector3(0, lift, 0)), u); pos.y += Math.sin(u * Math.PI) * 0.05 }
+    else pos = b.clone().add(new THREE.Vector3(0, lift, 0)).lerp(b, (t - 0.7) / 0.3)
+    disc.position.copy(pos)
+    const turn = Math.max(0, Math.min(1, (t - 0.1) / 0.6))
+    this.discPose.copy(this.recordRackQuat).slerp(this.recordRestQuat, turn)
+    disc.quaternion.copy(this.discPose)
+    // Once it is down the platter owns it; the spin is applied as a rotation about its own up axis.
+    this.dirty = true
   }
 
   private makeDust() {
@@ -1482,4 +1561,28 @@ export function webglAvailable(): boolean {
     probed = false
   }
   return probed
+}
+
+let _vinyl: THREE.Texture | null = null
+function vinylTex() {
+  if (_vinyl) return _vinyl
+  const n = 512, c = document.createElement('canvas'); c.width = c.height = n
+  const g = c.getContext('2d')!
+  const cx = n / 2
+  g.fillStyle = '#15181c'; g.fillRect(0, 0, n, n)
+  // grooves: thin rings with a faint sheen every few
+  for (let r = 52; r < 250; r += 3) {
+    g.strokeStyle = r % 21 === 0 ? 'rgba(120,130,150,.22)' : 'rgba(40,44,52,.9)'
+    g.lineWidth = 1.2
+    g.beginPath(); g.arc(cx, cx, r, 0, Math.PI * 2); g.stroke()
+  }
+  // label
+  g.fillStyle = '#d9b36a'; g.beginPath(); g.arc(cx, cx, 46, 0, Math.PI * 2); g.fill()
+  g.fillStyle = '#7a3b3b'; g.beginPath(); g.arc(cx, cx, 40, 0, Math.PI * 2); g.fill()
+  g.fillStyle = '#f3e3c2'; g.font = 'bold 13px Georgia, serif'; g.textAlign = 'center'; g.fillText('LITTLE', cx, cx - 6); g.fillText('INTERNET', cx, cx + 10)
+  g.fillStyle = '#0a0a0c'; g.beginPath(); g.arc(cx, cx, 5, 0, Math.PI * 2); g.fill()
+  _vinyl = new THREE.CanvasTexture(c)
+  _vinyl.colorSpace = THREE.SRGBColorSpace
+  _vinyl.anisotropy = 4
+  return _vinyl
 }
