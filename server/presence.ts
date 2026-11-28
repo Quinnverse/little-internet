@@ -67,7 +67,8 @@ export function attachPresence(server: Server, opts: { dataDir?: string; tickMs?
         r.delete(m.id)
         previous.ws.close(4000, 'replaced')
       }
-      const peer: Peer = { id: m.id, name: m.name, look: m.look, x: 0, z: 0, h: 0, a: 'idle' }
+      // A seat handed over (a rename) keeps where you stand; a first join starts at the middle.
+      const peer: Peer = { id: m.id, name: m.name, look: m.look, x: previous?.peer.x ?? 0, z: previous?.peer.z ?? 0, h: previous?.peer.h ?? 0, a: previous?.peer.a ?? 'idle' }
       const c: Client = { ws, peer, room: m.room, lastSeen: Date.now(), bucket: 40, bucketAt: Date.now(), strikes: 0 }
       state.c = c
       send(ws, { t: 'welcome', you: peer.id, room: m.room, cap: CAPACITY, peers: [...r.values()].map((x) => x.peer), lanterns: lanterns.get(m.room)! })

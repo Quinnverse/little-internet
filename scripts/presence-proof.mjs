@@ -115,7 +115,24 @@ check('A reconnects with the same id and sees B', w2?.peers.some((p) => p.id ===
 check('the lantern A lit is still lit for A after reconnecting', w2?.lanterns[3] === true)
 check('B sees A come back', b.msgs.filter((m) => m.t === 'join' && m.peer.id === a.id).length >= 1)
 
-a2.close()
+// Rename: a second socket joins under the same id with a new name. Others see the new name, no leave, and the position stays.
+a2.send({ t: 'pos', x: 7, z: 2, h: 0, a: 'idle' })
+await wait(300)
+const leavesBefore = b.msgs.filter((m) => m.t === 'leave' && m.id === a.id).length
+const a3 = new Client('A3')
+a3.id = a.id
+await a3.open()
+a3.join('Ann')
+const w3 = await a3.until((m) => m.t === 'welcome')
+const renamed = await b.until((m) => m.t === 'join' && m.peer.id === a.id && m.peer.name === 'Ann')
+check('rename: B sees the new name', !!renamed)
+check('rename: B sees no leave for A', b.msgs.filter((m) => m.t === 'leave' && m.id === a.id).length === leavesBefore)
+check('rename: A keeps their position', !!renamed && Math.abs(renamed.peer.x - 7) < 0.01 && Math.abs(renamed.peer.z - 2) < 0.01, renamed ? `x=${renamed.peer.x} z=${renamed.peer.z}` : '')
+check('rename: the old socket is closed by the server', (await new Promise((r) => (a2.ws.readyState === 3 ? r(true) : (a2.ws.once('close', () => r(true)), setTimeout(() => r(false), 2000))))) === true)
+check('rename: the count is still two, not three', (await counts())[ROOM] - before[ROOM] === 2)
+void w3
+
+a3.close()
 b.close()
 await wait(400)
 const after = await counts()

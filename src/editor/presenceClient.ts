@@ -89,7 +89,6 @@ export class PresenceClient {
   private ping = 0
   private lastPos = 0
   private blocked = blockedIds()
-  private renaming = false
   status: PresenceStatus = 'connecting'
 
   private opts: { room: Place; name: string; look: Look; url?: string }
@@ -131,6 +130,7 @@ export class PresenceClient {
       this.ping = window.setInterval(() => ws.readyState === WebSocket.OPEN && ws.send('{"t":"ping"}'), 15_000)
     }
     ws.onmessage = (e) => {
+      if (this.ws !== ws) return
       let m: ServerMsg
       try {
         m = JSON.parse(String(e.data)) as ServerMsg
@@ -140,14 +140,10 @@ export class PresenceClient {
       this.handle(m)
     }
     ws.onclose = (e) => {
+      // A socket that was replaced on purpose (a rename opens the new one first) must not touch the live state.
+      if (this.ws !== ws) return
       window.clearInterval(this.ping)
       if (this.closed) return
-      // A rename reconnects under the same id: the server hands the seat over, so nobody sees you leave and come back.
-      if (this.renaming) {
-        this.renaming = false
-        this.open()
-        return
-      }
       this.peers.clear()
       this.h.onPeers([])
       // 4000: the same browser took this seat from another tab. Do not fight it.
@@ -237,8 +233,11 @@ export class PresenceClient {
     if (name === this.opts.name) return
     this.opts.name = name
     if (this.ws?.readyState === WebSocket.OPEN) {
-      this.renaming = true
-      this.ws.close(4002, 'rename')
+      // Join again under the same id on a new socket first. The server hands the seat over without a `leave`, so other
+      // people see the name change, not you walking out and back in. The old socket is closed by the server (4000).
+      const old = this.ws
+      this.open()
+      old.close(4002, 'rename')
     }
   }
   get others() {

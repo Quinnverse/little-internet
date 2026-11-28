@@ -1,0 +1,11 @@
+Multiplayer protocol proof, 2026-11-28 (second run, with rename handover)
+Command:  BASE=http://127.0.0.1:8799 node scripts/presence-proof.mjs
+Target:   server started from a copy of the Docker runtime layout (npm ci --omit=dev; only server/, src/core, src/runtime,
+          dist/ copied), Node 22, in the sandbox. NOT the Docker image (no working container runtime here), NOT the public
+          preview, NOT behind nginx.
+Proves:   two independent WebSocket clients can share a room, see each other, sync position, wave, light a shared lantern,
+          leave, reconnect with the same id; /api/presence counts only open connections; out-of-range input is clamped or ignored.
+Does not prove: how it looks or feels in a browser, behaviour on a real network, behaviour behind the nginx vhost.
+
+PASS  A joins and gets a welcome for the right room
+
