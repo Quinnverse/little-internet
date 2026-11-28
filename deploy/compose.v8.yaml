@@ -1,0 +1,19 @@
+# V8 preview on its own names, so it can never collide with v3 (li-v3-*) or the older little-internet project.
+# project li-v8, container li-v8-app, volume li-v8-data, port 18091, 127.0.0.1 only. The host's nginx terminates HTTPS.
+# Not run in the sandbox it was written in (no container runtime there): the first run is the first test.
+name: li-v8
+services:
+  app:
+    build: ..
+    image: li-v8:${TAG:-local}
+    container_name: li-v8-app
+    restart: unless-stopped
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?set PUBLIC_BASE_URL to the https address of the preview}
+    ports:
+      - "127.0.0.1:${PORT:-18091}:8787"
+    volumes:
+      - li-v8-data:/data
+volumes:
+  li-v8-data:
+    name: li-v8-data
