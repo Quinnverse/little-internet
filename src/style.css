@@ -1437,7 +1437,7 @@ button.mail-row { cursor: pointer; }
 .breath-ring i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 222, 160, .85), rgba(255, 190, 110, .25) 65%, transparent 72%); transition: transform .12s linear, opacity .12s linear; }
 .breath-ring span { position: relative; font-weight: 700; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
 .stretch { position: absolute; z-index: 5; right: 14px; bottom: calc(100px + var(--safe-bottom)); width: min(260px, calc(100% - 28px)); padding: 12px 14px 14px; border-radius: 16px; background: rgba(20, 24, 20, .72); border: 1px solid rgba(255, 255, 255, .25); display: grid; gap: 2px; overflow: hidden; backdrop-filter: blur(8px); }
-.stretch b { font-size: 1rem; } .stretch span { font-size: .8rem; color: #e1e6d6; } .stretch em { position: absolute; top: 10px; right: 12px; font-style: normal; font-size: .8rem; color: #f2c66d; }
+.stretch b { font-size: 1rem; padding-right: 2.4rem; } .stretch span { font-size: .8rem; color: #e1e6d6; } .stretch em { position: absolute; top: 10px; right: 12px; font-style: normal; font-size: .8rem; color: #f2c66d; }
 .stretch i { position: absolute; left: 0; bottom: 0; height: 4px; background: #f2c66d; transition: width .25s linear; }
 .place-veil { position: fixed; inset: 0; z-index: 80; background: #05060d; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 .place-veil.on { opacity: 1; pointer-events: auto; }

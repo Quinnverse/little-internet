@@ -6,6 +6,7 @@ import { beatPhase, MAX_LEVEL } from '../core/rhythm.ts'
 import type { Period } from '../core/worldclock.ts'
 import { portalAt, resolveMove, type PlaceDef, type Portal } from '../world/places.ts'
 import { Avatar } from './avatar.ts'
+import { dressPlace, grassTexture, windify, type Wind } from './scenery.ts'
 import { buildExterior } from './exterior.ts'
 
 /**
@@ -40,9 +41,9 @@ type PeerView = { avatar: Avatar; tag: THREE.Sprite; bubble: THREE.Sprite | null
 
 const PALETTE = {
   grass: ['#7fae6a', '#5f8f55'],
-  grassNight: ['#35573f', '#274636'],
+  grassNight: ['#4f7a52', '#3c6244'],
   path: '#d9c3a0',
-  pathNight: '#6d6580',
+  pathNight: '#a89a88',
   trunk: '#7a5638',
   leaf: ['#5f9a5a', '#78b068', '#4f8650'],
   leafNight: ['#3d6e56', '#478062', '#356350'],
@@ -57,7 +58,7 @@ const SKY: Record<Period, { top: string; mid: string; low: string; fog: string; 
   morning: { top: '#9fd0ee', mid: '#f3e6cf', low: '#ffd9ae', fog: '#f3e3c8', sun: '#ffe2b8', sunI: 2.3, hemiI: 1.0, night: false },
   afternoon: { top: '#7fc0ea', mid: '#d8ecf0', low: '#fdf1d6', fog: '#e6efe9', sun: '#fff1d6', sunI: 2.6, hemiI: 1.05, night: false },
   dusk: { top: '#4b4f8a', mid: '#c4789a', low: '#ffb27a', fog: '#b98aa0', sun: '#ffad78', sunI: 1.6, hemiI: 0.75, night: false },
-  midnight: { top: '#0a1030', mid: '#262c5c', low: '#5a4472', fog: '#2a2e58', sun: '#b8c6ff', sunI: 1.7, hemiI: 1.15, night: true },
+  midnight: { top: '#0a1030', mid: '#262c5c', low: '#5a4472', fog: '#2a2e58', sun: '#c8d0f0', sunI: 1.6, hemiI: 1.15, night: true },
 }
 
 function rng(seed: number) {
@@ -124,6 +125,8 @@ export class OutdoorView {
   private beatLevel = 0
   private beatBpm = 0
   private beatFlash = 0
+  /** One number that every plant leans by. Advanced each frame. */
+  private wind: Wind = { value: 0 }
   /** The words over each arch. They fade as you come close: by then you are already walking through it. */
   private archTags: { sp: THREE.Sprite; x: number; z: number }[] = []
   private fireflies: THREE.Points | null = null
@@ -170,7 +173,7 @@ export class OutdoorView {
     this.scene.background = new THREE.Color(sky.low)
     this.scene.fog = new THREE.Fog(sky.fog, 46, 130)
     this.scene.add(this.skyDome(sky))
-    this.scene.add(new THREE.HemisphereLight(sky.night ? '#6a78c8' : '#ffffff', sky.night ? '#20243a' : '#9a8a70', sky.hemiI))
+    this.scene.add(new THREE.HemisphereLight(sky.night ? '#8a96c0' : '#ffffff', sky.night ? '#2e2a2a' : '#9a8a70', sky.hemiI))
     this.sunLight = new THREE.DirectionalLight(sky.sun, sky.sunI)
     this.sunLight.position.set(-14, 26, 12)
     this.scene.add(this.sunLight)
@@ -400,7 +403,10 @@ export class OutdoorView {
       colors.push(col.r, col.g, col.b)
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }))
+    // The texture is close to white, so the colour above (a gradient out to the horizon) still decides the hue; the texture adds the grain.
+    const tex = grassTexture(night)
+    tex.repeat.set((def.radius + 60) / 4, (def.radius + 60) / 4)
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: tex, roughness: 1 }))
     m.rotation.x = -Math.PI / 2
     m.position.y = -0.02
     return m
@@ -567,19 +573,6 @@ export class OutdoorView {
       if (def.portals.some((p) => Math.hypot(p.x - x, p.z - z) < 4.2)) continue
       this.tree(x, z, 1.1 + r() * 0.9, 2)
     }
-    // Flowers, scattered where nobody needs to walk.
-    const flowers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 90)
-    const dummy = new THREE.Object3D()
-    const fc = night ? ['#a89ad0', '#d09ab4', '#a8c8d0'] : ['#f2c66d', '#f09ab4', '#ffffff', '#b99cf0']
-    for (let i = 0; i < 90; i++) {
-      const a = r() * Math.PI * 2, d = 3 + r() * (def.radius - 3.5)
-      dummy.position.set(Math.cos(a) * d, 0.07, Math.sin(a) * d)
-      dummy.scale.setScalar(0.7 + r() * 0.8)
-      dummy.updateMatrix()
-      flowers.setMatrixAt(i, dummy.matrix)
-      flowers.setColorAt(i, new THREE.Color(fc[Math.floor(r() * fc.length)]!))
-    }
-    this.scene.add(flowers)
 
     for (const p of def.portals) {
       if (p.to === 'home') continue
@@ -590,9 +583,12 @@ export class OutdoorView {
       for (const sgn of [-1, 1]) this.lanternPost(p.x + tx * 2.4 * sgn - (p.x / len) * 0.6, p.z + tz * 2.4 * sgn - (p.z / len) * 0.6, null, 2.3)
     }
     // Tufts of grass: lots of little cones, so the ground has a grain instead of being a flat colour.
-    const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.1, 0.38, 4), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, emissive: night ? '#1f4a30' : '#000000', emissiveIntensity: night ? 0.9 : 0 }), 420)
+    const dummy = new THREE.Object3D()
+    const tuftMat = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true, emissive: night ? '#1f4a30' : '#000000', emissiveIntensity: night ? 0.9 : 0 })
+    windify(tuftMat, this.wind, 0.09, 0.38)
+    const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.1, 0.38, 4), tuftMat, 230)
     const tc = night ? ['#7fb88a', '#6aa578', '#93c89c'] : ['#8fbf7a', '#6fa05e', '#a3cf84']
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < 230; i++) {
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (def.radius + 6)
       dummy.position.set(Math.cos(a) * d, 0.17, Math.sin(a) * d)
       dummy.rotation.set((r() - 0.5) * 0.3, r() * 6, (r() - 0.5) * 0.3)
@@ -602,6 +598,8 @@ export class OutdoorView {
       tufts.setColorAt(i, new THREE.Color(tc[Math.floor(r() * tc.length)]!))
     }
     this.scene.add(tufts)
+    // Bushes, flower drifts, rocks, a belt of mixed trees, and what belongs to this particular place.
+    dressPlace(this.scene, def, night, r, this.wind, (x, z, rad, mats) => this.trees.push({ x, z, rad, mats, op: 1 }))
 
     if (def.id === 'yard') {
       const ex = buildExterior(this.opts.house, this.opts.wall)
@@ -859,6 +857,7 @@ export class OutdoorView {
     this.last = now
     this.t += dt
     this.step(dt)
+    this.wind.value += dt
     this.updateBeat(dt)
     this.renderer.render(this.scene, this.camera)
   }
