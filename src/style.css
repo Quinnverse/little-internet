@@ -1490,3 +1490,43 @@ button.mail-row { cursor: pointer; }
 .welcome-back .wb-demo { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #ffd27a; }
 @keyframes wb-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .welcome-back { animation: none; } }
+
+/* ======================================================================================================================
+   Game UI: the first pieces of the replacement for the cream "cards". Dark glass over the scene, warm light, serif titles.
+   Everything new should use these tokens, not --paper or --card.
+   ====================================================================================================================== */
+:root {
+  --gm-bg: #1b1526;
+  --gm-bg-2: #2c2238;
+  --gm-glass: rgba(30, 22, 40, .72);
+  --gm-line: rgba(255, 226, 170, .28);
+  --gm-ink: #fff3dc;
+  --gm-dim: #cdbfae;
+  --gm-warm: #ffd27a;
+  --gm-warm-2: #f2a13d;
+  --gm-ease: cubic-bezier(.2, .8, .2, 1);
+}
+.gm-screen { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto 1fr auto; color: var(--gm-ink); background: radial-gradient(120% 90% at 50% 30%, #3a2c4a 0%, var(--gm-bg-2) 38%, var(--gm-bg) 100%); animation: gm-in .45s var(--gm-ease) both; padding-top: var(--safe-top, 0px); }
+@keyframes gm-in { from { opacity: 0; } to { opacity: 1; } }
+.gm-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 4px; }
+.gm-kicker { font: 600 11px/1 var(--serif); letter-spacing: .3em; text-transform: uppercase; color: var(--gm-warm); }
+.gm-round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--gm-line); background: var(--gm-glass); color: var(--gm-ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.gm-title { margin: 0; font: 600 clamp(1.8rem, 6vw, 2.6rem)/1.1 var(--serif); letter-spacing: .02em; text-align: center; color: var(--gm-ink); text-shadow: 0 2px 18px rgba(255, 190, 110, .35); }
+.gm-line { margin: 2px 0 0; text-align: center; color: var(--gm-dim); font-size: .98rem; min-height: 1.4em; }
+.gm-dots { display: flex; justify-content: center; gap: 12px; margin: 14px 0 4px; }
+.gm-dot { width: 14px; height: 14px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--gm-line); background: transparent; cursor: pointer; transition: transform .2s var(--gm-ease), background .2s; position: relative; }
+.gm-dot::after { content: ""; position: absolute; inset: -14px; }
+.gm-dot.on { background: var(--gm-warm); border-color: var(--gm-warm); transform: scale(1.35); box-shadow: 0 0 12px rgba(255, 210, 122, .8); }
+.gm-actions { display: flex; justify-content: center; gap: 12px; margin-top: 12px; }
+.gm-btn { min-height: 48px; padding: 0 26px; border-radius: 999px; border: 1px solid #ffdca0; background: linear-gradient(#f6b25d, var(--gm-warm-2)); color: #2b1606; font: 700 1rem system-ui, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(242, 161, 61, .35); }
+.gm-btn.quiet { background: transparent; color: var(--gm-ink); border-color: var(--gm-line); box-shadow: none; }
+.gm-btn:active { transform: translateY(1px); }
+.gm-hint { margin: 10px 0 0; text-align: center; font-size: .74rem; color: var(--gm-dim); opacity: .8; }
+.gm-arrow { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); width: 54px; height: 54px; min-height: 0; border-radius: 50%; border: 1px solid var(--gm-line); background: var(--gm-glass); color: var(--gm-ink); font-size: 30px; line-height: 1; cursor: pointer; backdrop-filter: blur(6px); }
+.gm-arrow.left { left: 12px; } .gm-arrow.right { right: 12px; }
+
+/* The hall mirror: a tall frame with a warm glow behind the person. */
+.mirror-glass { position: relative; margin: 6px auto 0; width: min(560px, calc(100% - 28px)); min-height: 0; border-radius: 28px 28px 18px 18px; border: 2px solid rgba(255, 226, 170, .55); background: radial-gradient(70% 60% at 50% 55%, rgba(255, 196, 120, .30), rgba(70, 52, 90, .35) 60%, rgba(20, 14, 30, .55) 100%); box-shadow: 0 0 0 6px rgba(120, 88, 60, .55), 0 0 50px rgba(255, 190, 110, .22), inset 0 0 40px rgba(0, 0, 0, .35); overflow: hidden; touch-action: pan-y; cursor: grab; }
+.mirror-wait { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; color: var(--gm-dim); font: italic 1rem var(--serif); text-align: center; padding: 20px; pointer-events: none; }
+.mirror-card { padding: 8px 18px calc(18px + var(--safe-bottom, 0px)); }
+@media (prefers-reduced-motion: reduce) { .gm-screen { animation: none; } .gm-dot { transition: none; } }

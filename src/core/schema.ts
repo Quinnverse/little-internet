@@ -154,6 +154,10 @@ const WallPinSchema = z.object({
 })
 export type WallPin=z.infer<typeof WallPinSchema>
 /** Something the owner caught or made while playing outside. Private: it lives in `privateHome`, which never leaves the browser or enters an export. */
+/** The people the mirror offers. Each is a body on the shared skeleton in public/people. */
+export const PEOPLE = ['hooded', 'rogue', 'mage', 'knight', 'barbarian'] as const
+export type PersonChoice = (typeof PEOPLE)[number]
+
 export const KEEP_KINDS = ['firefly'] as const
 export const KeepSchema = z.object({ id, kind: z.enum(KEEP_KINDS), place: z.string().max(24), at: z.string().max(40) })
 export type Keep = z.infer<typeof KeepSchema>
@@ -186,6 +190,8 @@ const ProjectShape = {
     sign:z.string().max(48).optional(), wish:z.string().max(240).optional(),
     period:z.enum(['auto','morning','afternoon','dusk','midnight']).optional(), lampsOn:z.boolean().optional(),
     outfit:z.enum(['warm','cool','hidden']).optional(),paper:id.optional(),
+    /** Who you look like, chosen at the hall mirror. Older homes have none and use `outfit`'s warm or cool. */
+    person:z.enum(PEOPLE).optional(),
     // A moment is a ceremony the owner arranged for somebody (or for themselves): what day it is,
     // the letter that opens it, the photo behind it, and the word the fireworks spell.
     moments:z.array(MomentSchema).max(120).optional(),

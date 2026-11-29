@@ -6,6 +6,7 @@ const PLACE = {
   Journal: ['Bag', 'Journal'],
   Decorate: ['Decorate', 'Rearrange the room'],
   Atelier: ['Decorate', 'Website atelier'],
+  Mirror: ['Decorate', 'Hall mirror'],
   Website: ['World', 'My website'],
   Settings: ['World', 'Settings'],
   Neighbours: ['World', 'Neighbours'],

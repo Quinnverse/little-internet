@@ -1,3 +1,4 @@
+import { lookOf } from '../../core/look.ts'
 import * as THREE from 'three'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Project } from '../../core/schema.ts'
@@ -37,7 +38,7 @@ export function toHomeData(p: Project): HomeData {
   const welcome = !!r.welcomeRecordingId && p.recordings.some((x) => x.id === r.welcomeRecordingId && x.visibility === 'public')
   return {
     period:p.privateHome?.period, lampsOn:p.privateHome?.lampsOn,
-    outfit:p.privateHome?.outfit,
+    outfit:p.privateHome?.outfit, person:lookOf(p).person,
     pins:p.privateHome?.pins?.map(pin=>{const a=p.assets.find(a=>a.id===pin.assetId);return {...pin,url:a&&assetUrl(a)}}),
     sign:p.privateHome?.sign, lightTrigger:p.privateHome?.lightTrigger,
     siteTitle:p.site.title, latestPost:latestPost(p), showcase:p.site.showcase === true,

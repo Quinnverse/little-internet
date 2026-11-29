@@ -12,6 +12,7 @@ import {MomentPlayer, MomentStudio} from './MomentStudio.tsx'
 import type { Moment } from '../../core/schema.ts'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { WelcomeBack } from './WelcomeBack.tsx'
+import { LazyMirror } from './LazyMirror.tsx'
 import { publicProjection } from '../../core/privacy.ts'
 import type { Post, Project } from '../../core/schema.ts'
 import type { RoomView } from '../../room3d/view.ts'
@@ -58,6 +59,7 @@ type Panel =
   | { kind: 'walk' }
   | { kind: 'game' }
   | { kind: 'move' }
+  | { kind: 'mirror' }
   | { kind: 'settings' }
   | { kind: 'light' }
   | { kind: 'people' }
@@ -363,6 +365,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       id: 'decorate', icon: 'sofa', en: 'Decorate', zh: '布置',
       items: [
         { id: 'room-deco', icon: 'sofa', en: 'Rearrange the room', zh: '布置房间', hintEn: 'Furniture, walls, floors and light', hintZh: '家具、墙面、地板和灯光', run: goto(startDecorate) },
+        { id: 'mirror', icon: 'ghost', en: 'Hall mirror', zh: '玄关镜', hintEn: 'Choose who you look like', hintZh: '选一个你想成为的样子', run: goto(() => open({ kind: 'mirror' })) },
         { id: 'atelier', icon: 'palette', en: 'Website atelier', zh: '网站工坊', hintEn: 'Design your personal website', hintZh: '装修你的个人网站', run: goto(() => setAtelier(true)) },
         { id: 'wall-deco', icon: 'photo', en: 'Photo wall', zh: '照片墙', hintEn: 'Pin photos, notes and keepsakes', hintZh: '钉上照片、便签和纪念物', run: goto(() => open({ kind: 'wall' })) },
       ],
@@ -557,6 +560,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       {immersed&&view&&<div class="photo-tools"><select aria-label="Photo aspect ratio" value={aspect} onChange={e=>setAspect(+e.currentTarget.value)}><option value="1">1∶1</option><option value="1.5">3∶2</option><option value={16/9}>16∶9</option></select><button onClick={()=>{const a=document.createElement('a');a.download='little-internet-home.jpg';a.href=view.capturePhoto(aspect);a.click()}}>{lang==='zh'?'保存照片':'Download photo'}</button><button onClick={keepRoomPhoto}>{lang==='zh'?'收入相册':'Keep in album'}</button></div>}
       {momentInvite && !panel && <button class="gift-invite moment-invite" onClick={() => { const m = ctx.project.privateHome?.moments?.find((x) => x.id === momentInvite); try { localStorage.setItem('li-moment-seen:' + momentInvite, '1') } catch {} setMomentInvite(null); if (m) setPanel({ kind: 'moment-play', moment: m }) }}><span class="gi-k">today</span><b>{lang==='zh'?'有人为今天准备了一点东西':'Someone prepared something for today'}</b><span class="gi-a">{lang==='zh'?'去看看':'see it'} →</span></button>}
       {!panel&&<WelcomeBack ctx={ctx}/>}
+      {panel?.kind==='mirror'&&<LazyMirror ctx={ctx} onClose={close}/>}
       {giftInvite&&!panel&&<button class="gift-invite" onClick={()=>{setGiftInvite(false);setPanel({kind:'gift'})}}><span class="gi-k">{lang==='zh'?'来自这间屋子':'from the house'}</span><b>{lang==='zh'?'屋子在门口放了点东西':'The house left something at the door'}</b><span class="gi-a">{lang==='zh'?'拆开':'open'} →</span></button>}
       {previewing && <Preview direct onDecorate={()=>{setPreviewing(false);setAtelier(true)}} project={ctx.project} design={previewing} onClose={() => setPreviewing(false)} />}
       {atelier && (

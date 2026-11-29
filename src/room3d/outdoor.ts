@@ -26,6 +26,8 @@ export type OutdoorOptions = {
   house: House
   wall: WallId
   look: Look
+  /** Who the owner chose at the mirror. Other people only ever see `look`'s two colours. */
+  person?: import('./people.ts').PersonId
   reduceMotion: boolean
   /** Where to appear. */
   at: { x: number; z: number; h: number }
@@ -184,6 +186,7 @@ export class OutdoorView {
 
     // The player.
     this.self = new Avatar(opts.reduceMotion, opts.look)
+    if (opts.person) this.self.setPerson(opts.person)
     this.self.speed = 3.3
     this.scene.add(this.self.group)
     const start = resolveMove(opts.place, opts.at.x, opts.at.z)

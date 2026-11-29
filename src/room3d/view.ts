@@ -41,14 +41,14 @@ import { addContactShadows, applyKindTint, calmPalette, decorDetail, kitDecor, k
 import { getAnimations, getModel, kitReady } from './models.ts'
 import { glowTexture } from './materials.ts'
 import { Avatar } from './avatar.ts'
-import { ROOM_PERSON_HEIGHT } from './people.ts'
+import { ROOM_PERSON_HEIGHT, type PersonId } from './people.ts'
 import { box } from './materials.ts'
 import { Pet, type PetState } from './pet.ts'
 import { SLOT_POSES } from './slots.ts'
 
 export type HomeData = {
   period?: string; lampsOn?:boolean; lightTrigger?:string
-  outfit?:'warm'|'cool'|'hidden';pins?:PinView[];sign?:string
+  outfit?:'warm'|'cool'|'hidden';person?:PersonId;pins?:PinView[];sign?:string
   siteTitle?:string;latestPost?:{title:string;date:string}
   /** A lived-in home (the demos). Gets the small clutter of a real life on the floor. */
   showcase?: boolean
@@ -302,7 +302,7 @@ export class RoomView {
       !prev || prev.house !== data.house || prev.wall !== data.wall || prev.floor !== data.floor || prev.welcome !== data.welcome || this.kitUsed !== kitReady()
     if (skinChanged) this.buildStatic(data)
     this.liveScreen?.setContent(data.siteTitle ?? '', data.latestPost?.title ?? '', data.latestPost?.date ?? '')
-    if(this.avatar){this.avatar.group.visible=this.mode==='home'&&data.outfit!=='hidden';this.avatar.setVariant(data.outfit==='cool'?'cool':'warm')}
+    if(this.avatar){this.avatar.group.visible=this.mode==='home'&&data.outfit!=='hidden';this.avatar.setVariant(data.outfit==='cool'?'cool':'warm');if(data.person)this.avatar.setPerson(data.person)}
     if(skinChanged || prev?.sign!==data.sign){
       if(this.stringLights){
         const old=this.stringLights.group

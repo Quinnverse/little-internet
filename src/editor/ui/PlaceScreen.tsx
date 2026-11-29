@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Anim, Emote, Peer } from '../../core/presence.ts'
 import { beatMs, beatPhase, grade as gradeBeat, MAX_LEVEL, press as pressBeat, startRhythm, TEMPOS, type Grade, type Tempo } from '../../core/rhythm.ts'
+import { lookOf, presenceLook } from '../../core/look.ts'
 import { worldTimeOf } from '../../core/worldclock.ts'
 import type { OutdoorView } from '../../room3d/outdoor.ts'
 import { PLACES_DEF, type PlaceId, type Portal } from '../../world/places.ts'
@@ -37,7 +38,8 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
   const going = useRef(false)
 
   const { project } = props.ctx
-  const look = project.privateHome?.outfit === 'cool' ? 'cool' : 'warm'
+  const look = presenceLook(project)
+  const person = lookOf(project).person
   const [showName, setShowName] = useState(showNamePref())
   const name = presenceName(project.site.title)
   const wt = worldTimeOf(project.privateHome?.period, project.room.light, new Date())
@@ -58,6 +60,7 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
           house: project.room.house,
           wall: project.room.wall,
           look,
+          person,
           reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
           at: arrive,
           onPortal: (p: Portal) => {

@@ -33,6 +33,8 @@ export class Avatar {
   private placeholder = new THREE.Group()
   private person: { root: THREE.Group; mixer: THREE.AnimationMixer; clips: Map<string, THREE.AnimationClip>; current: Move | null; sitFor: number } | null = null
   private variant: 'warm' | 'cool'
+  /** Who this is, if chosen. Otherwise the two-colour look decides. */
+  private chosen: PersonId | null = null
   private reduce: boolean
   private gone = false
   /** Walking speed in world units per second. The room is 6 units wide; the plaza is 44, so outdoors this is higher. */
@@ -123,6 +125,19 @@ export class Avatar {
     void this.upgrade()
   }
 
+  /** Be this person (the one picked at the mirror). Keeps where they stand; swaps the figure once the new one has loaded. */
+  setPerson(id: PersonId) {
+    if (this.chosen === id) return
+    this.chosen = id
+    if (this.person) {
+      this.group.remove(this.person.root)
+      this.person.mixer.stopAllAction()
+      this.person = null
+      this.placeholder.visible = true
+    }
+    void this.upgrade()
+  }
+
   /** Which person this look maps to. Two looks for now; the rest of the cast is there for a character picker. */
   static personFor(variant: 'warm' | 'cool'): PersonId {
     return variant === 'warm' ? 'hooded' : 'mage'
@@ -131,7 +146,7 @@ export class Avatar {
   /** Swap the figure drawn in code for the animated person, once it has loaded. Failure leaves the figure in place. */
   private async upgrade() {
     try {
-      const { scene, clips } = await loadPerson(Avatar.personFor(this.variant))
+      const { scene, clips } = await loadPerson(this.chosen ?? Avatar.personFor(this.variant))
       if (this.gone) return
       const mixer = new THREE.AnimationMixer(scene)
       // Pose it once so its size is measured standing up, not in the bind pose.
@@ -185,6 +200,8 @@ export class Avatar {
     this.shirtMat.color.set(variant === 'warm' ? SHIRT : SHIRT_ALT)
     if (variant === this.variant) return
     this.variant = variant
+    // Someone who picked a person at the mirror stays that person; the two colours only matter when nobody was picked.
+    if (this.chosen) return
     // A different look is a different person: swap, keeping where they stand.
     if (this.person) {
       this.group.remove(this.person.root)
