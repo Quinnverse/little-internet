@@ -108,7 +108,7 @@ function surfaceDetail(root: THREE.Object3D, kind: 'weave' | 'wood') {
  * surface pass and the reference sofa stayed a flat white blob. This gives them the same treatment.
  */
 const DECOR_SURFACE: Record<string, 'wood' | 'weave'> = {
-  plant: 'wood', cactus: 'wood', armchair: 'weave', stool: 'wood', basket: 'weave', bookcase: 'wood', floorlamp: 'wood',
+  plant: 'wood', cactus: 'wood', armchair: 'weave', stool: 'wood', basket: 'weave', bookcase: 'wood', floorlamp: 'wood', bed: 'weave', couch: 'weave',
 }
 export function applyKindTint(root: THREE.Object3D, kind: string) {
   const hex = HOME_TINT[kind]
@@ -634,6 +634,8 @@ const DECOR_MODEL: Record<DecorKind, string> = {
   stool: 'stool',
   basket: 'basket',
   bookcase: 'mini_bookcase',
+  bed: 'pet_bed',
+  couch: 'armchair',
   // Built from primitives (src/room3d/jarlamp.ts); there is no model file, and this name is never looked up.
   jarlamp: 'none',
 }

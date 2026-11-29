@@ -726,6 +726,21 @@ export function buildDecor(kind: DecorKind, ctx: BuildCtx): THREE.Group {
       }
       break
     }
+    case 'bed': {
+      // Only seen if the model failed to load. It covers two cells (1.0 wide, 2.0 long), the head toward -z.
+      g.add(place(box(0.96, 0.22, 1.9, '#9a7048', 0.03), 0, 0.11, 0))
+      g.add(place(box(0.9, 0.18, 1.8, '#c9d6cf', 0.05), 0, 0.31, 0))
+      g.add(place(box(0.8, 0.08, 0.34, '#f1ece3', 0.04), 0, 0.44, -0.7))
+      g.add(place(box(0.96, 0.6, 0.08, '#8a6340', 0.02), 0, 0.5, -0.96))
+      break
+    }
+    case 'couch': {
+      // Only seen if the model failed to load. It covers two cells (2.0 wide, 1.0 deep), facing +z.
+      g.add(place(box(1.9, 0.3, 0.9, '#a58b74', 0.06), 0, 0.2, 0))
+      g.add(place(box(1.9, 0.5, 0.22, '#98806a', 0.06), 0, 0.5, -0.36))
+      for (const sx of [-0.92, 0.92]) g.add(place(box(0.14, 0.42, 0.86, '#98806a', 0.05), sx, 0.36, 0))
+      break
+    }
     case 'bookcase': {
       // Fallback look; the Hunyuan3D-generated model replaces it when it is available.
       g.add(place(box(0.9, 0.9, 0.34, '#b57d4a', 0.03), 0, 0.45, 0))

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { ball, box, mat } from './materials.ts'
-import { chooseMove, fitScale, loadPerson, PERSON_HEIGHT, skinnedBounds, type Move, type PersonId } from './people.ts'
+import { chooseMove, fitScale, isOnce, loadPerson, PERSON_HEIGHT, POSES, skinnedBounds, type Move, type PersonId, type Pose } from './people.ts'
 
 /**
  * The owner's little avatar — a distinct character from the ghost pet (Boo).
@@ -40,9 +40,11 @@ export class Avatar {
   /** Walking speed in world units per second. The room is 6 units wide; the plaza is 44, so outdoors this is higher. */
   speed = 1.35
   /** What the body is doing when it is not walking. */
-  pose: 'stand' | 'sit' | 'wave' | 'getup' = 'stand'
+  pose: Pose = 'stand'
 
   private height: number
+  /** Which load is the current one (see upgrade). */
+  private loadId = 0
   /** How far the body is raised above the floor (sitting on something tall), and where it is going. */
   private lift = 0
   private liftTo = 0
@@ -148,9 +150,12 @@ export class Avatar {
 
   /** Swap the figure drawn in code for the animated person, once it has loaded. Failure leaves the figure in place. */
   private async upgrade() {
+    // Choosing a person and setting the look can both ask for a load before either has finished. Only the latest request
+    // may put a figure in: an earlier one that finishes late would otherwise stay behind as a second, undriven person.
+    const mine = ++this.loadId
     try {
       const { scene, clips } = await loadPerson(this.chosen ?? Avatar.personFor(this.variant))
-      if (this.gone) return
+      if (this.gone || mine !== this.loadId) return
       const mixer = new THREE.AnimationMixer(scene)
       // Pose it once so its size is measured standing up, not in the bind pose.
       const idle = clips.get('idle')
@@ -161,6 +166,10 @@ export class Avatar {
       scene.updateMatrixWorld(true)
       const feet = skinnedBounds(scene)
       if (feet) scene.position.y -= feet.min.y
+      if (this.person) {
+        this.group.remove(this.person.root)
+        this.person.mixer.stopAllAction()
+      }
       this.group.add(scene)
       this.placeholder.visible = false
       this.person = { root: scene, mixer, clips, current: idle ? 'idle' : null, sitFor: 0 }
@@ -216,6 +225,15 @@ export class Avatar {
   setLift(y: number) {
     this.liftTo = y
     if (this.still) this.lift = y
+  }
+
+  /** Whether a one-shot pose (picking up, using, getting up) has finished playing. True too if there is no animation to wait for. */
+  poseDone(): boolean {
+    const p = this.person
+    if (!p || this.still) return true
+    const def = POSES[this.pose]
+    if (!def.once) return true
+    return p.sitFor >= (p.clips.get(def.hold)?.duration ?? 0)
   }
 
   /** How long one of the people's animations plays, or undefined if they have not loaded yet. */
@@ -291,15 +309,17 @@ export class Avatar {
   /** Pick the animation for what the body is doing and fade to it. */
   private drive(dt: number, moving: boolean) {
     const p = this.person!
-    p.sitFor = !moving && this.pose === 'sit' ? p.sitFor + dt : 0
-    const down = p.clips.get('sit-down')?.duration ?? 1
-    const want = chooseMove({ moving, fast: this.speed > 3, pose: this.pose, reduceMotion: this.reduce }, p.sitFor, down)
+    // How long it has been in this pose without moving: a pose with a way in plays that first, then holds.
+    p.sitFor = !moving && this.pose !== 'stand' ? p.sitFor + dt : 0
+    const def = POSES[this.pose]
+    const into = def.into ? (p.clips.get(def.into)?.duration ?? 1) : 0
+    const want = chooseMove({ moving, fast: this.speed > 3, pose: this.pose, reduceMotion: this.reduce }, p.sitFor, into)
     if (want !== p.current) {
       const next = p.clips.get(want) ?? p.clips.get('idle')
       if (next) {
         const to = p.mixer.clipAction(next)
         to.reset()
-        const once = want === 'sit-down' || want === 'sit-up' || want === 'cheer'
+        const once = isOnce(want)
         to.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
         to.clampWhenFinished = once
         if (p.current) p.mixer.clipAction(p.clips.get(p.current) ?? next).fadeOut(0.18)

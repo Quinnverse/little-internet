@@ -194,6 +194,8 @@ export const KIND_ICON: Record<string, IconName> = {
   cactus: 'cactus',
   floorlamp: 'lamp',
   armchair: 'sofa',
+  couch: 'sofa',
+  bed: 'bed',
   stool: 'stool',
   basket: 'basket',
   bookcase: 'book',

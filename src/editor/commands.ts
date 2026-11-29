@@ -418,17 +418,24 @@ export const addDecor =
 export const moveDecor =
   (id: string, x: number, z: number): Command =>
   (p) => {
-    const why = canPlaceDecor(p.room, id, x, z)
+    const item = p.room.decor.find((d) => d.id === id)
+    if (!item) throw new Error('No such item')
+    const why = canPlaceDecor(p.room, id, x, z, item.kind, item.rot)
     if (why) throw new Error(`Cannot place here (${why})`)
     return { ...p, room: { ...p.room, decor: p.room.decor.map((d) => (d.id === id ? { ...d, x, z } : d)) } }
   }
 
 export const rotateDecor =
   (id: string): Command =>
-  (p) => ({
-    ...p,
-    room: { ...p.room, decor: p.room.decor.map((d) => (d.id === id ? { ...d, rot: (d.rot + 1) % 4 } : d)) },
-  })
+  (p) => {
+    const item = p.room.decor.find((d) => d.id === id)
+    // Turning a piece that covers several cells changes which cells they are: it must still fit.
+    if (item) {
+      const why = canPlaceDecor(p.room, id, item.x, item.z, item.kind, (item.rot + 1) % 4)
+      if (why) throw new Error(`Cannot turn it here (${why})`)
+    }
+    return { ...p, room: { ...p.room, decor: p.room.decor.map((d) => (d.id === id ? { ...d, rot: (d.rot + 1) % 4 } : d)) } }
+  }
 
 export const removeDecor =
   (id: string): Command =>

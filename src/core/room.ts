@@ -14,7 +14,7 @@ export const WALLS = ['cream', 'sage', 'blush', 'sky', 'plum'] as const
 export const FLOORS = ['oak', 'walnut', 'tile', 'checker'] as const
 export const LIGHTS = ['auto', 'day', 'night'] as const
 
-export const DECOR_KINDS = ['plant', 'cactus', 'floorlamp', 'armchair', 'stool', 'basket', 'bookcase', 'jarlamp'] as const
+export const DECOR_KINDS = ['plant', 'cactus', 'floorlamp', 'armchair', 'stool', 'basket', 'bookcase', 'jarlamp', 'bed', 'couch'] as const
 export const MEMORY_KINDS = [
   'shell',
   'candle',
@@ -31,6 +31,42 @@ export type WallId = (typeof WALLS)[number]
 export type FloorId = (typeof FLOORS)[number]
 export type LightMode = (typeof LIGHTS)[number]
 export type DecorKind = (typeof DECOR_KINDS)[number]
+
+/**
+ * How many cells a piece covers, as [across, along] when it faces +z (rot 0): `across` is its width (x), `along` how far it
+ * reaches back from its anchor cell (away from the way it faces). A saved item is still one `{x, z, rot}`: the anchor cell and
+ * the way it faces. What else it covers is worked out here, in one place, so the room, the editor, the camera and the walk
+ * all agree. Everything not listed is one cell.
+ *
+ * Saves that contain a bed or a couch can only be read by this version or later; older ones refuse them, as they did for `jarlamp`.
+ */
+export const FOOTPRINT: Partial<Record<DecorKind, readonly [number, number]>> = {
+  bed: [1, 2],
+  couch: [2, 1],
+}
+
+/** The middle of what a piece covers, in room metres: where its model's centre goes. One cell's middle for the ordinary pieces. */
+export function footprintCentre(d: { kind: DecorKind; x: number; z: number; rot: number }): { x: number; z: number } {
+  const cells = cellsOf(d)
+  return { x: cells.reduce((a, c) => a + c.x + 0.5, 0) / cells.length, z: cells.reduce((a, c) => a + c.z + 0.5, 0) / cells.length }
+}
+
+/** The cells a decor item covers, anchor first. Turning the piece turns its footprint about the anchor cell. */
+export function cellsOf(d: { kind: DecorKind; x: number; z: number; rot: number }): { x: number; z: number }[] {
+  const [w, along] = FOOTPRINT[d.kind] ?? [1, 1]
+  const out: { x: number; z: number }[] = []
+  // Local axes at rot 0: right = +x, back = -z (it faces +z). Each quarter turn rotates both the way round the same way the model turns.
+  const a = (d.rot * Math.PI) / 2
+  const c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a))
+  for (let i = 0; i < w; i++) {
+    for (let j = 0; j < along; j++) {
+      // local offset (i, -j) -> room offset, using the same turn as rotation.y
+      const lx = i, lz = -j
+      out.push({ x: d.x + lx * c + lz * s, z: d.z - lx * s + lz * c })
+    }
+  }
+  return out
+}
 export type MemoryKind = (typeof MEMORY_KINDS)[number]
 
 export const MAX_DECOR = 12
@@ -139,10 +175,13 @@ export function roomIssues(room: Room): string[] {
   for (const d of room.decor) {
     if (ids.has(d.id)) issues.push(`duplicate decor id ${d.id}`)
     ids.add(d.id)
-    const k = key(d.x, d.z)
-    if (RESERVED.has(k)) issues.push(`decor ${d.id} is on built-in furniture`)
-    if (seenCells.has(k)) issues.push(`decor ${d.id} overlaps another item`)
-    seenCells.add(k)
+    for (const c of cellsOf(d)) {
+      const k = key(c.x, c.z)
+      if (c.x < 0 || c.z < 0 || c.x >= FLOOR_SIZE || c.z >= FLOOR_SIZE) issues.push(`decor ${d.id} reaches outside the room`)
+      else if (RESERVED.has(k)) issues.push(`decor ${d.id} is on built-in furniture`)
+      else if (seenCells.has(k)) issues.push(`decor ${d.id} overlaps another item`)
+      seenCells.add(k)
+    }
   }
   const slots = new Set<string>()
   const memIds = new Set<string>()
@@ -199,7 +238,7 @@ export function firstFreeCell(room: Room): [number, number] | undefined {
  * is not hidden behind something taller and does not hide something shorter behind it. Not a collision shape.
  */
 export const DECOR_HEIGHT: Record<DecorKind, number> = {
-  plant: 0.9, cactus: 0.7, floorlamp: 1.6, armchair: 0.95, stool: 0.55, basket: 0.4, bookcase: 1.3, jarlamp: 0.7,
+  plant: 0.9, cactus: 0.7, floorlamp: 1.6, armchair: 0.95, stool: 0.55, basket: 0.4, bookcase: 1.3, jarlamp: 0.7, bed: 0.6, couch: 0.8,
 }
 /** Tall built-in furniture: the desk and chair, dresser, shelf. They only matter as things that can hide a cell. */
 const BUILT_IN_HEIGHT = 1.4
@@ -212,7 +251,7 @@ const BUILT_IN_HEIGHT = 1.4
  */
 export function bestFreeCell(room: Room, kind: DecorKind): [number, number] | undefined {
   const taken = new Map<string, number>()
-  for (const d of room.decor) taken.set(key(d.x, d.z), DECOR_HEIGHT[d.kind])
+  for (const d of room.decor) for (const c of cellsOf(d)) taken.set(key(c.x, c.z), DECOR_HEIGHT[d.kind])
   for (const [x, zz] of RESERVED_CELLS) taken.set(key(x, zz), BUILT_IN_HEIGHT)
   const mine = DECOR_HEIGHT[kind]
   const mid = (FLOOR_SIZE - 1) / 2
@@ -220,7 +259,8 @@ export function bestFreeCell(room: Room, kind: DecorKind): [number, number] | un
   let bestCost = Infinity
   for (let zz = 0; zz < FLOOR_SIZE; zz++) {
     for (let x = 0; x < FLOOR_SIZE; x++) {
-      if (taken.has(key(x, zz))) continue
+      // Every cell the new piece would cover must be free and inside the room.
+      if (cellsOf({ kind, x, z: zz, rot: 0 }).some((c) => c.x < 0 || c.z < 0 || c.x >= FLOOR_SIZE || c.z >= FLOOR_SIZE || taken.has(key(c.x, c.z)))) continue
       let cost = Math.hypot(x - mid, zz - mid) * 0.6
       if (zz >= FLOOR_SIZE - 1) cost += 3 // the front row is cut off by the frame
       // In front of me (toward the viewer) and one cell to the side: a taller thing there hides me, a shorter one barely does.
@@ -239,10 +279,18 @@ export function bestFreeCell(room: Room, kind: DecorKind): [number, number] | un
   return best
 }
 
-export function canPlaceDecor(room: Room, itemId: string | undefined, x: number, zz: number): string | null {
-  if (x < 0 || zz < 0 || x >= FLOOR_SIZE || zz >= FLOOR_SIZE) return 'outside'
-  if (RESERVED.has(key(x, zz))) return 'furniture'
-  if (room.decor.some((d) => d.id !== itemId && d.x === x && d.z === zz)) return 'occupied'
+export function canPlaceDecor(room: Room, itemId: string | undefined, x: number, zz: number, kind?: DecorKind, rot = 0): string | null {
+  // A piece that covers several cells has to fit all of them; without a kind it is one cell, as before.
+  const mine = cellsOf({ kind: kind ?? 'plant', x, z: zz, rot })
+  const others = new Set<string>()
+  for (const d of room.decor) if (d.id !== itemId) for (const c of cellsOf(d)) others.add(key(c.x, c.z))
+  for (const c of mine) {
+    if (c.x < 0 || c.z < 0 || c.x >= FLOOR_SIZE || c.z >= FLOOR_SIZE) return 'outside'
+  }
+  for (const c of mine) {
+    if (RESERVED.has(key(c.x, c.z))) return 'furniture'
+    if (others.has(key(c.x, c.z))) return 'occupied'
+  }
   return null
 }
 

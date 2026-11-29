@@ -13,7 +13,9 @@ const HOME_FOV = 44
 import { primeSound, sfx, startAmbient } from '../editor/ui/sfx.ts'
 import { createPipeline, type Pipeline } from './pipeline.ts'
 import {
+  cellsOf,
   FLOOR_SIZE,
+  footprintCentre,
   isReservedCell,
   type DecorKind,
   type FloorId,
@@ -41,7 +43,7 @@ import { addContactShadows, applyKindTint, calmPalette, decorDetail, kitDecor, k
 import { getAnimations, getModel, kitReady } from './models.ts'
 import { glowTexture } from './materials.ts'
 import { Avatar } from './avatar.ts'
-import { DESK_SEAT, seatKeys, Seating, specForDecor } from './seating.ts'
+import { DESK_SPOT, Interaction, spotForDecor, spotKeys, type Spot } from './interaction.ts'
 import { CameraController, nearestAz, type CamMode, type Occluder, type Shot } from './camera.ts'
 import { viewFor } from './assets.ts'
 import { ROOM_PERSON_HEIGHT, type PersonId } from './people.ts'
@@ -79,6 +81,8 @@ export type ViewOptions = {
   ownerAvatar?: boolean
   reduceMotion: boolean
   onHover?: (id: string | null) => void
+  /** The owner was asked to go somewhere and there is no way there. `why` says what is in the way; the screen decides how to say it. */
+  onBlocked?: (id: string, why: 'blocked' | 'nowhere') => void
   /** The GPU context was lost and could not be restored in time; show the owner a real choice. */
   onContextLost?: () => void
   /** The GPU context came back and the scene was redrawn. */
@@ -337,7 +341,7 @@ export class RoomView {
     if(skinChanged || prev?.pins!==data.pins)this.refreshBoard(data)
     this.buildDynamic(data)
     // Someone sitting on a piece of furniture that was moved, turned or removed gets up where they are.
-    if (this.seating?.active && this.seating.dropIf(seatKeys(data.decor))) {
+    if (this.seating?.busy && this.seating.dropIf(spotKeys(data.decor))) {
       this.route = []
       this.avatar?.goTo(this.avatar.position.x, this.avatar.position.z)
       this.unstick(this.seating.approachPoint)
@@ -388,7 +392,7 @@ export class RoomView {
       if(last.x===x&&last.z===z){this.route=path.slice(1);this.avatar.goTo(start.x+.5,start.z+.5);return true}
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]] as const){
         const nx=last.x+dx,nz=last.z+dz,key=nx+','+nz
-        if(nx<0||nz<0||nx>=FLOOR_SIZE||nz>=FLOOR_SIZE||visited.has(key)||isReservedCell(nx,nz)||this.data?.decor.some(d=>d.x===nx&&d.z===nz))continue
+        if(nx<0||nz<0||nx>=FLOOR_SIZE||nz>=FLOOR_SIZE||visited.has(key)||isReservedCell(nx,nz)||this.covered(nx,nz))continue
         visited.add(key);paths.push([...path,{x:nx,z:nz}])
       }
     }
@@ -396,17 +400,21 @@ export class RoomView {
   }
 
   /** Sitting at home: tap an armchair or stool and the owner walks over, turns round and sits. See seating.ts. */
-  private seating?:Seating
+  private seating?:Interaction
   private makeSeating(){
     const a=this.avatar;if(!a)return
-    this.seating=new Seating({
+    this.seating=new Interaction({
       moving:()=>a.moving,routing:()=>this.route.length>0,
       goTo:(x,z)=>a.goTo(x,z),place:(x,z)=>a.place(x,z),turnToward:(h,dt)=>a.turnToward(h,dt),
-      setPose:p=>{a.pose=p},setLift:y=>a.setLift(y),clipLength:n=>a.clipLength(n),walkToCell:(x,z)=>this.walkTo(x,z),
+      setPose:p=>{a.pose=p},poseDone:()=>a.poseDone(),setLift:y=>a.setLift(y),clipLength:n=>a.clipLength(n),walkToCell:(x,z)=>this.walkTo(x,z),
     },this.opts.reduceMotion)
   }
+  /** Whether a placed piece covers this cell (a bed covers two, a couch two). */
+  private covered(x: number, z: number): boolean {
+    return !!this.data?.decor.some((d) => cellsOf(d).some((c) => c.x === x && c.z === z))
+  }
   /** A cell a person can stand in: inside the room, not reserved by the built-in furniture, nothing placed on it. */
-  private standable=(x:number,z:number)=>x>=0&&z>=0&&x<FLOOR_SIZE&&z<FLOOR_SIZE&&!isReservedCell(x,z)&&!this.data?.decor.some(d=>d.x===x&&d.z===z)
+  private standable=(x:number,z:number)=>x>=0&&z>=0&&x<FLOOR_SIZE&&z<FLOOR_SIZE&&!isReservedCell(x,z)&&!this.covered(x,z)
   /** The nearest cell a person can stand in, for when what they sat on is gone. */
   private nearestStandable(x:number,z:number){
     let best:{x:number;z:number}|null=null,bd=1e9
@@ -437,24 +445,57 @@ export class RoomView {
     return a ? { x: a.position.x, z: a.position.z, heading: a.facing, pose: a.pose, moving: a.moving } : null
   }
   /** What the owner is doing with the furniture, for tests and for the screen. */
-  get seatState(){return {phase:this.seating?.phase??'idle',item:this.seating?.spec?.key??null}}
+  get seatState(){return {phase:this.seating?.phase??'idle',item:this.seating?.spot?.key??null}}
+  /**
+   * Send the owner to use something. They walk there, take up its position, and `then` runs once they are in it. If there is
+   * no way there the thing shakes a little (so the tap was seen) and the screen is told why. Returns whether they are going.
+   */
+  private useSpot(spot: Spot, id: string, obj: THREE.Object3D | null, then?: () => void): boolean {
+    const s = this.seating
+    if (!s || !this.avatar?.group.visible || this.mode !== 'home' || this.decorMode) return false
+    const r = s.go(spot, this.standable, then)
+    if (r.ok) {
+      this.dirty = true
+      return true
+    }
+    this.refuse(id, obj, r.why)
+    return false
+  }
+
+  /** The room's answer to a tap it cannot honour: a short shake, a soft knock, and the reason to whoever listens. */
+  private refuse(id: string, obj: THREE.Object3D | null, why: 'blocked' | 'nowhere') {
+    sfx('tock')
+    const o = obj ?? this.findRoot(id) ?? null
+    if (o) this.shake(o)
+    this.opts.onBlocked?.(id, why)
+    this.dirty = true
+  }
+
+  private shakes: { o: THREE.Object3D; t: number; x: number }[] = []
+  private shake(o: THREE.Object3D) {
+    // The piece itself, not the part that was hit.
+    let root: THREE.Object3D = o
+    while (root.parent && root.parent !== this.dynamic && root.parent !== this.root && !root.userData.pick) root = root.parent
+    if (!this.shakes.some((s) => s.o === root)) this.shakes.push({ o: root, t: 0, x: root.position.x })
+  }
+
   /**
    * Something was picked. The computer is used from the chair: the owner walks to it, sits, and then it opens. If they cannot
-   * get there (the way is blocked, or the view has no one in it) it simply opens, as it always did.
+   * get there (the way is blocked, or no one is in view) it opens anyway, as it always did: it is a screen, not a seat.
    */
   private choose(id: string) {
-    const s = this.seating
-    if (id === 'computer' && s && this.avatar?.group.visible && this.mode === 'home' && !this.decorMode) {
+    if (id === 'computer') {
       const open = () => this.opts.onPick(id)
-      if (s.seated && s.spec?.key === DESK_SEAT.key) return open()
-      if (s.sit(DESK_SEAT, this.standable, open)) { this.dirty = true; return }
+      const s = this.seating
+      if (s?.active && s.spot?.key === DESK_SPOT.key) return open()
+      if (this.useSpot(DESK_SPOT, id, this.findRoot(id) ?? null, open)) return
     }
     this.opts.onPick(id)
   }
   /** Tap on the floor or anything that moves the owner: stand up first, then go. */
   private afterStanding(then:()=>void){
     this.route=[]
-    if(this.seating?.active)this.seating.release(then);else then()
+    if(this.seating?.busy)this.seating.release(then);else then()
   }
   private extendVilla(house:House) {
     if(house!=='villa')return
@@ -556,7 +597,8 @@ export class RoomView {
         calmPalette(g, 0.7)
         addContactShadows(g)
       }
-      g.position.set(d.x + 0.5, 0, d.z + 0.5)
+      const fc = footprintCentre(d)
+      g.position.set(fc.x, 0, fc.z)
       g.rotation.y = (d.rot * Math.PI) / 2
       g.userData.pick = `decor:${d.id}`
       g.userData.dyn = true
@@ -734,7 +776,7 @@ export class RoomView {
 
   setDecorMode(on: boolean) {
     this.decorMode = on
-    if (on && this.seating?.active) this.standNow()
+    if (on && this.seating?.busy) this.standNow()
     // Decorating looks from higher up so the grid reads; leaving puts the camera back where it was.
     if (on) {
       this.decorBack = { az: this.want.az, pol: this.want.pol, radius: this.want.radius, tgt: this.want.tgt.clone(), mode: this.cam.mode }
@@ -772,7 +814,7 @@ export class RoomView {
   /** Stand up at once, without the animation: used when the room is about to be rearranged. */
   private standNow() {
     const s = this.seating
-    if (!s?.active) return
+    if (!s?.busy) return
     const at = s.approachPoint
     s.stopNow()
     this.route = []
@@ -789,7 +831,7 @@ export class RoomView {
   private rebuildGrid() {
     disposeTree(this.grid)
     this.grid.clear()
-    const taken = new Set((this.data?.decor ?? []).map((d) => `${d.x},${d.z}`))
+    const taken = new Set((this.data?.decor ?? []).flatMap((d) => cellsOf(d).map((c) => `${c.x},${c.z}`)))
     for (let z = 0; z < FLOOR_SIZE; z++) {
       for (let x = 0; x < FLOOR_SIZE; x++) {
         if (isReservedCell(x, z)) continue
@@ -1018,7 +1060,7 @@ export class RoomView {
     const lens = Math.tan((HOME_FOV * Math.PI) / 360) / Math.tan((this.camera.fov * Math.PI) / 360)
     const radius = spec.radius !== undefined ? spec.radius * lens : Math.max(2.4, this.baseRadius * 0.3)
     // Someone seated at what is being looked at is in the way of a straight-on view: look past their shoulder.
-    const seated = !!spec.seated && !!this.seating?.seated && this.seating.spec?.key === spec.seated.seat
+    const seated = !!spec.seated && !!this.seating?.active && this.seating.spot?.key === spec.seated.seat
     const az = seated ? spec.seated!.az : spec.az !== undefined ? spec.az : this.cam.cur.az
     const look = spec.look ?? [0, 0, 0]
     const shot: Shot = {
@@ -1254,11 +1296,11 @@ export class RoomView {
     const { id, obj } = this.pickAt(e)
     if (id && id.startsWith('decor:') && !this.decorMode && this.mode === 'home' && this.avatar && this.seating) {
       const it = this.data?.decor.find((d) => `decor:${d.id}` === id)
-      const spec = it && specForDecor(it)
+      const spec = it && spotForDecor(it)
       if (spec) {
         this.pulse(obj)
-        if (this.seating.spec?.key === spec.key && this.seating.seated) this.seating.release()
-        else this.seating.sit(spec, this.standable)
+        if (this.seating.spot?.key === spec.key && this.seating.active) this.seating.release()
+        else this.useSpot(spec, id, obj)
         this.dirty = true
         return
       }
@@ -1279,7 +1321,7 @@ export class RoomView {
         const z = Math.floor(p.z)
         if (x >= 0 && z >= 0 && x < FLOOR_SIZE && z < FLOOR_SIZE) {
           if(this.decorMode) this.opts.onCell?.(x,z)
-          else if (!isReservedCell(x,z) && !this.data?.decor.some(d=>d.x===x && d.z===z)) this.afterStanding(()=>{this.walkTo(x,z)})
+          else if (!isReservedCell(x,z) && !this.covered(x,z)) this.afterStanding(()=>{this.walkTo(x,z)})
           this.dirty=true
         }
       }
@@ -1738,7 +1780,18 @@ export class RoomView {
       this.dirty = true
     }
 
-    if(this.seating?.active){this.seating.tick(dt);this.dirty=true}
+    if(this.seating?.busy){this.seating.tick(dt);this.dirty=true}
+    if (this.shakes.length) {
+      // A short, damped side-to-side: "no", said politely. With reduced motion the knock is all there is.
+      for (const sh of this.shakes) {
+        sh.t += dt
+        const k = this.opts.reduceMotion ? 0 : Math.exp(-sh.t * 9) * Math.sin(sh.t * 46) * 0.035
+        sh.o.position.x = sh.x + k
+      }
+      for (const sh of this.shakes) if (sh.t > 0.45) sh.o.position.x = sh.x
+      this.shakes = this.shakes.filter((sh) => sh.t <= 0.45)
+      this.dirty = true
+    }
     if(this.avatar&&!this.avatar.moving&&this.route.length){const next=this.route.shift()!;this.avatar.goTo(next.x+.5,next.z+.5);this.dirty=true}
     if (animated) {
       if (this.dust) this.dust.rotation.y = t * 0.018

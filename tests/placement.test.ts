@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DECOR_HEIGHT, DECOR_KINDS, FLOOR_SIZE, RESERVED_CELLS, bestFreeCell, defaultRoom, type DecorKind, type Room } from '../src/core/room.ts'
+import { DECOR_HEIGHT, DECOR_KINDS, FLOOR_SIZE, RESERVED_CELLS, bestFreeCell, canPlaceDecor, cellsOf, defaultRoom, roomIssues, type DecorKind, type Room } from '../src/core/room.ts'
 
 const roomWith = (items: [DecorKind, number, number][]): Room => ({
   ...defaultRoom(),
@@ -44,18 +44,27 @@ describe('where a new item goes', () => {
     expect([`${x},${z}`]).not.toContain('3,3')
   })
 
-  it('still finds a cell until the floor is full, and says so when it is', () => {
+  it('still finds a place until no block big enough is left, and says so when there is none', () => {
     let r = roomWith([])
-    let placed = 0
+    let covered = 0
     for (let i = 0; i < FLOOR_SIZE * FLOOR_SIZE; i++) {
-      const c = bestFreeCell(r, DECOR_KINDS[i % DECOR_KINDS.length]!)
+      const kind = DECOR_KINDS[i % DECOR_KINDS.length]!
+      const c = bestFreeCell(r, kind)
       if (!c) break
-      expect(r.decor.some((d) => d.x === c[0] && d.z === c[1])).toBe(false)
-      r = { ...r, decor: [...r.decor, { id: `n${i}`, kind: DECOR_KINDS[i % DECOR_KINDS.length]!, x: c[0], z: c[1], rot: 0 }] }
-      placed++
+      // Everything the piece covers was free, and inside the room.
+      expect(canPlaceDecor(r, undefined, c[0], c[1], kind, 0), `${kind} at ${c}`).toBeNull()
+      const item = { id: `n${i}`, kind, x: c[0], z: c[1], rot: 0 }
+      covered += cellsOf(item).length
+      r = { ...r, decor: [...r.decor, item] }
     }
-    expect(placed).toBe(FLOOR_SIZE * FLOOR_SIZE - RESERVED_CELLS.length)
-    expect(bestFreeCell(r, 'plant')).toBeUndefined()
+    // Every cell that was filled is a cell that was free: none twice, none built in, none outside.
+    expect(roomIssues(r)).toEqual([])
+    expect(covered).toBeLessThanOrEqual(FLOOR_SIZE * FLOOR_SIZE - RESERVED_CELLS.length)
+    expect(covered).toBeGreaterThan(FLOOR_SIZE * FLOOR_SIZE - RESERVED_CELLS.length - 8)
+    // Nothing that covers one cell is turned away while a single free cell remains.
+    const left = FLOOR_SIZE * FLOOR_SIZE - RESERVED_CELLS.length - covered
+    if (left > 0) expect(bestFreeCell(r, 'plant')).toBeDefined()
+    else expect(bestFreeCell(r, 'plant')).toBeUndefined()
   })
 
   it('every kind has a height', () => {

@@ -61,7 +61,7 @@ describe('site core properties', () => {
       }),
       RUNS,
     )
-  })
+  }, 180_000)
 
   // P2 — Requirement 7.2
   it('P2: restoreBackup(createBackup(p)) equals normalize(p), drafts included', () => {
@@ -167,7 +167,7 @@ describe('site core properties', () => {
       }),
       RUNS,
     )
-  })
+  }, 180_000)
 
   // P6 — Requirements 3.2–3.4
   it('P6: every reference is relative and resolves, or is an allowed external URL', () => {

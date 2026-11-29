@@ -87,17 +87,48 @@ export function skinnedBounds(scene: THREE.Object3D): THREE.Box3 | null {
 /** Indoors, a person is scaled by the same factor as the furniture, so they fit each other (see INDOOR_K in assets.ts). */
 export const ROOM_PERSON_HEIGHT = PERSON_SOURCE_HEIGHT * INDOOR_K
 
+/**
+ * What the body can be doing besides walking. A pose is up to three clips: one to get into it, one that holds, one to get
+ * out. `once` poses are a single action (pick something up, use something) that ends on its own. Only clips that exist in
+ * animations.glb are named here; a test checks every one of them against the file's list.
+ *
+ * `down` is the pose someone is in while the way in plays, `up` the pose while the way out plays (the body does not walk
+ * until it has finished).
+ */
+export type Pose = 'stand' | 'sit' | 'getup' | 'wave' | 'lie' | 'lieup' | 'floor' | 'floorup' | 'use' | 'pickup' | 'interact'
+
+export type PoseDef = { into?: Move; hold: Move; once?: boolean; out?: boolean }
+
+export const POSES: Record<Pose, PoseDef> = {
+  stand: { hold: 'idle' },
+  sit: { into: 'sit-down', hold: 'sit' },
+  getup: { hold: 'sit-up', once: true, out: true },
+  lie: { into: 'lie-down', hold: 'lie' },
+  lieup: { hold: 'lie-up', once: true, out: true },
+  floor: { into: 'floor-down', hold: 'floor' },
+  floorup: { hold: 'floor-up', once: true, out: true },
+  wave: { hold: 'cheer', once: true },
+  use: { hold: 'use', once: true },
+  pickup: { hold: 'pickup', once: true },
+  interact: { hold: 'interact', once: true },
+}
+
+/** Every clip a pose can ask for, to be checked against the animation file. */
+export const POSE_CLIPS: Move[] = [...new Set(Object.values(POSES).flatMap((d) => [d.into, d.hold].filter((m): m is Move => !!m)))]
+
 /** What the body is doing, as far as picking an animation is concerned. */
-export type Doing = { moving: boolean; fast: boolean; pose: 'stand' | 'sit' | 'wave' | 'getup'; reduceMotion: boolean }
+export type Doing = { moving: boolean; fast: boolean; pose: Pose; reduceMotion: boolean }
 
 /**
- * Which animation to play. Sitting is two parts: `sit-down` once, then the `sit` loop. `sitFor` is how long the body has
- * been sitting, in seconds, and `sitDownLength` how long the sit-down clip is; the loop takes over when it has played.
+ * Which animation to play. A pose with a way in plays it once and then holds; `heldFor` is how long the body has been in the
+ * pose, in seconds, and `intoLength` how long the way-in clip is. Walking wins over every pose.
  */
-export function chooseMove(d: Doing, sitFor: number, sitDownLength: number): Move {
+export function chooseMove(d: Doing, heldFor: number, intoLength: number): Move {
   if (d.moving) return d.fast && !d.reduceMotion ? 'run' : 'walk'
-  if (d.pose === 'sit') return sitFor >= sitDownLength ? 'sit' : 'sit-down'
-  if (d.pose === 'getup') return 'sit-up'
-  if (d.pose === 'wave') return 'cheer'
-  return 'idle'
+  const def = POSES[d.pose]
+  if (def.into && heldFor < intoLength) return def.into
+  return def.hold
 }
+
+/** Clips that play once and stay on their last frame. */
+export const isOnce = (m: Move): boolean => Object.values(POSES).some((d) => (d.into === m) || (d.once && d.hold === m))

@@ -19,6 +19,7 @@ import {
 } from '../src/core/design.ts'
 import {
   autoSlot,
+  canPlaceDecor,
   DECOR_KINDS,
   FLOOR_SIZE,
   FLOORS,
@@ -347,9 +348,15 @@ function roomArb(postIds: string[], recordingIds: string[]): fc.Arbitrary<Room> 
         wall: r.wall,
         floor: r.floor,
         light: r.light,
-        decor: r.cells.map(([x, z], i) => ({ id: `d${i}`, kind: r.kinds[i]!, x, z, rot: r.rots[i]! })),
+        decor: [],
         memory: [],
       }
+      // Only valid rooms: a bed or couch covers more than one cell, so a later item can land on it.
+      r.cells.forEach(([x, z], i) => {
+        const kind = r.kinds[i]!
+        const rot = r.rots[i]!
+        if (canPlaceDecor(room, undefined, x, z, kind, rot) === null) room.decor.push({ id: `d${i}`, kind, x, z, rot })
+      })
       postIds.forEach((postId, i) => {
         if (!r.memoryOn[i]) return
         const kind = r.memoryKinds[i]!

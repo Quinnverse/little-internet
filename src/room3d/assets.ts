@@ -32,6 +32,8 @@ export type Asset = {
   load: 'embedded' | 'fetched'
   /** The older model to use if this one is missing: its name in the embedded set. */
   fallback?: string
+  /** What a person does with it, when it has a seat anchor: sit (the default), lie, or sit on the floor. */
+  use?: 'sit' | 'lie' | 'floor'
   /** How the camera frames it up close. Without one, the default closeup is used. */
   view?: ViewSpec
 }
@@ -76,6 +78,9 @@ export const ASSETS: Asset[] = [
   { id: 'furniture.floorlamp', type: 'furniture', file: 'kk_lamp_standing', source: KAYKIT_FURNITURE, size: [1.0, 2.52, 1.0], load: 'embedded', fallback: 'floor_lamp' },
   { id: 'furniture.stool', type: 'furniture', file: 'kk_chair_stool', source: KAYKIT_FURNITURE, size: [0.75, 0.5, 0.75], seat: { x: 0, y: 0, z: 0 }, approach: { x: 0, y: 0, z: 0.9 }, load: 'embedded', fallback: 'stool' },
   { id: 'furniture.cactus', type: 'furniture', file: 'kk_cactus_medium_A', source: KAYKIT_FURNITURE, size: [0.88, 0.83, 0.84], load: 'embedded', fallback: 'cactus' },
+  // Seat y is the top of the mattress or cushion in the model's own units, measured with seat-height.mjs.
+  { id: 'furniture.bed', type: 'furniture', file: 'kk_bed_single_A', source: KAYKIT_FURNITURE, size: [1.6, 1.0, 3.0], seat: { x: 0, y: 0.5, z: 0 }, approach: { x: 1.3, y: 0, z: 0 }, use: 'lie', load: 'embedded', fallback: 'pet_bed' },
+  { id: 'furniture.couch', type: 'furniture', file: 'kk_couch_pillows', source: KAYKIT_FURNITURE, size: [3.0, 1.22, 1.6], seat: { x: 0, y: 0, z: 0.1 }, approach: { x: 0, y: 0, z: 1.3 }, use: 'sit', load: 'embedded', fallback: 'armchair' },
   ...(['hooded', 'rogue', 'mage', 'knight', 'barbarian'] as const).map(
     (p): Asset => ({ id: `person.${p}`, type: 'person', file: `people/${p}.glb`, source: KAYKIT_PEOPLE, size: [1, PERSON_SOURCE_HEIGHT, 1], load: 'fetched' }),
   ),
@@ -105,6 +110,8 @@ export const DECOR_ASSET: Partial<Record<DecorKind, string>> = {
   floorlamp: 'furniture.floorlamp',
   stool: 'furniture.stool',
   cactus: 'furniture.cactus',
+  bed: 'furniture.bed',
+  couch: 'furniture.couch',
 }
 
 /** The view for a hotspot id or a decor kind. */
