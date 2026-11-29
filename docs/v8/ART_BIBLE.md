@@ -17,8 +17,11 @@ is the main reason the world will not match the references yet.
 
 ## Proportions and camera
 
-- 1 unit is about 1 m. The avatar is about 1.7 units tall (`room3d/avatar.ts`). Arches are 3.1 units to the top of the post,
-  lamp posts 2.2 to 2.6, benches 0.5 to the seat (`room3d/outdoor.ts`).
+- 1 unit is about 1 m. The avatar's head is centred at about 1.0 and its top is about 1.2 (`room3d/avatar.ts`): a small,
+  rounded figure. Arches are 3.1 to the top of the post, lamp posts 2.2 to 2.6, benches 0.5 to the seat
+  (`room3d/outdoor.ts`). So the figure is about a third of an arch's height. That is deliberate-looking in the screenshots (a
+  small person in a big, quiet place) but it was not a decision anyone made; if the world should feel more intimate, either
+  the avatar grows or the arches, lamps and trees shrink.
 - Outdoors the camera follows from behind at a pitch of about 0.66 rad, 8 to 24 units away, and **fades any tree between it
   and the player** (`fadeBlockingTrees`). On a narrow screen the field of view widens from 42 to 50 degrees.
 - Indoors the room is a 6 x 6 floor seen from the front corner. New furniture is placed by height so it is not hidden
