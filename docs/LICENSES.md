@@ -57,3 +57,18 @@ Hand model `public/vision/hand_landmarker.task` (7,819,105 bytes, SHA-256
 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`) is Google's MediaPipe Hand Landmarker bundle; its model
 card lists Apache-2.0 (the card was not re-read this session). The outdoor places, the sky, the fireflies and the sounds are
 built in code and synthesised in the browser: no new image, audio or model files were added for V8.
+
+## V8 people (checked 2026-11-29 by reading the licence file in each repository)
+
+| Asset | Source | Licence |
+| --- | --- | --- |
+| The five people in `public/people/` (body, head and limbs on a 41-bone skeleton) and the 21 shared animations in `animations.glb` | **KayKit : Adventurers Character Pack 1.0**, Kay Lousberg, https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 | **CC0 1.0** (the pack's `LICENSE.txt` says so in so many words; credit is requested but not required, and is given here: Kay Lousberg, www.kaylousberg.com) |
+
+What was changed: the weapons, shields, tools, hats, helmets and capes were removed; the 76 animations were cut to the 21 the game
+plays and renamed; geometry was quantised. The scripts that did it are `scripts/assets/build-people.mjs` and the inspection tools
+beside it. The source pack is not in the repository; its path is given to the script.
+
+Considered and not used, with the reason: KayKit's Furniture Bits and Halloween Bits are CC0 too (licence files read) and are the
+likely next step for furniture and the Halloween theme. Kenney and poly.pizza refused downloads from this environment (HTTP 403),
+so nothing from them was checked or used. Poly Haven and ambientCG were reachable; their models are photoscans and would not match
+the stylised look.

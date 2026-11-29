@@ -1,9 +1,11 @@
 import * as THREE from 'three'
 import { ball, box, mat } from './materials.ts'
+import { chooseMove, fitScale, loadPerson, PERSON_HEIGHT, skinnedBounds, type Move, type PersonId } from './people.ts'
 
 /**
  * The owner's little avatar — a distinct character from the ghost pet (Boo).
- * Pure code geometry, no external asset, so it stays small and always loads.
+ * It starts as a small figure drawn in code, so something is always there at once and offline. When the animated person
+ * (room3d/people.ts) has loaded it takes that figure's place; if it never loads, nothing changes for the player.
  * It walks to a tapped floor cell, turns toward where it is going, swings its
  * legs while moving and settles when it arrives. The pet can follow it.
  */
@@ -28,13 +30,23 @@ export class Avatar {
   private walk = 0
   private still: boolean
   private arrived = 0
+  private placeholder = new THREE.Group()
+  private person: { root: THREE.Group; mixer: THREE.AnimationMixer; clips: Map<string, THREE.AnimationClip>; current: Move | null; sitFor: number } | null = null
+  private variant: 'warm' | 'cool'
+  private reduce: boolean
+  private gone = false
   /** Walking speed in world units per second. The room is 6 units wide; the plaza is 44, so outdoors this is higher. */
   speed = 1.35
   /** What the body is doing when it is not walking. */
   pose: 'stand' | 'sit' | 'wave' = 'stand'
 
-  constructor(reduceMotion: boolean, variant: 'warm' | 'cool' = 'warm') {
+  private height: number
+
+  constructor(reduceMotion: boolean, variant: 'warm' | 'cool' = 'warm', height = PERSON_HEIGHT) {
+    this.height = height
     this.still = reduceMotion
+    this.reduce = reduceMotion
+    this.variant = variant
     this.shirtMat = mat(variant === 'warm' ? SHIRT : SHIRT_ALT, { roughness: 0.75 })
 
     // Torso: a soft rounded box so it reads as a toy figure next to the low-poly furniture.
@@ -96,7 +108,8 @@ export class Avatar {
     this.legR.userData.pivot = pivotR
     this.body.add(pivotL, pivotR)
 
-    this.group.add(this.body)
+    this.placeholder.add(this.body)
+    this.group.add(this.placeholder)
     this.shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.24, 20),
       new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.2, depthWrite: false }),
@@ -107,6 +120,35 @@ export class Avatar {
     this.group.userData.pick = 'avatar'
     this.group.position.copy(this.pos)
     this.group.rotation.y = this.heading
+    void this.upgrade()
+  }
+
+  /** Which person this look maps to. Two looks for now; the rest of the cast is there for a character picker. */
+  static personFor(variant: 'warm' | 'cool'): PersonId {
+    return variant === 'warm' ? 'hooded' : 'mage'
+  }
+
+  /** Swap the figure drawn in code for the animated person, once it has loaded. Failure leaves the figure in place. */
+  private async upgrade() {
+    try {
+      const { scene, clips } = await loadPerson(Avatar.personFor(this.variant))
+      if (this.gone) return
+      const mixer = new THREE.AnimationMixer(scene)
+      // Pose it once so its size is measured standing up, not in the bind pose.
+      const idle = clips.get('idle')
+      if (idle) { mixer.clipAction(idle).play(); mixer.update(0) }
+      scene.scale.setScalar(fitScale(scene, this.height))
+      scene.rotation.y = 0
+      // The model's origin is not at its feet. Lift or sink it so the soles rest on the ground.
+      scene.updateMatrixWorld(true)
+      const feet = skinnedBounds(scene)
+      if (feet) scene.position.y -= feet.min.y
+      this.group.add(scene)
+      this.placeholder.visible = false
+      this.person = { root: scene, mixer, clips, current: idle ? 'idle' : null, sitFor: 0 }
+    } catch {
+      /* offline or the files are missing: the figure drawn in code stays */
+    }
   }
 
   get position(): THREE.Vector3 {
@@ -141,6 +183,16 @@ export class Avatar {
 
   setVariant(variant: 'warm' | 'cool') {
     this.shirtMat.color.set(variant === 'warm' ? SHIRT : SHIRT_ALT)
+    if (variant === this.variant) return
+    this.variant = variant
+    // A different look is a different person: swap, keeping where they stand.
+    if (this.person) {
+      this.group.remove(this.person.root)
+      this.person.mixer.stopAllAction()
+      this.person = null
+      this.placeholder.visible = true
+    }
+    void this.upgrade()
   }
 
   update(dt: number, t: number) {
@@ -185,9 +237,39 @@ export class Avatar {
     if (this.pose !== 'wave' || moving) this.armR.rotation.z = 0
     this.body.position.y = bob + hop
     this.shadow.scale.setScalar(1 - hop * 1.4)
+    if (this.person) this.drive(dt, moving)
+  }
+
+  /** Pick the animation for what the body is doing and fade to it. */
+  private drive(dt: number, moving: boolean) {
+    const p = this.person!
+    p.sitFor = !moving && this.pose === 'sit' ? p.sitFor + dt : 0
+    const down = p.clips.get('sit-down')?.duration ?? 1
+    const want = chooseMove({ moving, fast: this.speed > 3, pose: this.pose, reduceMotion: this.reduce }, p.sitFor, down)
+    if (want !== p.current) {
+      const next = p.clips.get(want) ?? p.clips.get('idle')
+      if (next) {
+        const to = p.mixer.clipAction(next)
+        to.reset()
+        const once = want === 'sit-down' || want === 'cheer'
+        to.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
+        to.clampWhenFinished = once
+        if (p.current) p.mixer.clipAction(p.clips.get(p.current) ?? next).fadeOut(0.18)
+        to.fadeIn(0.18).play()
+        p.current = want
+      }
+    }
+    p.mixer.update(this.still ? 0 : dt)
   }
 
   dispose() {
+    this.gone = true
+    // The person's geometry and textures are shared with everyone else on screen, so they are not freed here.
+    if (this.person) {
+      this.person.mixer.stopAllAction()
+      this.group.remove(this.person.root)
+      this.person = null
+    }
     this.group.traverse((o) => {
       const m = o as THREE.Mesh
       if (m.isMesh) {

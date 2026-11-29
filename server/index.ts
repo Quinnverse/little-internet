@@ -312,7 +312,7 @@ export function createApp(opts: AppOptions): {
 
   /** Compressed copies of text files, made once per file version (a Shanghai host serves overseas visitors). */
   const squeezed = new Map<string, Buffer>()
-  const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.xml', '.svg', '.webmanifest'])
+  const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.xml', '.svg', '.webmanifest', '.glb'])
 
   /** `/vision/<16 hex>/...`: the directory name is a hash of the files, so the bytes behind a URL never change. */
   const HASHED_VISION = /^\/vision\/[0-9a-f]{16}\//

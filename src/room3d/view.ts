@@ -41,6 +41,7 @@ import { addContactShadows, applyKindTint, calmPalette, decorDetail, kitDecor, k
 import { getAnimations, getModel, kitReady } from './models.ts'
 import { glowTexture } from './materials.ts'
 import { Avatar } from './avatar.ts'
+import { ROOM_PERSON_HEIGHT } from './people.ts'
 import { box } from './materials.ts'
 import { Pet, type PetState } from './pet.ts'
 import { SLOT_POSES } from './slots.ts'
@@ -253,7 +254,7 @@ export class RoomView {
     this.pet = new Pet('white', opts.reduceMotion)
     if (kitReady()) this.pet.useModel(getModel('pet_ghost')!, getAnimations('pet_ghost'))
     this.scene.add(this.pet.group)
-    if(opts.ownerAvatar){this.avatar=new Avatar(opts.reduceMotion);this.avatar.place(4.55,2.9);this.scene.add(this.avatar.group)}
+    if(opts.ownerAvatar){this.avatar=new Avatar(opts.reduceMotion,'warm',ROOM_PERSON_HEIGHT);this.avatar.place(4.55,2.9);this.scene.add(this.avatar.group)}
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.34, 0.42, 36),
       new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.95, depthWrite: false }),
