@@ -29,3 +29,25 @@
 /* In the small night window the panel must fit inside the sky: tighter and without the long hint. */
 .gesture-picker.is-window .gesture-panel { max-height: 40vh; }
 .gesture-picker.is-window .gesture-small { display: none; }
+
+/* ---- fog glass */
+.gesture-fog { position: fixed; inset: 0; z-index: 70; background: #05070f; color: #fff3d6; touch-action: none; }
+.gesture-fog-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline: none; }
+.gesture-fog-canvas:focus-visible { box-shadow: 0 0 0 3px #ffe9b8 inset; }
+.gesture-fog-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: .7rem .9rem; pointer-events: none; background: linear-gradient(rgba(5, 7, 15, .55), transparent); }
+.gesture-fog-bar h2 { margin: 0; font-size: 1.05rem; color: #fff3d6; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
+.gesture-fog-bar .chip { pointer-events: auto; }
+.gesture-fog-tools { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(2.6rem + var(--safe-bottom, 0px)); display: flex; flex-wrap: wrap; gap: .45rem; justify-content: center; align-items: center; max-width: calc(100% - 1.2rem); }
+.gesture-fog-tools .chip, .gesture-fog-bar .chip { backdrop-filter: blur(8px); background: rgba(14, 16, 36, .66); color: #fff3d6; border-color: rgba(255, 233, 184, .35); min-height: 40px; }
+.gesture-regrow { display: inline-flex; align-items: center; gap: .4rem; padding: 0 .6rem; min-height: 40px; border-radius: 999px; background: rgba(14, 16, 36, .66); border: 1px solid rgba(255, 233, 184, .35); font-size: .8rem; backdrop-filter: blur(8px); }
+.gesture-regrow select { background: transparent; color: #fff3d6; border: 0; font: inherit; min-height: 32px; }
+.gesture-regrow select option { color: #222; }
+.gesture-fog-hint { position: absolute; left: 0; right: 0; bottom: calc(.8rem + var(--safe-bottom, 0px)); margin: 0; text-align: center; font-size: .78rem; color: #e8dcc2; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); padding: 0 1rem; pointer-events: none; }
+.gesture-fog-fail { position: absolute; left: 50%; transform: translateX(-50%); top: 3.4rem; margin: 0; padding: .3rem .8rem; border-radius: 999px; background: rgba(120, 30, 30, .8); font-size: .8rem; }
+.gesture-fog-saved { position: absolute; left: .8rem; top: 3.6rem; }
+.gesture-fog-cam { position: absolute; left: .6rem; top: 7rem; width: min(15rem, 46%); max-height: calc(100% - 14rem); overflow: auto; padding: .55rem .6rem; border-radius: 14px; background: rgba(14, 16, 36, .7); font-size: .8rem; backdrop-filter: blur(8px); z-index: 2; }
+.gesture-fog-cam .muted { color: #d9cdb4; }
+.gesture-fog-cam .btn { background: rgba(255, 243, 214, .92); color: #2b1606; }
+.gesture-fog-cam details, .gesture-fog-cam .cam-guide { display: none; }
+.gesture-fog-cam .cam-preview { width: 100%; margin: .3rem 0 0; }
+.gesture-lightbox { z-index: 90; }

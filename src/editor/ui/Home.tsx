@@ -7,6 +7,7 @@ import {assetUrl} from './common.tsx'
 import {MemoryWall} from './MemoryWall.tsx'
 import {ListeningRoom} from './ListeningRoom.tsx'
 import {NightWindow} from './NightWindow.tsx'
+import { FogGlass } from '../../gesture/FogGlass.tsx' // gesture: fog glass
 import {GiftRitual} from './GiftRitual.tsx'
 import {MomentPlayer, MomentStudio} from './MomentStudio.tsx'
 import type { Moment } from '../../core/schema.ts'
@@ -34,6 +35,7 @@ import { Website } from './Website.tsx'
 import { WebAtelier } from './atelier/WebAtelier.tsx'
 import { ComputerSheet, DoorSheet, MoveSheet, republish, WalkSheet, type ComputerChoice } from './Neighbourhood.tsx'
 import { ta } from '../i18nAtelier.ts'
+import { tg as tgg } from '../i18nGesture.ts' // gesture
 import { hasKey, savedServer, siteStatus, siteUrl } from '../publish.ts'
 
 import { Sheet } from './common.tsx'
@@ -62,6 +64,7 @@ type Panel =
   | { kind: 'mirror' }
   | { kind: 'settings' }
   | { kind: 'light' }
+  | { kind: 'fog' } // gesture: fog glass
   | { kind: 'people' }
 
 const ASSIST_KEY = 'li-assist'
@@ -540,7 +543,8 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         />
       )}
       {panel?.kind === 'people' && <PeopleSheet ctx={ctx} heartDraft={heartLetter} onClose={()=>{setHeartLetter(false);close()}} onUnread={setUnread} />}
-      {panel?.kind==='light'&&<Sheet title={lang==='zh'?'窗边':'By the window'} onClose={close}><div class="choice-row">{(['morning','afternoon','dusk','midnight','auto'] as const).map((v,i)=><button onClick={()=>{ctx.apply(p=>({...p,room:{...p.room,light:v==='auto'?'auto':v==='midnight'?'night':'day'},privateHome:{...p.privateHome,period:v}}))}}>{lang==='zh'?['清晨','午后','黄昏','深夜','当地时间'][i]:v}</button>)}<button aria-pressed={ctx.project.privateHome?.lampsOn??true} onClick={()=>ctx.apply(p=>({...p,privateHome:{...p.privateHome,lampsOn:!(p.privateHome?.lampsOn??true)}}))}>{lang==='zh'?'开关灯':'Switch lamps'}</button><button onClick={()=>setPanel({kind:'sky'})}>{lang==='zh'?'去看星星':'Step outside'}</button></div></Sheet>}
+      {panel?.kind==='light'&&<Sheet title={lang==='zh'?'窗边':'By the window'} onClose={close}><div class="choice-row">{(['morning','afternoon','dusk','midnight','auto'] as const).map((v,i)=><button onClick={()=>{ctx.apply(p=>({...p,room:{...p.room,light:v==='auto'?'auto':v==='midnight'?'night':'day'},privateHome:{...p.privateHome,period:v}}))}}>{lang==='zh'?['清晨','午后','黄昏','深夜','当地时间'][i]:v}</button>)}<button aria-pressed={ctx.project.privateHome?.lampsOn??true} onClick={()=>ctx.apply(p=>({...p,privateHome:{...p.privateHome,lampsOn:!(p.privateHome?.lampsOn??true)}}))}>{lang==='zh'?'开关灯':'Switch lamps'}</button><button onClick={()=>setPanel({kind:'sky'})}>{lang==='zh'?'去看星星':'Step outside'}</button>{/* gesture: fog glass */}<button data-testid="fog-open" onClick={()=>open({kind:'fog'},'window')}>{tgg('fog.open')}</button></div></Sheet>}
+      {/* gesture: fog glass */}{panel?.kind==='fog'&&<FogGlass ctx={ctx} onClose={close} backdrop={()=>view?view.capturePhoto(Math.max(.5,Math.min(2.4,window.innerWidth/Math.max(1,window.innerHeight)))):null}/>}
       <ListeningRoom ctx={ctx} open={panel?.kind==='records'} close={close} playing={v=>{if(view)view.recordPlaying=v}}/>
       {panel?.kind==='wall'&&<MemoryWall ctx={ctx} close={close} openLetter={letter=>{view?.focus('window');setPanel({kind:'sky',letter})}}/>}
       {panel?.kind==='sky'&&<NightWindow ctx={ctx} close={close} letter={panel.letter}/>}
