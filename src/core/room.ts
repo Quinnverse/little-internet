@@ -194,17 +194,46 @@ export function firstFreeCell(room: Room): [number, number] | undefined {
   return undefined
 }
 
-/** The free floor cell closest to the middle of the room (ties go to the one nearer the back), or undefined when full. */
-export function freeCellNearMiddle(room: Room): [number, number] | undefined {
-  const taken = new Set(room.decor.map((d) => key(d.x, d.z)))
+/**
+ * Roughly how tall each thing looks from the viewer's side, in metres. Used only to decide where a new item goes so that it
+ * is not hidden behind something taller and does not hide something shorter behind it. Not a collision shape.
+ */
+export const DECOR_HEIGHT: Record<DecorKind, number> = {
+  plant: 0.9, cactus: 0.7, floorlamp: 1.6, armchair: 0.95, stool: 0.55, basket: 0.4, bookcase: 1.3, jarlamp: 0.7,
+}
+/** Tall built-in furniture: the desk and chair, dresser, shelf. They only matter as things that can hide a cell. */
+const BUILT_IN_HEIGHT = 1.4
+
+/**
+ * Where a new item should go. The viewer is at the +x, +z corner (the front), so an item hides what is directly behind it
+ * (lower x and z). Each free cell is scored by how much of this item the things in front would hide, how much of what is
+ * behind it this item would hide, and how far it is from the middle; the front row is avoided because the frame cuts it off.
+ * Returns undefined when the floor is full. Pure and deterministic.
+ */
+export function bestFreeCell(room: Room, kind: DecorKind): [number, number] | undefined {
+  const taken = new Map<string, number>()
+  for (const d of room.decor) taken.set(key(d.x, d.z), DECOR_HEIGHT[d.kind])
+  for (const [x, zz] of RESERVED_CELLS) taken.set(key(x, zz), BUILT_IN_HEIGHT)
+  const mine = DECOR_HEIGHT[kind]
   const mid = (FLOOR_SIZE - 1) / 2
   let best: [number, number] | undefined
-  let bd = Infinity
+  let bestCost = Infinity
   for (let zz = 0; zz < FLOOR_SIZE; zz++) {
     for (let x = 0; x < FLOOR_SIZE; x++) {
-      if (RESERVED.has(key(x, zz)) || taken.has(key(x, zz))) continue
-      const d = (x - mid) ** 2 + (zz - mid) ** 2
-      if (d < bd) { bd = d; best = [x, zz] }
+      if (taken.has(key(x, zz))) continue
+      let cost = Math.hypot(x - mid, zz - mid) * 0.6
+      if (zz >= FLOOR_SIZE - 1) cost += 3 // the front row is cut off by the frame
+      // In front of me (toward the viewer) and one cell to the side: a taller thing there hides me, a shorter one barely does.
+      for (const [dx, dz, w] of [[1, 0, 1], [0, 1, 1.4], [1, 1, 1.2], [2, 1, 0.5], [1, 2, 0.5]] as const) {
+        const h = taken.get(key(x + dx, zz + dz))
+        if (h !== undefined && h > mine * 0.8) cost += 6 * w
+      }
+      // Behind me: I would hide something that is shorter than me.
+      for (const [dx, dz] of [[-1, 0], [0, -1], [-1, -1]] as const) {
+        const h = taken.get(key(x + dx, zz + dz))
+        if (h !== undefined && h < mine * 0.8 && !RESERVED.has(key(x + dx, zz + dz))) cost += 3
+      }
+      if (cost < bestCost) { bestCost = cost; best = [x, zz] }
     }
   }
   return best

@@ -18,8 +18,7 @@ import {
   autoSlot,
   canPlaceDecor,
   defaultRoom,
-  firstFreeCell,
-  freeCellNearMiddle,
+  bestFreeCell,
   freeSlotsFor,
   MAX_DECOR,
   type DecorKind,
@@ -409,8 +408,8 @@ export const addDecor =
     // that was exported or restored without its private jar still loads.
     if (kind === 'jarlamp' && p.room.decor.filter((d) => d.kind === 'jarlamp').length >= lampsEarned(p)) throw new Error(`Catch 3 fireflies on the star hill to make a jar lamp. You have ${countKeeps(p, 'firefly')}.`)
     if (p.room.decor.some((d) => d.id === id)) throw new Error('Duplicate id')
-    // The jar is the thing to look at, so it goes near the middle; everything else keeps filling from the front.
-    const spot = kind === 'jarlamp' ? freeCellNearMiddle(p.room) : firstFreeCell(p.room)
+    // Where it can be seen: not behind something taller, not hiding something shorter, not on the cut-off front row.
+    const spot = bestFreeCell(p.room, kind)
     if (!spot) throw new Error('No free floor space')
     const decor = [...p.room.decor, { id, kind, x: spot[0], z: spot[1], rot: 0 }]
     return { ...p, room: { ...p.room, decor } }
