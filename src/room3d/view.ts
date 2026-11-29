@@ -41,7 +41,7 @@ import { addContactShadows, applyKindTint, calmPalette, decorDetail, kitDecor, k
 import { getAnimations, getModel, kitReady } from './models.ts'
 import { glowTexture } from './materials.ts'
 import { Avatar } from './avatar.ts'
-import { isSeat, Seating } from './seating.ts'
+import { DESK_SEAT, seatKeys, Seating, specForDecor } from './seating.ts'
 import { ROOM_PERSON_HEIGHT, type PersonId } from './people.ts'
 import { box } from './materials.ts'
 import { Pet, type PetState } from './pet.ts'
@@ -328,7 +328,7 @@ export class RoomView {
     if(skinChanged || prev?.pins!==data.pins)this.refreshBoard(data)
     this.buildDynamic(data)
     // Someone sitting on a piece of furniture that was moved, turned or removed gets up where they are.
-    if (this.seating?.active && this.seating.dropIf(data.decor)) {
+    if (this.seating?.active && this.seating.dropIf(seatKeys(data.decor))) {
       this.route = []
       this.avatar?.goTo(this.avatar.position.x, this.avatar.position.z)
       this.unstick(this.seating.approachPoint)
@@ -388,7 +388,7 @@ export class RoomView {
     this.seating=new Seating({
       moving:()=>a.moving,routing:()=>this.route.length>0,
       goTo:(x,z)=>a.goTo(x,z),place:(x,z)=>a.place(x,z),turnToward:(h,dt)=>a.turnToward(h,dt),
-      setPose:p=>{a.pose=p},clipLength:n=>a.clipLength(n),walkToCell:(x,z)=>this.walkTo(x,z),
+      setPose:p=>{a.pose=p},setLift:y=>a.setLift(y),clipLength:n=>a.clipLength(n),walkToCell:(x,z)=>this.walkTo(x,z),
     },this.opts.reduceMotion)
   }
   /** A cell a person can stand in: inside the room, not reserved by the built-in furniture, nothing placed on it. */
@@ -418,7 +418,20 @@ export class RoomView {
     return a ? { x: a.position.x, z: a.position.z, heading: a.facing, pose: a.pose, moving: a.moving } : null
   }
   /** What the owner is doing with the furniture, for tests and for the screen. */
-  get seatState(){return {phase:this.seating?.phase??'idle',item:this.seating?.item?.id??null}}
+  get seatState(){return {phase:this.seating?.phase??'idle',item:this.seating?.spec?.key??null}}
+  /**
+   * Something was picked. The computer is used from the chair: the owner walks to it, sits, and then it opens. If they cannot
+   * get there (the way is blocked, or the view has no one in it) it simply opens, as it always did.
+   */
+  private choose(id: string) {
+    const s = this.seating
+    if (id === 'computer' && s && this.avatar?.group.visible && this.mode === 'home' && !this.decorMode) {
+      const open = () => this.opts.onPick(id)
+      if (s.seated && s.spec?.key === DESK_SEAT.key) return open()
+      if (s.sit(DESK_SEAT, this.standable, open)) { this.dirty = true; return }
+    }
+    this.opts.onPick(id)
+  }
   /** Tap on the floor or anything that moves the owner: stand up first, then go. */
   private afterStanding(then:()=>void){
     this.route=[]
@@ -593,7 +606,7 @@ export class RoomView {
       ;(el.querySelector('.hot-tip') as HTMLElement).textContent = this.opts.label(id)
       el.addEventListener('click', (e) => {
         e.stopPropagation()
-        this.opts.onPick(id)
+        this.choose(id)
       })
       el.addEventListener('pointerenter', () => this.hover(id))
       el.addEventListener('pointerleave', () => this.hover(null))
@@ -937,7 +950,9 @@ export class RoomView {
     // Look slightly below the object so it sits in the upper part of the screen.
     this.want.tgt.copy(p).add(new THREE.Vector3(0, -0.35, 0))
     if(['computer','records','wall','diary','calendar'].includes(id)){
-      this.want.az=nearestAz(this.az,.08)
+      // Someone sitting at the desk is between the camera and the screen when it looks straight on; look past their shoulder.
+      const atDesk=id==='computer'&&!!this.seating?.seated&&this.seating.spec?.key===DESK_SEAT.key
+      this.want.az=nearestAz(this.az,atDesk?.62:.08)
       this.want.tgt.copy(p)
       this.want.radius=this.camera.fov>45?1.85:2.65
       // The deck sits between the window and the record crate; frame both so the record's journey is in view.
@@ -1154,10 +1169,11 @@ export class RoomView {
     const { id, obj } = this.pickAt(e)
     if (id && id.startsWith('decor:') && !this.decorMode && this.mode === 'home' && this.avatar && this.seating) {
       const it = this.data?.decor.find((d) => `decor:${d.id}` === id)
-      if (it && isSeat(it.kind)) {
+      const spec = it && specForDecor(it)
+      if (spec) {
         this.pulse(obj)
-        if (this.seating.item?.id === it.id && this.seating.seated) this.seating.release()
-        else this.seating.sit(it, this.standable)
+        if (this.seating.spec?.key === spec.key && this.seating.seated) this.seating.release()
+        else this.seating.sit(spec, this.standable)
         this.dirty = true
         return
       }
@@ -1167,7 +1183,7 @@ export class RoomView {
       else if (id === 'diary' || id === 'calendar') sfx('paper')
       this.pulse(obj)
       this.pullDrawer(obj)
-      this.opts.onPick(id)
+      this.choose(id)
       return
     }
     if (this.mode === 'home' && (this.avatar || this.decorMode)) {

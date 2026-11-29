@@ -43,6 +43,9 @@ export class Avatar {
   pose: 'stand' | 'sit' | 'wave' | 'getup' = 'stand'
 
   private height: number
+  /** How far the body is raised above the floor (sitting on something tall), and where it is going. */
+  private lift = 0
+  private liftTo = 0
 
   constructor(reduceMotion: boolean, variant: 'warm' | 'cool' = 'warm', height = PERSON_HEIGHT) {
     this.height = height
@@ -209,6 +212,12 @@ export class Avatar {
     return false
   }
 
+  /** Raise the body above the floor, easing there. The shadow stays on the floor. */
+  setLift(y: number) {
+    this.liftTo = y
+    if (this.still) this.lift = y
+  }
+
   /** How long one of the people's animations plays, or undefined if they have not loaded yet. */
   clipLength(name: string): number | undefined {
     return this.person?.clips.get(name)?.duration
@@ -250,6 +259,10 @@ export class Avatar {
     this.group.position.x = this.pos.x
     this.group.position.z = this.pos.z
     this.group.rotation.y = this.heading
+    this.lift += (this.liftTo - this.lift) * Math.min(1, dt * 7)
+    if (Math.abs(this.liftTo - this.lift) < 0.002) this.lift = this.liftTo
+    this.group.position.y = this.lift
+    this.shadow.position.y = 0.012 - this.lift
 
     const swing = moving ? Math.sin(this.walk) * 0.6 : 0
     const pivotL = this.legL.userData.pivot as THREE.Group

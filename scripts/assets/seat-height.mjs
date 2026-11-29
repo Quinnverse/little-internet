@@ -2,8 +2,9 @@
 //   node scripts/assets/seat-height.mjs model.gltf [zFrom=0.0] [zTo=0.5] [halfWidth=0.3]
 // Source units. The model faces +z, so "in front" is positive z. Only meaningful for an unquantized file.
 import { NodeIO } from '@gltf-transform/core'
+import { KHRMeshQuantization } from '@gltf-transform/extensions'
 const [file, z0 = '0', z1 = '0.5', hw = '0.3'] = process.argv.slice(2)
-const doc = await new NodeIO().read(file)
+const doc = await new NodeIO().registerExtensions([KHRMeshQuantization]).read(file)
 let best = -Infinity
 const ys = []
 for (const mesh of doc.getRoot().listMeshes()) for (const p of mesh.listPrimitives()) {
