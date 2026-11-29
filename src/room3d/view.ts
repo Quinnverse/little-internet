@@ -41,6 +41,7 @@ import { addContactShadows, applyKindTint, calmPalette, decorDetail, kitDecor, k
 import { getAnimations, getModel, kitReady } from './models.ts'
 import { glowTexture } from './materials.ts'
 import { Avatar } from './avatar.ts'
+import { isSeat, Seating } from './seating.ts'
 import { ROOM_PERSON_HEIGHT, type PersonId } from './people.ts'
 import { box } from './materials.ts'
 import { Pet, type PetState } from './pet.ts'
@@ -116,7 +117,7 @@ export class RoomView {
   private opts: ViewOptions
   private root = new THREE.Group()
   // DEV-only handle so a probe can name the mesh that is the wrong colour instead of guessing.
-  expose() { if (import.meta.env.DEV) { const w = window as unknown as Record<string, unknown>; w.__room = this.root; w.__cam = this.camera; w.THREE = THREE; w.__view = this } }
+  expose() { if (import.meta.env.DEV || import.meta.env.MODE === 'e2e') { const w = window as unknown as Record<string, unknown>; w.__room = this.root; w.__cam = this.camera; w.THREE = THREE; w.__view = this } }
   private dynamic = new THREE.Group()
   private shell!: Shell
   private ctx: BuildCtx = { lamps: [], glows: [], winds: [], drawers: [] }
@@ -254,7 +255,7 @@ export class RoomView {
     this.pet = new Pet('white', opts.reduceMotion)
     if (kitReady()) this.pet.useModel(getModel('pet_ghost')!, getAnimations('pet_ghost'))
     this.scene.add(this.pet.group)
-    if(opts.ownerAvatar){this.avatar=new Avatar(opts.reduceMotion,'warm',ROOM_PERSON_HEIGHT);this.avatar.place(4.55,2.9);this.scene.add(this.avatar.group)}
+    if(opts.ownerAvatar){this.avatar=new Avatar(opts.reduceMotion,'warm',ROOM_PERSON_HEIGHT);this.avatar.place(4.55,2.9);this.scene.add(this.avatar.group);this.makeSeating()}
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.34, 0.42, 36),
       new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.95, depthWrite: false }),
@@ -326,6 +327,12 @@ export class RoomView {
     }
     if(skinChanged || prev?.pins!==data.pins)this.refreshBoard(data)
     this.buildDynamic(data)
+    // Someone sitting on a piece of furniture that was moved, turned or removed gets up where they are.
+    if (this.seating?.active && this.seating.dropIf(data.decor)) {
+      this.route = []
+      this.avatar?.goTo(this.avatar.position.x, this.avatar.position.z)
+      this.unstick(this.seating.approachPoint)
+    }
     this.lampsOn=data.lampsOn??true
     const wt=worldTime(effectivePeriod(data.period,data.light),new Date())
     this.roomHour(effectivePeriod(data.period,data.light),!prev)
@@ -357,20 +364,65 @@ export class RoomView {
   }
 
   private route:{x:number;z:number}[]=[]
-  private walkTo(x:number,z:number){
-    if(!this.avatar)return
+  private walkTo(x:number,z:number):boolean{
+    if(!this.avatar)return false
     const pos=this.avatar.position
     const start={x:Math.floor(pos.x),z:Math.floor(pos.z)}
     const paths=[[start]],visited=new Set([start.x+','+start.z])
     for(const path of paths){
       const last=path[path.length-1]!
-      if(last.x===x&&last.z===z){this.route=path.slice(1);this.avatar.goTo(start.x+.5,start.z+.5);return}
+      if(last.x===x&&last.z===z){this.route=path.slice(1);this.avatar.goTo(start.x+.5,start.z+.5);return true}
       for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]] as const){
         const nx=last.x+dx,nz=last.z+dz,key=nx+','+nz
         if(nx<0||nz<0||nx>=FLOOR_SIZE||nz>=FLOOR_SIZE||visited.has(key)||isReservedCell(nx,nz)||this.data?.decor.some(d=>d.x===nx&&d.z===nz))continue
         visited.add(key);paths.push([...path,{x:nx,z:nz}])
       }
     }
+    return false
+  }
+
+  /** Sitting at home: tap an armchair or stool and the owner walks over, turns round and sits. See seating.ts. */
+  private seating?:Seating
+  private makeSeating(){
+    const a=this.avatar;if(!a)return
+    this.seating=new Seating({
+      moving:()=>a.moving,routing:()=>this.route.length>0,
+      goTo:(x,z)=>a.goTo(x,z),place:(x,z)=>a.place(x,z),turnToward:(h,dt)=>a.turnToward(h,dt),
+      setPose:p=>{a.pose=p},clipLength:n=>a.clipLength(n),walkToCell:(x,z)=>this.walkTo(x,z),
+    },this.opts.reduceMotion)
+  }
+  /** A cell a person can stand in: inside the room, not reserved by the built-in furniture, nothing placed on it. */
+  private standable=(x:number,z:number)=>x>=0&&z>=0&&x<FLOOR_SIZE&&z<FLOOR_SIZE&&!isReservedCell(x,z)&&!this.data?.decor.some(d=>d.x===x&&d.z===z)
+  /** The nearest cell a person can stand in, for when what they sat on is gone. */
+  private nearestStandable(x:number,z:number){
+    let best:{x:number;z:number}|null=null,bd=1e9
+    for(let cz=0;cz<FLOOR_SIZE;cz++)for(let cx=0;cx<FLOOR_SIZE;cx++){
+      if(!this.standable(cx,cz))continue
+      const d=(cx-x)**2+(cz-z)**2
+      if(d<bd){bd=d;best={x:cx,z:cz}}
+    }
+    return best
+  }
+  /** Test helper: where a piece of furniture is on screen (CSS pixels in the page), or null. */
+  decorScreen(kind: DecorKind) {
+    const d = this.data?.decor.find((x) => x.kind === kind)
+    if (!d) return null
+    const o = this.objects.get(`decor:${d.id}`)
+    const c = o ? new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) : new THREE.Vector3(d.x + 0.5, 0.3, d.z + 0.5)
+    const v = c.project(this.camera)
+    const r = this.renderer.domElement.getBoundingClientRect()
+    return { id: d.id, x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }
+  }
+  avatarState() {
+    const a = this.avatar
+    return a ? { x: a.position.x, z: a.position.z, heading: a.facing, pose: a.pose, moving: a.moving } : null
+  }
+  /** What the owner is doing with the furniture, for tests and for the screen. */
+  get seatState(){return {phase:this.seating?.phase??'idle',item:this.seating?.item?.id??null}}
+  /** Tap on the floor or anything that moves the owner: stand up first, then go. */
+  private afterStanding(then:()=>void){
+    this.route=[]
+    if(this.seating?.active)this.seating.release(then);else then()
   }
   private extendVilla(house:House) {
     if(house!=='villa')return
@@ -644,6 +696,7 @@ export class RoomView {
 
   setDecorMode(on: boolean) {
     this.decorMode = on
+    if (on && this.seating?.active) this.standNow()
     this.grid.visible = on
     if (!on) this.select(null)
     this.updateHotspots()
@@ -654,6 +707,27 @@ export class RoomView {
     this.selected = id
     this.updateSelection()
     this.dirty = true
+  }
+
+  /** If the avatar is standing on a cell that is now blocked (it sat there, and the furniture changed), move it to the nearest free one. */
+  private unstick(near: { x: number; z: number }) {
+    const a = this.avatar
+    if (!a) return
+    const cx = Math.floor(a.position.x), cz = Math.floor(a.position.z)
+    if (this.standable(cx, cz)) return
+    const c = this.nearestStandable(Math.floor(near.x), Math.floor(near.z))
+    if (c) a.place(c.x + 0.5, c.z + 0.5)
+  }
+
+  /** Stand up at once, without the animation: used when the room is about to be rearranged. */
+  private standNow() {
+    const s = this.seating
+    if (!s?.active) return
+    const at = s.approachPoint
+    s.stopNow()
+    this.route = []
+    this.avatar?.goTo(this.avatar.position.x, this.avatar.position.z)
+    this.unstick(at)
   }
 
   private updateSelection() {
@@ -1078,6 +1152,16 @@ export class RoomView {
       return
     }
     const { id, obj } = this.pickAt(e)
+    if (id && id.startsWith('decor:') && !this.decorMode && this.mode === 'home' && this.avatar && this.seating) {
+      const it = this.data?.decor.find((d) => `decor:${d.id}` === id)
+      if (it && isSeat(it.kind)) {
+        this.pulse(obj)
+        if (this.seating.item?.id === it.id && this.seating.seated) this.seating.release()
+        else this.seating.sit(it, this.standable)
+        this.dirty = true
+        return
+      }
+    }
     if (id) {
       if (id === 'door') sfx('door')
       else if (id === 'diary' || id === 'calendar') sfx('paper')
@@ -1094,7 +1178,7 @@ export class RoomView {
         const z = Math.floor(p.z)
         if (x >= 0 && z >= 0 && x < FLOOR_SIZE && z < FLOOR_SIZE) {
           if(this.decorMode) this.opts.onCell?.(x,z)
-          else if (!isReservedCell(x,z) && !this.data?.decor.some(d=>d.x===x && d.z===z)) this.walkTo(x,z)
+          else if (!isReservedCell(x,z) && !this.data?.decor.some(d=>d.x===x && d.z===z)) this.afterStanding(()=>{this.walkTo(x,z)})
           this.dirty=true
         }
       }
@@ -1465,6 +1549,7 @@ export class RoomView {
       this.dirty = true
     }
 
+    if(this.seating?.active){this.seating.tick(dt);this.dirty=true}
     if(this.avatar&&!this.avatar.moving&&this.route.length){const next=this.route.shift()!;this.avatar.goTo(next.x+.5,next.z+.5);this.dirty=true}
     if (animated) {
       if (this.dust) this.dust.rotation.y = t * 0.018

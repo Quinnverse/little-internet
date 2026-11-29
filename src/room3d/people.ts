@@ -88,7 +88,7 @@ export function skinnedBounds(scene: THREE.Object3D): THREE.Box3 | null {
 export const ROOM_PERSON_HEIGHT = PERSON_SOURCE_HEIGHT * INDOOR_K
 
 /** What the body is doing, as far as picking an animation is concerned. */
-export type Doing = { moving: boolean; fast: boolean; pose: 'stand' | 'sit' | 'wave'; reduceMotion: boolean }
+export type Doing = { moving: boolean; fast: boolean; pose: 'stand' | 'sit' | 'wave' | 'getup'; reduceMotion: boolean }
 
 /**
  * Which animation to play. Sitting is two parts: `sit-down` once, then the `sit` loop. `sitFor` is how long the body has
@@ -97,6 +97,7 @@ export type Doing = { moving: boolean; fast: boolean; pose: 'stand' | 'sit' | 'w
 export function chooseMove(d: Doing, sitFor: number, sitDownLength: number): Move {
   if (d.moving) return d.fast && !d.reduceMotion ? 'run' : 'walk'
   if (d.pose === 'sit') return sitFor >= sitDownLength ? 'sit' : 'sit-down'
+  if (d.pose === 'getup') return 'sit-up'
   if (d.pose === 'wave') return 'cheer'
   return 'idle'
 }

@@ -40,7 +40,7 @@ export class Avatar {
   /** Walking speed in world units per second. The room is 6 units wide; the plaza is 44, so outdoors this is higher. */
   speed = 1.35
   /** What the body is doing when it is not walking. */
-  pose: 'stand' | 'sit' | 'wave' = 'stand'
+  pose: 'stand' | 'sit' | 'wave' | 'getup' = 'stand'
 
   private height: number
 
@@ -196,6 +196,24 @@ export class Avatar {
     return this.heading
   }
 
+  /** Turn toward a heading at the walking turn rate. True once there (at once when motion is reduced). */
+  turnToward(h: number, dt: number): boolean {
+    let d = Math.atan2(Math.sin(h - this.heading), Math.cos(h - this.heading))
+    if (this.still || Math.abs(d) < 0.04) {
+      this.face(this.heading + d)
+      return true
+    }
+    // A fixed turn rate, so turning round on the spot takes about half a second whatever the frame rate.
+    const step = Math.min(Math.abs(d), 7 * dt)
+    this.face(this.heading + Math.sign(d) * step)
+    return false
+  }
+
+  /** How long one of the people's animations plays, or undefined if they have not loaded yet. */
+  clipLength(name: string): number | undefined {
+    return this.person?.clips.get(name)?.duration
+  }
+
   setVariant(variant: 'warm' | 'cool') {
     this.shirtMat.color.set(variant === 'warm' ? SHIRT : SHIRT_ALT)
     if (variant === this.variant) return
@@ -268,7 +286,7 @@ export class Avatar {
       if (next) {
         const to = p.mixer.clipAction(next)
         to.reset()
-        const once = want === 'sit-down' || want === 'cheer'
+        const once = want === 'sit-down' || want === 'sit-up' || want === 'cheer'
         to.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
         to.clampWhenFinished = once
         if (p.current) p.mixer.clipAction(p.clips.get(p.current) ?? next).fadeOut(0.18)
