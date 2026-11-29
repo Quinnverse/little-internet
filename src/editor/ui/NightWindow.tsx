@@ -147,7 +147,10 @@ export function NightWindow({ ctx, close, letter, onSendHeart }: { ctx: Ctx; clo
     return [(e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1)] as const
   }
 
-  return <Sheet sky title={zh ? '窗外的夜空' : 'Outside your window'} onClose={close}>
+  return <>
+  {/* The heart keepsake sits beside the sheet, not inside it: the sheet is transformed, which would pin a full-screen overlay to its own box. */}
+  {heartOpen && <HeartKeepsake ctx={ctx} onClose={() => setHeartOpen(false)} {...(onSendHeart ? { onSend: onSendHeart } : {})} />}
+  <Sheet sky title={zh ? '窗外的夜空' : 'Outside your window'} onClose={close}>
     <div class="night-window night-3d" ref={host} tabIndex={0}
       aria-label={zh ? '画星光，空格放烟花' : 'Draw starlight. Space for fireworks'}
       onKeyDown={(e) => { if (e.key === ' ') { e.preventDefault(); primeSound(); if (!e.repeat && !space.current) space.current = performance.now() } }}
@@ -168,7 +171,6 @@ export function NightWindow({ ctx, close, letter, onSendHeart }: { ctx: Ctx; clo
       {stage === 'wish' && <WishCandle zh={zh} onBlow={wish} />}
       {stage === 'after' && <div class="night-greeting"><strong>{name}</strong><p>{message}</p></div>}
       <StarPicker magic={magic.current} placement="window" onLetGo={() => { const [x, y] = lastPointer.current; primeSound(); if (sky.current) magic.current.letGo(sky.current, x, Math.max(0.1, y + 0.3), 0.8) }} onKeep={keepSky} onHeart={() => setHeartOpen(true)} />
-      {heartOpen && <HeartKeepsake ctx={ctx} onClose={() => setHeartOpen(false)} {...(onSendHeart ? { onSend: onSendHeart } : {})} />}
       <div class="night-tools">
         <button class="chip" onClick={() => sense(!sensing)}>{sensing ? (zh ? '关掉摄像头' : 'Stop the camera') : (zh ? '用手势画星光' : 'Paint with your hands')}</button>
         <button class="chip" onClick={() => pause(!paused)}>{paused ? '▶' : 'Ⅱ'}</button>
@@ -182,6 +184,7 @@ export function NightWindow({ ctx, close, letter, onSendHeart }: { ctx: Ctx; clo
         {name && <button onClick={() => sky.current?.burst(0, 0.12, name)}>{zh ? `拼出「${name}」` : `Spell "${name}"`}</button>}
         {stage === 'after' && <button onClick={() => { if (run(ctx, addPost({ id: randomId(), title: name, body: message, kind: 'memo', createdAt: new Date().toISOString(), imageIds: [] }))) close() }}>{zh ? '收藏这次祝福' : 'Keep this wish'}</button>}</div>}
   </Sheet>
+  </>
 }
 
 /** What the hand is doing and what it can do next. Shown while the camera is on, so nobody has to guess. */

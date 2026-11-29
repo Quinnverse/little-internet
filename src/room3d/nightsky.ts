@@ -238,8 +238,11 @@ export class NightSky {
    * (see gesture/patterns.ts), `opts.size` (0..1) how big it flies, `opts.strokes` the shape for the 'custom' pattern.
    */
   burst(nx = 0, ny = 0.3, word?: string, power = 1, opts: Pick<BurstOpts, 'pattern' | 'size' | 'strokes' | 'hue'> = {}) {
-    const p = this.screenToWorld(nx, ny, 16)
     const plan = planBurst({ ...opts, power, reduced: this.reduced })
+    // Keep the whole firework on screen: its outline reaches about `plan.radius` metres, and the view at this depth is only so big.
+    const half = 16 * Math.tan((this.camera.fov * Math.PI) / 360)
+    const ry = (plan.radius * 1.1) / half, rx = ry / Math.max(0.4, this.camera.aspect)
+    const p = this.screenToWorld(Math.max(-0.95 + rx, Math.min(0.95 - rx, nx)), Math.max(-0.2, Math.min(0.95 - ry, ny)), 16)
     // The shape that was drawn becomes the firework: its guide sparks leave at once.
     if (plan.made === 'custom') for (const s of this.sparks) if (s.guide) { s.life = Math.min(s.life, 0.25); s.guide = false }
     for (const b of plan.sparks) {

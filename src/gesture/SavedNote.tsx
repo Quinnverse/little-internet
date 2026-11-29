@@ -1,3 +1,4 @@
+import { createPortal } from 'preact/compat'
 import { useState } from 'preact/hooks'
 import '../styles/gesture.css'
 import { tg, type GestureKey } from '../editor/i18nGesture.ts'
@@ -15,10 +16,12 @@ export function SavedNote(props: { url: string; keptKey: GestureKey; altKey: Ges
       <img src={props.url} alt={tg(props.altKey)} width={64} height={40} />
       <span>{tg(props.keptKey)}</span>
       <button type="button" class="chip" aria-expanded={big} onClick={() => setBig(!big)}>{big ? tg('star.hide') : tg('star.view')}</button>
-      {big && (
-        <div class="gesture-lightbox" onClick={() => setBig(false)}>
+      {/* On the body, not in place: a sheet is transformed and would pin a full-screen layer to its own box. */}
+      {big && createPortal(
+        <div class="gesture-lightbox" role="dialog" aria-label={tg(props.altKey)} onClick={() => setBig(false)}>
           <img src={props.url} alt={tg(props.altKey)} />
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
