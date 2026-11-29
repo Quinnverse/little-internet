@@ -147,6 +147,19 @@ describe('setPageFree / toFreeLayout', () => {
   })
 })
 
+describe('toFreeLayout with measured boxes', () => {
+  it('uses the measured grid (px) instead of the estimate, clamped into the canvas', () => {
+    const d = design([widget('a', 0), widget('b', 1)], false)
+    const f = D.setPageFree('home', true, { canvasWidth: 1000, boxes: { a: { x: 0, y: 10, w: 480, h: 130 }, b: { x: 500, y: 10, w: 600, h: 90 }, zzz: { x: 1, y: 1, w: 1, h: 1 } } })(d)
+    expect(f.widgets.find((w) => w.id === 'a')!.layout).toMatchObject({ canvasX: 0, canvasY: 10, widthPct: 48, heightPx: 130 })
+    // b would reach past the right edge (500 + 600 of 1000): width is cut to 100, then x is pulled back.
+    const b = f.widgets.find((w) => w.id === 'b')!.layout
+    expect(b.canvasX! + b.widthPct!).toBeLessThanOrEqual(100)
+    expect(f.widgets.length).toBe(2)
+    expectSane(f)
+  })
+})
+
 describe('alignWidgets', () => {
   it('aligns a selection to its own edges and centre', () => {
     const d = w3()

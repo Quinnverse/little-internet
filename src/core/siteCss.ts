@@ -17,7 +17,9 @@ export function designCss(pub: Project, url: (path: string) => string): string {
   return [vars(t), background(t, bgImage), BASE, LOOKS, DIVIDER_CSS, GHOST_CSS, widgetRules(d), ROOM_CSS].join('\n')
 }
 
-const WIDTH = { narrow: 700, normal: 980, wide: 1220 }
+/** Width of the page column (px) for each page-width setting. */
+export const SITE_WIDTHS = { narrow: 700, normal: 980, wide: 1220 } as const
+const WIDTH = SITE_WIDTHS
 const enc = (c: string) => c.replace('#', '%23')
 
 function vars(t: ThemeTokens): string {

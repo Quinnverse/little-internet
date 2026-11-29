@@ -371,12 +371,21 @@ function gridBoxes(d: SiteDesign, pageId: string): Map<string, Box> {
  * gets the one it has in the grid today, so nothing stacks at the top left. Positions the owner already
  * chose are kept. The page's reading order for phones stays the same (rows top to bottom, left to right).
  */
+export type MeasuredGrid = { canvasWidth: number; boxes: Record<string, { x: number; y: number; w: number; h: number }> }
+
 export const toFreeLayout =
-  (pageId: string): DesignOp =>
+  (pageId: string, measured?: MeasuredGrid): DesignOp =>
   (d) => {
     const page = d.pages.find((p) => p.id === pageId)
     if (!page) throw new Error('No such page')
     const boxes = gridBoxes(d, pageId)
+    // Where the editor could see the real grid (sizes of the rendered components), use that instead of the estimate.
+    if (measured && measured.canvasWidth > 0) {
+      for (const [id, b] of Object.entries(measured.boxes)) {
+        if (!boxes.has(id) || ![b.x, b.y, b.w, b.h].every(Number.isFinite)) continue
+        boxes.set(id, clampBox({ x: (b.x / measured.canvasWidth) * 100, y: b.y, w: (b.w / measured.canvasWidth) * 100, h: b.h, angle: 0, layer: 0 }))
+      }
+    }
     const widgets = d.widgets.map((w) => {
       if (w.pageId !== pageId) return w
       const g = boxes.get(w.id)!
@@ -397,8 +406,8 @@ export const toFreeLayout =
 
 /** Free canvas on or off for a page. Turning it on keeps every widget where it appears today. */
 export const setPageFree =
-  (pageId: string, free: boolean): DesignOp =>
-  (d) => (free ? toFreeLayout(pageId)(d) : updatePage(pageId, { free: false })(d))
+  (pageId: string, free: boolean, measured?: MeasuredGrid): DesignOp =>
+  (d) => (free ? toFreeLayout(pageId, measured)(d) : updatePage(pageId, { free: false })(d))
 
 const isFree = (d: SiteDesign, pageId: string) => d.pages.find((p) => p.id === pageId)?.free === true
 
@@ -608,3 +617,15 @@ export const bringToFront = (ids: readonly string[]): DesignOp => restack(ids, '
 export const sendToBack = (ids: readonly string[]): DesignOp => restack(ids, 'back')
 export const bringForward = (ids: readonly string[]): DesignOp => restack(ids, 'forward')
 export const sendBackward = (ids: readonly string[]): DesignOp => restack(ids, 'backward')
+
+/** Puts the widgets in one named group (they then move together in the editor), or takes them out of any group (null). */
+export const setGroup =
+  (ids: readonly string[], group: string | null): DesignOp =>
+  (d) => ({
+    ...d,
+    widgets: d.widgets.map((w) => {
+      if (!ids.includes(w.id)) return w
+      const { group: _old, ...rest } = w.layout
+      return { ...w, layout: group ? { ...rest, group: group.slice(0, 30) } : rest }
+    }),
+  })

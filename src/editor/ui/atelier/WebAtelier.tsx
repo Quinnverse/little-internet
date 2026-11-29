@@ -24,6 +24,7 @@ import type { Project } from '../../../core/schema.ts'
 import { addAsset, collectGarbage, compose, design, publishDraft, revertDraft, setDraft, setGuestbookSnapshot, updateSite } from '../../commands.ts'
 import { t, useLang } from '../../i18n.ts'
 import { ta } from '../../i18nAtelier.ts'
+import { ts } from '../../i18nSite.ts'
 import { randomId } from '../../ids.ts'
 import { pickImageFile, processDecoration, type DecorationUse } from '../../images.ts'
 import { approvedNotes, publishSite, savedServer, siteUrl } from '../../publish.ts'
@@ -33,7 +34,8 @@ import { Preview } from '../Preview.tsx'
 import { BadgeEditor } from './BadgeEditor.tsx'
 import { ColorPick, OptionalColor, Range, Section, Seg, Select } from './controls.tsx'
 import { lbl } from './labels.ts'
-import { PreviewFrame } from './PreviewFrame.tsx'
+import { FreeToolbar } from './FreeToolbar.tsx'
+import { PreviewFrame, type PreviewApi } from './PreviewFrame.tsx'
 
 type Tab = 'add' | 'style' | 'pages' | 'edit' | 'site'
 
@@ -83,13 +85,20 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
   const contentLang = p.site.lang
   const [pageId, setPageId] = useState(d.pages[0]!.id)
   const page = d.pages.find((x) => x.id === pageId) ?? d.pages[0]!
-  const [selected, setSelected] = useState<string | null>(null)
+  /** Selected component ids; the last is the primary one (shown in the inspector). */
+  const [ids, setIds] = useState<string[]>([])
+  const selected = ids.length ? ids[ids.length - 1]! : null
+  const setSelected = (id: string | null) => setIds(id ? [id] : [])
   const sel = selected ? d.widgets.find((w) => w.id === selected) : undefined
+  const [several, setSeveral] = useState(false)
+  const [snap, setSnap] = useState(true)
+  const [rotateSnap, setRotateSnap] = useState(false)
+  const previewApi = useRef<PreviewApi>({ canvasWidth: 980, gridBoxes: () => undefined })
   const narrow = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 899px)').matches
   const [isNarrow, setIsNarrow] = useState(narrow())
   const [tab, setTab] = useState<Tab>('add')
   const [drawer, setDrawer] = useState(false)
-  const [device, setDevice] = useState<'desktop' | 'phone'>(typeof window !== 'undefined' && window.innerWidth < 600 ? 'phone' : 'desktop')
+  const [device, setDevice] = useState<'desktop' | 'phone'>(typeof window !== 'undefined' && window.innerWidth < 600 && !d.pages[0]!.free ? 'phone' : 'desktop')
   const [badge, setBadge] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [visitor, setVisitor] = useState(false)
@@ -105,7 +114,8 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
 
   useEffect(() => {
     if (!d.pages.some((x) => x.id === pageId)) setPageId(d.pages[0]!.id)
-    if (selected && !d.widgets.some((w) => w.id === selected)) setSelected(null)
+    const alive = ids.filter((id) => d.widgets.some((w) => w.id === id))
+    if (alive.length !== ids.length) setIds(alive)
   }, [d])
 
   /** Runs a design op on the draft; `key` merges quick successive edits of one field into one undo step. */
@@ -152,7 +162,21 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement | null)?.closest('input,textarea,select')
+      const typing = (e.target as HTMLElement | null)?.closest('input,textarea,select,[contenteditable],[role=slider]')
+      // Arrow keys nudge the selection on a free page (Shift = bigger steps); Escape clears the selection.
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && ids.length) {
+        if (e.key === 'Escape') {
+          setIds([])
+          return
+        }
+        const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
+        if (arrow && page.free && device === 'desktop') {
+          e.preventDefault()
+          const px = e.shiftKey ? 24 : 4
+          apply(D.moveWidgetsBy(D.withGroupMates(d, ids), (arrow[0]! * px * 100) / Math.max(200, previewApi.current.canvasWidth), arrow[1]! * px), 'nudge')
+          return
+        }
+      }
       if (!(e.ctrlKey || e.metaKey) || typing) return
       if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault()
@@ -172,12 +196,19 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
     props.onClose()
   }
 
-  const select = (id: string | null) => {
+  const select = (id: string | null, fromCanvas = false) => {
     setSelected(id)
     if (id) {
       setTab('edit')
-      if (isNarrow) setDrawer(true)
+      // On a free page a tap on the canvas must not cover the canvas with the panel.
+      if (isNarrow && !(fromCanvas && page.free)) setDrawer(true)
     }
+  }
+
+  const selectMany = (next: string[], fromCanvas: boolean) => {
+    if (next.length <= 1) return select(next[0] ?? null, fromCanvas)
+    setIds(next)
+    setTab('edit')
   }
 
   const addType = (type: WidgetType) => {
@@ -297,36 +328,37 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
         )}
 
         <main class="at-center">
-          <div class="at-canvas-bar">
-          <button class="chip" aria-pressed={!!page.free} onClick={()=>apply(D.updatePage(page.id,{free:!page.free}))}>{p.site.lang==='zh'?(page.free?'自由画布':'响应式网格'):(page.free?'Free canvas':'Responsive grid')}</button>
-          {page.free && (()=>{ const selW=d.widgets.find(w=>w.id===selected); if(!selW) return null
-            const zh=p.site.lang==='zh', sib=pageWidgets(d,page.id), top=Math.max(0,...sib.map(w=>w.layout.layer??0)), bottom=Math.min(20,...sib.map(w=>w.layout.layer??0))
-            const nudge=(dx:number,dy:number)=>apply(D.setWidgetLayout(selW.id,{canvasX:Math.min(92,Math.max(0,(selW.layout.canvasX??0)+dx)),canvasY:Math.min(5000,Math.max(0,(selW.layout.canvasY??0)+dy))}))
-            return <span class="at-canvas-tools">
-              <button class="chip" title={zh?'左移 1%（Shift 5%）':'Left 1% (Shift 5%)'} onClick={e=>nudge(e.shiftKey?-5:-1,0)}>←</button>
-              <button class="chip" title={zh?'右移':'Right'} onClick={e=>nudge(e.shiftKey?5:1,0)}>→</button>
-              <button class="chip" title={zh?'上移':'Up'} onClick={e=>nudge(0,e.shiftKey?-20:-4)}>↑</button>
-              <button class="chip" title={zh?'下移':'Down'} onClick={e=>nudge(0,e.shiftKey?20:4)}>↓</button>
-              <button class="chip" title={zh?'水平居中':'Centre horizontally'} onClick={()=>apply(D.setWidgetLayout(selW.id,{canvasX:(100-(selW.layout.widthPct??48))/2}))}>↔</button>
-              <button class="chip" disabled={top>=20} title={zh?'放到最上层':'Bring to front'} onClick={()=>apply(D.setWidgetLayout(selW.id,{layer:Math.min(20,top+1)}))}>⤒</button>
-              <button class="chip" disabled={bottom<=0} title={zh?'放到最下层':'Send to back'} onClick={()=>apply(D.setWidgetLayout(selW.id,{layer:Math.max(0,bottom-1)}))}>⤓</button>
-              <button class="chip" disabled={sib.length<3} title={zh?'垂直等距分布':'Distribute vertically'} onClick={()=>{const sorted=[...sib].sort((a,b)=>(a.layout.canvasY??0)-(b.layout.canvasY??0));const first=sorted[0]!.layout.canvasY??0,last=sorted[sorted.length-1]!.layout.canvasY??0,step=(last-first)/Math.max(1,sorted.length-1);apply(prev=>({...prev,widgets:prev.widgets.map(w=>{const i=sorted.findIndex(x=>x.id===w.id);return i<0||w.pageId!==page.id?w:{...w,layout:{...w.layout,canvasY:Math.round(first+step*i)}}})}))}}>{zh?'等距':'Spread'}</button>
-            </span> })()}
-          </div>
-          <PreviewFrame project={p} pageId={page.id} selected={selected} labels={labels} device={device} title={ta('at.previewLabel')} onAdjust={(id,dx,dy,resize,colWidth)=>{
-            const w=d.widgets.find(item=>item.id===id)
-            if(!w)return
-            if(page.free){
-              const delta=dx*100/(colWidth*page.columns),clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n))
-              apply(prev=>({...prev,widgets:prev.widgets.map(item=>{
-                if(item.pageId!==page.id || (item.id!==id && (resize||!w.layout.group||item.layout.group!==w.layout.group)))return item
-                const l=item.layout,idx=pageWidgets(prev,page.id).findIndex(x=>x.id===item.id)
-                return {...item,layout:{...l,...(resize?{widthPct:clamp((l.widthPct??48)+delta,8,100),heightPx:clamp((l.heightPx??220)+dy,60,1800)}:{canvasX:clamp((l.canvasX??0)+delta,0,92),canvasY:clamp((l.canvasY??idx*180)+dy,0,5000)})}}
-              })}));return
-            }
-            const limit=(n:number)=>Math.max(-80,Math.min(80,Math.round(n)))
-            apply(D.setWidgetLayout(id,resize?{span:Math.min(page.columns,Math.max(1,w.layout.span+Math.round(dx/colWidth)))}:{offsetX:limit((w.layout.offsetX??0)+dx),offsetY:limit((w.layout.offsetY??0)+dy)}))
-          }} onSelect={select} />
+          <FreeToolbar
+            d={d}
+            page={page}
+            selection={ids}
+            apply={apply}
+            phone={device === 'phone'}
+            several={several}
+            setSeveral={setSeveral}
+            snap={snap}
+            setSnap={setSnap}
+            rotateSnap={rotateSnap}
+            setRotateSnap={setRotateSnap}
+            newGroup={() => `g${randomId().slice(0, 6)}`}
+            measure={() => previewApi.current.gridBoxes()}
+            onFreeOn={() => setDevice('desktop')}
+            toast={(m) => ctx.toast(m)}
+          />
+          <PreviewFrame
+            project={p}
+            pageId={page.id}
+            selection={ids}
+            labels={labels}
+            device={device}
+            title={ta('at.previewLabel')}
+            several={several}
+            snap={snap}
+            rotateSnap={rotateSnap}
+            apiRef={previewApi}
+            onSelect={selectMany}
+            onOp={(op, key) => void apply(op, key)}
+          />
           <p class="at-note muted small">{ta('at.onlyPublic')}</p>
         </main>
 
@@ -684,6 +716,7 @@ function Inspector(props: { ctx: Ctx; w: SiteWidget; d: SiteDesign; apply: Apply
   const setC = (next: WidgetContent, key: string) => apply(D.setWidgetContent(w.id, next), `c:${w.id}:${key}`)
   const pub = publicProjection(ctx.project, 'draft')
   const pageCols = d.pages.find((x) => x.id === w.pageId)?.columns ?? 4
+  const isFree = d.pages.find((x) => x.id === w.pageId)?.free === true
 
   return (
     <div class="inspector">
@@ -709,12 +742,20 @@ function Inspector(props: { ctx: Ctx; w: SiteWidget; d: SiteDesign; apply: Apply
       </Section>
 
       <Section title={ta('ed.layout')}>
-        {d.pages.find(pg=>pg.id===w.pageId)?.free&&<>
-          <Range label="↻" value={w.layout.angle??0} min={-180} max={180} onChange={v=>apply(D.setWidgetLayout(w.id,{angle:v}))}/>
-          <Field label={props.ctx.project.site.lang==='zh'?'群组名（同组一起移动）':'Group name (move together)'}><input maxLength={30} value={w.layout.group??''} onChange={e=>apply(D.setWidgetLayout(w.id,{group:e.currentTarget.value}))}/></Field>
-          <button onClick={()=>apply(D.setWidgetLayout(w.id,{canvasX:(100-(w.layout.widthPct??48))/2}))}>↔ {props.ctx.project.site.lang==='zh'?'居中':'Center'}</button></>}
-        <Range label={props.ctx.project.site.lang==='zh'?'桌面图层':'Desktop layer'} value={w.layout.layer??0} min={0} max={20} onChange={v=>apply(D.setWidgetLayout(w.id,{layer:v}))}/>
-        <Range label={props.ctx.project.site.lang==='zh'?'垂直偏移':'Vertical offset'} value={w.layout.offsetY??0} min={-80} max={80} onChange={v=>apply(D.setWidgetLayout(w.id,{offsetY:v}))}/>
+        {isFree ? (
+          <>
+            <Range label={ts('fs.turn')} value={Math.round(w.layout.angle ?? 0)} min={-180} max={180} onChange={(v) => apply(D.setCanvasBox(w.id, { angle: v }), `angle:${w.id}`)} />
+            <Field label={ts('fs.groupName')}>
+              <input maxLength={30} value={w.layout.group ?? ''} onInput={(e) => apply(D.setGroup([w.id], e.currentTarget.value.trim() || null), `group:${w.id}`)} />
+            </Field>
+            <button type="button" class="btn btn-small" onClick={() => apply(D.alignWidgets([w.id], 'centerX'))}>{ts('fs.centre')}</button>
+          </>
+        ) : (
+          <>
+            <Range label={ts('fs.layer')} value={w.layout.layer ?? 0} min={0} max={20} onChange={(v) => apply(D.setWidgetLayout(w.id, { layer: v }), `layer:${w.id}`)} />
+            <Range label={ts('fs.vOffset')} value={w.layout.offsetY ?? 0} min={-80} max={80} onChange={(v) => apply(D.setWidgetLayout(w.id, { offsetY: v }), `offy:${w.id}`)} />
+          </>
+        )}
         <Seg label={ta('ed.width')} value={Math.min(w.layout.span, pageCols)} options={([1, 2, 3, 4] as const).filter((n) => n <= pageCols).map((n) => [n, n === pageCols ? ta('ed.full') : `${n}/${pageCols}`] as const)} onChange={(v) => apply(D.setWidgetLayout(w.id, { span: v }))} />
         <Seg label={ta('ed.onPhone')} value={w.layout.mobile} options={[['full', ta('ed.full')], ['half', ta('ed.half')], ['hide', ta('ed.hide')]]} onChange={(v) => apply(D.setWidgetLayout(w.id, { mobile: v }))} />
         <Seg label={ta('ed.onDesktop')} value={w.layout.desktop} options={[['show', ta('ed.show')], ['hide', ta('ed.hide')]]} onChange={(v) => apply(D.setWidgetLayout(w.id, { desktop: v }))} />

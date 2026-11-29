@@ -1,0 +1,65 @@
+/* Free website editing: scaled preview frame, selection overlay, handles, guides and the arrange toolbar.
+   Everything is scoped to .af-* so it cannot touch the rest of the app. */
+
+.at-stage.af-stage { flex-direction: column; align-items: center; gap: 6px; }
+.af-zoom { margin: 0; flex: none; }
+.af-wrap { position: relative; flex: none; background: #fff; box-shadow: 0 10px 30px rgba(60, 40, 20, 0.18); border-radius: 4px; overflow: hidden; }
+.af-phone .af-wrap { box-shadow: 0 0 0 8px #2b2420, 0 10px 30px rgba(60, 40, 20, 0.25); border-radius: 10px; margin: 8px; }
+.af-scaled { position: relative; transform-origin: 0 0; }
+.af-frame { display: block; border: 0; background: #fff; pointer-events: none; }
+
+.af-overlay { position: absolute; inset: 0; outline: none; touch-action: pan-x pan-y pinch-zoom; cursor: default; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.af-overlay:focus-visible { outline: calc(3px / var(--k)) solid #2f6fdf; outline-offset: calc(-3px / var(--k)); }
+.af-pad { position: absolute; cursor: pointer; touch-action: pan-x pan-y pinch-zoom; }
+.af-ring { position: absolute; pointer-events: none; outline: calc(2px / var(--k)) dashed transparent; outline-offset: calc(3px / var(--k)); }
+.af-pad:hover .af-ring { outline-color: rgba(255, 106, 61, 0.7); }
+.af-pad.on .af-ring { outline: calc(2px / var(--k)) solid #ff6a3d; }
+.af-pad.on:not(.primary) .af-ring { outline-style: dashed; }
+.af-pad.on { cursor: move; touch-action: none; }
+.af-overlay.is-readonly .af-pad.on { cursor: pointer; touch-action: pan-x pan-y pinch-zoom; }
+.af-overlay.is-several .af-pad { cursor: copy; }
+
+.af-sel { --hit: 28px; position: absolute; pointer-events: none; }
+@media (pointer: coarse) { .af-sel { --hit: 44px; } }
+.af-handle { position: absolute; display: grid; place-items: center; width: calc(var(--hit) / var(--k)); height: calc(var(--hit) / var(--k)); margin: 0; padding: 0; pointer-events: auto; touch-action: none; }
+.af-handle i { display: block; width: calc(14px / var(--k)); height: calc(14px / var(--k)); border-radius: 50%; background: #fff; border: calc(2.5px / var(--k)) solid #ff6a3d; box-shadow: 0 0 0 calc(1px / var(--k)) rgba(0, 0, 0, 0.25); pointer-events: none; }
+.af-h-nw { left: 0; top: 0; transform: translate(-50%, -50%); cursor: nwse-resize; }
+.af-h-ne { left: 100%; top: 0; transform: translate(-50%, -50%); cursor: nesw-resize; }
+.af-h-se { left: 100%; top: 100%; transform: translate(-50%, -50%); cursor: nwse-resize; }
+.af-h-sw { left: 0; top: 100%; transform: translate(-50%, -50%); cursor: nesw-resize; }
+.af-h-rot { left: 50%; top: 0; transform: translate(-50%, calc(-50% - 34px / var(--k))); cursor: grab; }
+.af-h-rot i { background: #ff6a3d; border-color: #fff; }
+.af-stem { position: absolute; left: 50%; top: calc(-34px / var(--k)); height: calc(34px / var(--k)); border-left: calc(2px / var(--k)) solid #ff6a3d; pointer-events: none; }
+
+.af-guide { position: absolute; background: #e0007a; pointer-events: none; z-index: 99999; }
+.af-guide-x { width: calc(1px / var(--k)); margin-left: calc(-0.5px / var(--k)); }
+.af-guide-y { height: calc(1px / var(--k)); margin-top: calc(-0.5px / var(--k)); }
+.af-union { position: absolute; pointer-events: none; outline: calc(2px / var(--k)) dashed #ff6a3d; outline-offset: calc(4px / var(--k)); }
+.af-label, .af-chip { position: absolute; pointer-events: none; font: 700 12px/1 system-ui, sans-serif; background: #ff6a3d; color: #fff; padding: 5px 8px; border-radius: 6px; white-space: nowrap; }
+.af-label { max-width: calc(300px / var(--k)); overflow: hidden; text-overflow: ellipsis; transform: translateY(calc(-100% - 6px / var(--k))) scale(calc(1 / var(--k))); transform-origin: 0 100%; border-bottom-left-radius: 0; }
+.af-chip { transform: translateX(-50%) scale(calc(1 / var(--k))); transform-origin: 50% 0; background: #2b2420; }
+
+/* ---- arrange toolbar */
+.af-bar { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.af-bar > * { flex: none; }
+.af-group { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 10px; background: rgba(255, 255, 255, 0.6); }
+.af-btn { display: inline-grid; place-items: center; min-width: 36px; min-height: 36px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.af-btn:hover:not(:disabled) { background: rgba(255, 106, 61, 0.15); }
+.af-btn:focus-visible { outline: 3px solid #2f6fdf; outline-offset: 1px; }
+.af-btn[aria-pressed='true'] { background: #ff6a3d; color: #fff; }
+.af-btn:disabled { opacity: 0.35; cursor: default; }
+.af-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.af-mode { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; min-height: 36px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, 0.2); background: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
+.af-mode[aria-pressed='true'] { background: #ff6a3d; border-color: #ff6a3d; color: #fff; }
+.af-note { margin: 0 0 8px; }
+@media (pointer: coarse) {
+  .af-btn { min-width: 44px; min-height: 44px; }
+  .af-mode { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .af-btn, .af-mode, .af-pad, .af-handle { transition: none !important; }
+}
+
+/* The desktop / phone switch stays available on a phone-sized editor (the free canvas is edited in the desktop view). */
+.atelier.is-narrow .at-bar .at-device-toggle { display: inline-flex; }
+@media (max-width: 480px) { .atelier.is-narrow .at-bar { flex-wrap: wrap; row-gap: 4px; } }
