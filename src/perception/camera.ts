@@ -1,7 +1,10 @@
 import { preloadVision } from './assets.ts'
+import type { AsyncHandTracker } from './asyncTracker.ts'
 import { PERF_ENABLED, perfCount, perfEvent, perfSample } from './perfLog.ts'
+import { RateController } from './rateController.ts'
 import { GestureRecognizer } from './recognizer.ts'
 import { createHandTracker, type HandTracker } from './tracker.ts'
+import { handLowPower, handWorkerEnabled, markHandWorkerBroken, setHandLowPower } from './workerFlag.ts'
 import type { Hand, PerceptionEvent } from './types.ts'
 
 export type CamState = 'off' | 'asking' | 'loading' | 'on' | 'error'
@@ -35,6 +38,14 @@ export class CameraSession {
   private lastFace=0
   private stream: MediaStream | null = null
   private tracker: HandTracker | null = null
+  /** Set instead of `tracker` when the experiment flag put the hand model in a worker (see workerTracker.ts). */
+  private atracker: AsyncHandTracker | null = null
+  private rate: RateController | null = null
+  private lastSubmit = 0
+  private vfc = 0
+  private raf = 0
+  private fpsEma = 0
+  private lastResultAt = 0
   private timer = 0
   private running = false
   private ema = 20
@@ -70,7 +81,19 @@ export class CameraSession {
   }
 
   get delegate() {
-    return this.tracker?.delegate
+    return this.atracker?.delegate ?? this.tracker?.delegate
+  }
+
+  /** For the status line: where inference runs and roughly how often it answers. Null while the camera is not running. */
+  status(): { kind: 'main' | 'worker'; fps: number; level: number; lowPower: boolean } | null {
+    if (!this.running) return null
+    return { kind: this.atracker ? 'worker' : 'main', fps: this.fpsEma, level: this.rate?.level ?? 0, lowPower: this.rate?.lowPower ?? false }
+  }
+
+  /** Worker path only: never look faster than about 8 times a second. Remembered on this device. */
+  setLowPower(on: boolean) {
+    setHandLowPower(on)
+    this.rate?.setLowPower(on)
   }
 
   async start(): Promise<void> {
@@ -116,14 +139,15 @@ export class CameraSession {
       if(epoch!==this.epoch)return
       // Hand and face graphs are built side by side; each closes itself if the session was stopped meanwhile.
       const [handR, faceR] = await Promise.allSettled([
-        this.cb.hands !== false ? createHandTracker('VIDEO', this.cb.preferCPU) : Promise.resolve(null),
+        this.cb.hands === false ? Promise.resolve(null) : handWorkerEnabled() ? this.workerOrMain() : createHandTracker('VIDEO', this.cb.preferCPU),
         this.cb.onFace ? import('./face.ts').then((m) => m.createFaceTracker()) : Promise.resolve(null),
       ])
       const tracker = handR.status === 'fulfilled' ? handR.value : null
       const face = faceR.status === 'fulfilled' ? faceR.value : null
       const failed = handR.status === 'rejected' ? handR.reason : faceR.status === 'rejected' ? faceR.reason : null
       if (failed || epoch !== this.epoch) { tracker?.close(); face?.close(); if (failed && epoch === this.epoch) throw failed; return }
-      if (tracker) this.tracker = tracker
+      if (tracker && 'kind' in tracker) this.atracker = tracker
+      else if (tracker) this.tracker = tracker
       if (face) { this.face = face; performance.mark('li-face-ready') }
     } catch (e) {
       if(epoch!==this.epoch)return
@@ -132,8 +156,9 @@ export class CameraSession {
       return
     }
     this.running = true
-    perfEvent('tracker-kind', { kind: 'main' })
-    perfEvent('camera-on', { sinceStartMs: Math.round(performance.now() - this.perf.start), delegate: this.tracker?.delegate })
+    perfEvent('tracker-kind', { kind: this.atracker ? 'worker' : 'main' })
+    perfEvent('camera-on', { sinceStartMs: Math.round(performance.now() - this.perf.start), delegate: this.delegate })
+    if (this.atracker) this.startAsyncLoop()
     document.addEventListener('visibilitychange', this.onVis)
     this.cb.onState('on')
     this.schedule(0)
@@ -160,9 +185,126 @@ export class CameraSession {
       /* already closed */
     }
     this.tracker = null
+    this.stopAsyncLoop()
     this.rec.reset()
     if (PERF_ENABLED) perfEvent('camera-release', { ms: +(performance.now() - tStop).toFixed(2), tracks: tracks.length, allEnded: tracks.every((t) => t.readyState === 'ended'), srcObjectCleared: this.video.srcObject === null })
     this.cb.onState('off')
+  }
+
+  // ---- worker path (experiment, only when the `li-hand-worker` flag is on; see workerTracker.ts) ----
+
+  /** A worker tracker, or, if it cannot start, the ordinary main-thread tracker. The camera session never fails because of the experiment. */
+  private async workerOrMain(): Promise<AsyncHandTracker | HandTracker> {
+    try {
+      const { createWorkerHandTracker } = await import('./workerTracker.ts')
+      return await createWorkerHandTracker(this.cb.preferCPU)
+    } catch (e) {
+      markHandWorkerBroken()
+      perfEvent('worker-fallback', { stage: 'start', message: e instanceof Error ? e.message : String(e) })
+      return createHandTracker('VIDEO', this.cb.preferCPU)
+    }
+  }
+
+  private startAsyncLoop() {
+    this.rate = new RateController(() => performance.now(), undefined, handLowPower())
+    this.lastSubmit = 0
+    this.lastResultAt = 0
+    this.fpsEma = 0
+    let last = 0
+    const frame = (t: number) => {
+      if (!this.running || !this.atracker) return
+      if (last && !document.hidden) this.rate?.recordMainFrame(t - last)
+      last = document.hidden ? 0 : t
+      this.raf = requestAnimationFrame(frame)
+    }
+    this.raf = requestAnimationFrame(frame)
+  }
+
+  private stopAsyncLoop() {
+    cancelAnimationFrame(this.raf)
+    const v = this.video as HTMLVideoElement & { cancelVideoFrameCallback?: (id: number) => void }
+    if (this.vfc) v.cancelVideoFrameCallback?.(this.vfc)
+    this.vfc = 0
+    try {
+      this.atracker?.close()
+    } catch {
+      /* already closed */
+    }
+    this.atracker = null
+    this.rate = null
+  }
+
+  /** Wait out the current interval, then (where the browser can say so) for the next camera frame, then look at it. */
+  private pump() {
+    if (!this.running || !this.atracker || !this.rate) return
+    const wait = Math.max(0, this.rate.intervalMs - (performance.now() - this.lastSubmit))
+    window.clearTimeout(this.timer)
+    this.timer = window.setTimeout(() => {
+      if (!this.running || !this.atracker || document.hidden) return
+      const v = this.video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }
+      if (typeof v.requestVideoFrameCallback === 'function') this.vfc = v.requestVideoFrameCallback(() => void this.tickAsync())
+      else void this.tickAsync()
+    }, wait)
+  }
+
+  private async tickAsync() {
+    const tracker = this.atracker
+    const rate = this.rate
+    if (!this.running || !tracker || !rate || document.hidden) return
+    const epoch = this.epoch
+    const t0 = performance.now()
+    if (this.video.readyState >= 2 && this.video.videoWidth > 0 && this.video.currentTime !== this.lastVideoTime) {
+      const previous = this.lastVideoTime
+      this.lastVideoTime = this.video.currentTime
+      this.lastSubmit = t0
+      let hands: Hand[] | null
+      try {
+        hands = await tracker.detect(this.video, t0)
+      } catch (e) {
+        if (epoch === this.epoch) void this.failOver(epoch, tracker, e)
+        return
+      }
+      if (epoch !== this.epoch) return // stopped (or restarted) while the worker was busy: this answer belongs to nobody
+      if (hands) {
+        const t1 = performance.now()
+        rate.recordRoundTrip(t1 - t0)
+        if (this.lastResultAt) this.fpsEma = this.fpsEma ? this.fpsEma * 0.8 + (1000 / (t1 - this.lastResultAt)) * 0.2 : 1000 / (t1 - this.lastResultAt)
+        this.lastResultAt = t1
+        if (PERF_ENABLED) this.perfFrame(t0, hands.length)
+        if (!this.afterDetect(t1, hands)) return
+        this.ema = this.ema * 0.8 + (performance.now() - t1) * 0.2
+      } else {
+        this.lastVideoTime = previous // skipped, not consumed: the same camera frame may still be the newest one
+      }
+    }
+    this.pump()
+  }
+
+  /** The worker broke. Keep the camera and the video, build the main-thread tracker, carry on. */
+  private async failOver(epoch: number, broken: AsyncHandTracker, e: unknown) {
+    markHandWorkerBroken()
+    perfEvent('worker-fallback', { stage: 'running', message: e instanceof Error ? e.message : String(e) })
+    window.clearTimeout(this.timer)
+    cancelAnimationFrame(this.raf)
+    this.atracker = null
+    this.rate = null
+    try {
+      broken.discard()
+    } catch {
+      /* already gone */
+    }
+    try {
+      const t = await createHandTracker('VIDEO', this.cb.preferCPU)
+      if (epoch !== this.epoch) return void t.close()
+      this.tracker = t
+      this.lastVideoTime = -1
+      perfEvent('tracker-kind', { kind: 'main' })
+      this.schedule(0)
+    } catch (err) {
+      if (epoch !== this.epoch) return
+      this.stop()
+      this.cb.onState('error', err instanceof Error ? `Hand tracking could not continue: ${err.message}` : 'Hand tracking could not continue.')
+    }
   }
 
   private schedule(ms: number) {
@@ -173,6 +315,7 @@ export class CameraSession {
   private tick() {
     if (!this.running) return
     if (document.hidden) { perfCount('tick-hidden'); return }
+    if (this.atracker) { void this.tickAsync(); return }
     const t0 = performance.now()
     perfCount('ticks')
     if (PERF_ENABLED && this.video.readyState >= 2 && this.video.videoWidth > 0 && this.video.currentTime === this.lastVideoTime) perfCount('tick-skipped-same-frame')
@@ -187,23 +330,7 @@ export class CameraSession {
         this.cb.onState('error', 'Hand tracking interrupted. Restart the camera to retry.')
         return
       }
-      if(this.face && t0-this.lastFace>=Math.max(48,this.ema*1.5)){
-        this.lastFace=t0
-        try{const cue=this.face.detect(this.video,t0);if(cue)this.cb.onFace?.(cue)}catch{this.stop();this.cb.onState('error','Face tracking interrupted. Start again to retry.');return}
-      }
-      if(this.firstFrame){performance.mark('li-first-frame');this.firstFrame=false}
-      this.cb.onFrame?.(hands, this.face?.present ?? false)
-      if (hands.length) this.sawHandAt = t0
-      this.handsNow = hands.length
-      for (const e of this.rec.feed({ t: t0, hands })) {
-        this.cb.onEvent(e)
-        if(this.firstAction && ['heart','wave','open_palm','thumbs_up'].includes(e.eventType)){
-          this.firstAction=false
-          performance.mark('li-first-action',{detail:{kind:e.eventType,inferenceStart:t0}})
-          requestAnimationFrame(()=>performance.mark('li-feedback-frame'))
-        }
-      }
-      this.checkHint(t0)
+      if (!this.afterDetect(t0, hands)) return
     }
     const cost = performance.now() - t0
     if (PERF_ENABLED && this.perf.lastInferAt === t0) perfSample('tick-ms', cost)
@@ -216,6 +343,28 @@ export class CameraSession {
     }
     // Run at most ~20 fps and back off on slow devices so the page stays responsive.
     this.schedule(Math.max(0, Math.min(200, Math.max(50, this.ema * 2) - cost)))
+  }
+
+  /** Everything that happens once the hands of one frame are known (shared by the main-thread and worker loops). False if the session was stopped. */
+  private afterDetect(t0: number, hands: Hand[]): boolean {
+    if(this.face && t0-this.lastFace>=Math.max(48,this.ema*1.5)){
+      this.lastFace=t0
+      try{const cue=this.face.detect(this.video,t0);if(cue)this.cb.onFace?.(cue)}catch{this.stop();this.cb.onState('error','Face tracking interrupted. Start again to retry.');return false}
+    }
+    if(this.firstFrame){performance.mark('li-first-frame');this.firstFrame=false}
+    this.cb.onFrame?.(hands, this.face?.present ?? false)
+    if (hands.length) this.sawHandAt = t0
+    this.handsNow = hands.length
+    for (const e of this.rec.feed({ t: t0, hands })) {
+      this.cb.onEvent(e)
+      if(this.firstAction && ['heart','wave','open_palm','thumbs_up'].includes(e.eventType)){
+        this.firstAction=false
+        performance.mark('li-first-action',{detail:{kind:e.eventType,inferenceStart:t0}})
+        requestAnimationFrame(()=>performance.mark('li-feedback-frame'))
+      }
+    }
+    this.checkHint(t0)
+    return true
   }
 
   /** Dev/e2e measurement only: inference time, spacing of analysed frames, camera frames nobody looked at. */

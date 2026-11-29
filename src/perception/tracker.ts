@@ -1,4 +1,5 @@
 import { loadFileset, loadKit, loadModel } from './assets.ts'
+import { toHands } from './handResult.ts'
 import { perfEvent } from './perfLog.ts'
 import { Pool } from './pool.ts'
 import type { Hand } from './types.ts'
@@ -100,11 +101,7 @@ async function buildHandTracker(mode: 'VIDEO' | 'IMAGE', preferCPU: boolean): Pr
     delegate,
     detect(source, ts) {
       const r = mode === 'VIDEO' ? lm.detectForVideo(source as HTMLVideoElement, (lastTs = Math.max(lastTs + 1, Math.round(ts)))) : lm.detect(source as HTMLImageElement)
-      return r.landmarks.map((pts, i) => ({
-        points: pts.map((p) => ({ x: p.x, y: p.y, z: p.z })),
-        score: r.handedness[i]?.[0]?.score ?? 0,
-        handedness: (r.handedness[i]?.[0]?.categoryName === 'Left' ? 'Left' : 'Right') as 'Left' | 'Right',
-      }))
+      return toHands(r)
     },
     close: () => lm.close(),
   }

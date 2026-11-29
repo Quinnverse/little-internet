@@ -208,12 +208,21 @@ function startMetrics(s) {
     delegate: ev(s, 'camera-on')?.detail.delegate,
     trackerKind: ev(s, 'tracker-kind')?.detail.kind,
     workerFellBack: ev(s, 'worker-fallback') ? 1 : 0,
+    workerFallbackWhy: ev(s, 'worker-fallback') ? `${ev(s, 'worker-fallback').detail.stage}: ${ev(s, 'worker-fallback').detail.message}` : undefined,
+    workerFailedMsg: ev(s, 'worker-failed')?.detail.message,
   }
   const dl = s.events.filter((e) => e.name === 'model-download' && e.detail.file === 'hand_landmarker.task')
   m.handModelDownloadMs = dl[0]?.detail.ms
   m.handModelBytes = dl[0]?.detail.bytes
   m.engineMs = ev(s, 'engine-ready', 0)?.detail.ms
   m.trackerBuildMs = ev(s, 'tracker-built')?.detail.totalMs
+  const wr = ev(s, 'worker-ready')?.detail
+  if (wr) {
+    m.workerStartMs = wr.totalMs
+    m.workerGraphMs = wr.graphMs
+    m.workerWarmFirstMs = wr.warmFirstMs
+    m.workerWarmSecondMs = wr.warmSecondMs
+  }
   m.graphMs = ev(s, 'tracker-graph-ready')?.detail.ms
   m.warmFirstMs = ev(s, 'tracker-warm')?.detail.firstMs
   m.warmSecondMs = ev(s, 'tracker-warm')?.detail.secondMs
