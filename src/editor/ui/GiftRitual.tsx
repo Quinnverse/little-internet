@@ -90,8 +90,8 @@ export function GiftRitual({ ctx, close, onKeep, lang }: { ctx: Ctx; close: () =
         <div class="gr-stage gr-seal">
           <div class="gr-intro">
             <span class="gr-kicker">{zh ? '门口 · 一封没写地址的信' : 'at the door — a letter with no address'}</span>
-            <h2>{zh ? '有人给你留了一点光' : 'Someone left you a little light'}</h2>
-            <p>{zh ? '它来自一间你没去过的屋子。' : 'It comes from a room you have never been to.'}</p>
+            <h2>{zh ? '屋子给你留了一点光' : 'The house left you a little light'}</h2>
+            <p>{zh ? '它很早以前就收在抽屉里，是为这样的夜晚准备的。不是谁寄来的。' : 'It was put in a drawer long ago, for a night like this. Nobody sent it.'}</p>
           </div>
           <div
             class="gr-env"

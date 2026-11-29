@@ -11,6 +11,7 @@ import {GiftRitual} from './GiftRitual.tsx'
 import {MomentPlayer, MomentStudio} from './MomentStudio.tsx'
 import type { Moment } from '../../core/schema.ts'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { WelcomeBack } from './WelcomeBack.tsx'
 import { publicProjection } from '../../core/privacy.ts'
 import type { Post, Project } from '../../core/schema.ts'
 import type { RoomView } from '../../room3d/view.ts'
@@ -555,7 +556,8 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       {panel?.kind==='moment-play'&&<MomentPlayer moment={panel.moment} ctx={ctx} close={close} onKeep={()=>{ctx.toast(lang==='zh'?'已经留在日历上了':'Kept on your calendar')}}/>}
       {immersed&&view&&<div class="photo-tools"><select aria-label="Photo aspect ratio" value={aspect} onChange={e=>setAspect(+e.currentTarget.value)}><option value="1">1∶1</option><option value="1.5">3∶2</option><option value={16/9}>16∶9</option></select><button onClick={()=>{const a=document.createElement('a');a.download='little-internet-home.jpg';a.href=view.capturePhoto(aspect);a.click()}}>{lang==='zh'?'保存照片':'Download photo'}</button><button onClick={keepRoomPhoto}>{lang==='zh'?'收入相册':'Keep in album'}</button></div>}
       {momentInvite && !panel && <button class="gift-invite moment-invite" onClick={() => { const m = ctx.project.privateHome?.moments?.find((x) => x.id === momentInvite); try { localStorage.setItem('li-moment-seen:' + momentInvite, '1') } catch {} setMomentInvite(null); if (m) setPanel({ kind: 'moment-play', moment: m }) }}><span class="gi-k">today</span><b>{lang==='zh'?'有人为今天准备了一点东西':'Someone prepared something for today'}</b><span class="gi-a">{lang==='zh'?'去看看':'see it'} →</span></button>}
-      {giftInvite&&!panel&&<button class="gift-invite" onClick={()=>{setGiftInvite(false);setPanel({kind:'gift'})}}><span class="gi-k">a sealed envelope</span><b>{lang==='zh'?'有人在门口留了个东西':'Someone left something at the door'}</b><span class="gi-a">{lang==='zh'?'拆开':'open'} →</span></button>}
+      {!panel&&<WelcomeBack ctx={ctx}/>}
+      {giftInvite&&!panel&&<button class="gift-invite" onClick={()=>{setGiftInvite(false);setPanel({kind:'gift'})}}><span class="gi-k">{lang==='zh'?'来自这间屋子':'from the house'}</span><b>{lang==='zh'?'屋子在门口放了点东西':'The house left something at the door'}</b><span class="gi-a">{lang==='zh'?'拆开':'open'} →</span></button>}
       {previewing && <Preview direct onDecorate={()=>{setPreviewing(false);setAtelier(true)}} project={ctx.project} design={previewing} onClose={() => setPreviewing(false)} />}
       {atelier && (
         <WebAtelier
