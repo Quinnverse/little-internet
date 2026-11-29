@@ -201,7 +201,7 @@ describe('free page CSS', () => {
 })
 
 describe('free page markup', () => {
-  it('lists widgets in reading order (top to bottom, then left to right), which is the phone order', () => {
+  it('the markup keeps the design order; phones reflow in reading order (top to bottom, then left to right) by CSS order', () => {
     const d = freeDesign([
       widget('low', 'home', 0, { canvasX: 0, canvasY: 500 }),
       widget('right', 'home', 1, { canvasX: 50, canvasY: 100 }),
@@ -209,14 +209,19 @@ describe('free page markup', () => {
       widget('top', 'home', 3, { canvasX: 80, canvasY: 0 }),
     ])
     expect(freeReadingOrder(d, 'home').map((w) => w.id)).toEqual(['top', 'left', 'right', 'low'])
-    const html = renderPreviewPage({ ...projectOf(d) }, 'home', (p) => p)
-    const doc = new JSDOM(html).window.document
-    expect([...doc.querySelectorAll('[data-w]')].map((e) => e.getAttribute('data-w'))).toEqual(['top', 'left', 'right', 'low'])
+    const doc = new JSDOM(renderPreviewPage(projectOf(d), 'home', (p) => p)).window.document
+    expect([...doc.querySelectorAll('[data-w]')].map((e) => e.getAttribute('data-w'))).toEqual(['low', 'right', 'left', 'top'])
+    const phone = rules(designCss(projectOf(d), (p) => p)).filter((r) => r.head.startsWith(PHONE) && r.body.includes('.w-'))
+    expect(phone.length).toBe(1)
+    const order = Object.fromEntries(rules(phone[0]!.body).map((r) => [r.head.replace('.w-', ''), Number(/(?:^|;)order:(\d+)/.exec(r.body)?.[1])]))
+    expect(order).toEqual({ top: 0, left: 1, right: 2, low: 3 })
   })
 
-  it('a page that is not free keeps its widget order', () => {
+  it('a page that is not free has no phone order rules', () => {
     const d = freeDesign([widget('a', 'home', 0, { canvasY: 500 }), widget('b', 'home', 1, { canvasY: 0 })])
     d.pages[0] = { ...d.pages[0]!, free: false }
+    const css = designCss(projectOf(d), (p) => p)
+    expect(css).not.toMatch(/[;{]order:\d/)
     const doc = new JSDOM(renderPreviewPage(projectOf(d), 'home', (p) => p)).window.document
     expect([...doc.querySelectorAll('[data-w]')].map((e) => e.getAttribute('data-w'))).toEqual(['a', 'b'])
   })

@@ -1,4 +1,4 @@
-import { FONT_STACKS, freeBoxes, freeCanvasHeight, freeZIndex, pageWidgets, type DividerId, type PatternId, type SiteDesign, type ThemeTokens } from './design.ts'
+import { FONT_STACKS, freeBoxes, freeCanvasHeight, freeReadingOrder, freeZIndex, pageWidgets, type DividerId, type PatternId, type SiteDesign, type ThemeTokens } from './design.ts'
 import { ROOM_CSS } from './roomCss.ts'
 import { assetPath, type Project } from './schema.ts'
 
@@ -6,8 +6,8 @@ import { assetPath, type Project } from './schema.ts'
  * style.css for a design. Every value placed in CSS comes from an enum, a validated #rrggbb colour,
  * a bounded number, or a validated id, so owner input cannot break out of a declaration.
  * Layout is a CSS grid: N columns on wide screens, 2 on phones. The one use of absolute positioning
- * is a free-canvas page, and only inside @media (min-width:641px): phones always get the grid, so
- * nothing can overflow a phone screen. All numbers of a free page pass through freeBox (clamped, rounded).
+ * is a free-canvas page, and only inside @media (min-width:641px): phones always get the grid (in reading
+ * order via CSS `order`), so nothing can overflow a phone screen. All numbers of a free page pass through freeBox (clamped, rounded).
  */
 export function designCss(pub: Project, url: (path: string) => string): string {
   const d = pub.web.draft
@@ -118,6 +118,10 @@ img{max-width:100%}
 .books li{padding:6px 0 6px 12px;border-left:4px solid var(--accent);margin:6px 0}
 .book-title{display:block;font-weight:700}
 .book-author,.book-note{display:block;font-size:.88em;opacity:.8}
+.creation{display:block;color:inherit;text-decoration:none}
+.creation img{width:100%;max-height:260px;object-fit:cover;display:block;margin-bottom:6px;border-radius:calc(var(--radius) / 2)}
+.creation time{display:block;font-size:.8em;opacity:.75}
+.creation-caption{margin-top:6px}
 .keepsakes li{margin:6px 0}
 .keepsakes a{display:block;color:inherit;text-decoration:none}
 .keepsake-kind{display:inline-block;font-size:.72em;text-transform:uppercase;letter-spacing:.08em;padding:1px 6px;border:1px solid currentColor;border-radius:99px;margin-right:6px;opacity:.75}
@@ -257,6 +261,8 @@ function widgetRules(d: SiteDesign): string {
   for (const page of d.pages) {
     const items = pageWidgets(d, page.id)
     const boxes = page.free ? freeBoxes(d, page.id) : undefined
+    // Phones get the grid, in the order the owner sees on the canvas: top to bottom, then left to right.
+    const phoneRank = page.free ? new Map(freeReadingOrder(d, page.id).map((w, i) => [w.id, i])) : undefined
     if (page.free) desk.push(`[data-page="${page.id}"]{position:relative;display:block;min-height:${freeCanvasHeight(d, page.id)}px}`)
     for (const [index, w] of items.entries()) {
       const sel = `.w-${w.id}`
@@ -279,7 +285,7 @@ function widgetRules(d: SiteDesign): string {
       wide.push(`${sel}{${decl.join(';')}}`)
       if (w.style.fg) wide.push(`${sel} a,${sel} h2{color:inherit}`)
       if (w.layout.mobile === 'hide') phone.push(`${sel}{display:none}`)
-      else phone.push(`${sel}{grid-column:span ${w.layout.mobile === 'half' ? 1 : 2}}`)
+      else phone.push(`${sel}{grid-column:span ${w.layout.mobile === 'half' ? 1 : 2}${phoneRank ? `;order:${phoneRank.get(w.id)}` : ''}}`)
       if (w.layout.desktop === 'hide') desk.push(`${sel}{display:none}`)
     }
   }

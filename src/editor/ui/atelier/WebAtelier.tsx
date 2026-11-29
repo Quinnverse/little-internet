@@ -32,6 +32,7 @@ import { assetUrl, Field, formatDate, type Ctx } from '../common.tsx'
 import { Icon, type IconName } from '../icons.tsx'
 import { Preview } from '../Preview.tsx'
 import { BadgeEditor } from './BadgeEditor.tsx'
+import { CreationFields } from './CreationFields.tsx'
 import { ColorPick, OptionalColor, Range, Section, Seg, Select } from './controls.tsx'
 import { lbl } from './labels.ts'
 import { FreeToolbar } from './FreeToolbar.tsx'
@@ -41,7 +42,7 @@ type Tab = 'add' | 'style' | 'pages' | 'edit' | 'site'
 
 const GROUPS: { key: string; types: WidgetType[] }[] = [
   { key: 'at.groupBasics', types: ['welcome', 'about', 'text', 'image', 'divider'] },
-  { key: 'at.groupLife', types: ['diary', 'gallery', 'bookshelf', 'memories', 'audio', 'boo'] },
+  { key: 'at.groupLife', types: ['diary', 'gallery', 'creation', 'bookshelf', 'memories', 'audio', 'boo'] },
   { key: 'at.groupNeighbours', types: ['guestbook', 'links', 'webring', 'button'] },
   { key: 'at.groupDeco', types: ['sticker', 'construction'] },
 ]
@@ -64,9 +65,10 @@ const TYPE_ICON: Record<WidgetType, IconName> = {
   sticker: 'flower',
   divider: 'list',
   construction: 'stop',
+  creation: 'pen',
 }
 
-const typeName = (type: WidgetType) => ta(`wt.${type}`)
+const typeName = (type: WidgetType) => (type === 'creation' ? ts('wt.creation') : ta(`wt.${type}`))
 
 function widgetLabel(w: SiteWidget): string {
   const c = w.content
@@ -1016,6 +1018,8 @@ function ContentFields(props: { ctx: Ctx; w: SiteWidget; d: SiteDesign; apply: A
       )
     case 'divider':
       return <Select label={ta('ed.pattern')} value={c.pattern} options={DIVIDERS.map((x) => [x, lbl(`div.${x}`)] as const)} onChange={(v) => setC({ ...c, pattern: v }, 'pat')} />
+    case 'creation':
+      return <CreationFields ctx={ctx} c={c} setC={setC} />
     case 'construction':
       return (
         <Field label={ta('ed.badgeText')}>

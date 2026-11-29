@@ -1,7 +1,7 @@
 // Pure editor commands. Every data change in the UI goes through one of these and is
 // then validated by `parseProject` in the store (Requirement 3.1).
 import type { PostKind } from '../core/archive.ts'
-import { designAssetRefs, starterDesign, type GuestNote, type SiteDesign, type StyleId } from '../core/design.ts'
+import { designAssetRefs, forgetPostInDesign, starterDesign, type GuestNote, type SiteDesign, type StyleId } from '../core/design.ts'
 import type { DesignOp } from '../core/designOps.ts'
 import type {
   Asset,
@@ -209,17 +209,8 @@ export const setVisibility =
     return { ...p, posts: p.posts.map((post) => (post.id === id ? { ...post, visibility } : post)) }
   }
 
-/** Website components keep pointing at content; a deleted entry simply drops out of them. */
-function forgetPost(d: SiteDesign, id: string): SiteDesign {
-  return {
-    ...d,
-    widgets: d.widgets.map((w) =>
-      w.content.type === 'diary' && w.content.postIds.includes(id)
-        ? { ...w, content: { ...w.content, postIds: w.content.postIds.filter((x) => x !== id) } }
-        : w,
-    ),
-  }
-}
+/** Website components keep pointing at content; a deleted entry drops out of them (a creation card for it is removed). */
+const forgetPost = forgetPostInDesign
 
 export const deletePost =
   (id: string): Command =>

@@ -75,6 +75,7 @@ export const WIDGET_TYPES = [
   'sticker',
   'divider',
   'construction',
+  'creation',
 ] as const
 export type WidgetType = (typeof WIDGET_TYPES)[number]
 
@@ -128,6 +129,13 @@ export const WidgetContentSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('divider'), pattern: z.enum(DIVIDERS) }),
   z.object({ type: z.literal('construction'), text: line(80) }),
+  /**
+   * Shows one of the owner's entries (a photo, a collection piece, a gift…) as a card that links to its page.
+   * It only points at the entry by id: the card is built from the PUBLIC projection, so a widget whose entry is
+   * private (or a gift that may not be shared) is dropped from everything visitors can reach.
+   * `postId` is unset until the owner picks an entry.
+   */
+  z.object({ type: z.literal('creation'), heading, postId: id.optional(), caption: line(200).optional(), showImage: z.boolean() }),
 ])
 export type WidgetContent = z.infer<typeof WidgetContentSchema>
 
@@ -354,6 +362,9 @@ export function designIssues(d: SiteDesign, known: { assetIds: Set<string>; post
     if (w.content.type === 'diary') {
       for (const pid of w.content.postIds) if (!known.postIds.has(pid)) issues.push(`widget ${w.id} points to a missing entry`)
     }
+    if (w.content.type === 'creation' && w.content.postId !== undefined && !known.postIds.has(w.content.postId)) {
+      issues.push(`widget ${w.id} points to a missing entry`)
+    }
   }
   return issues
 }
@@ -393,6 +404,39 @@ export function normalizeDesign(d: SiteDesign): SiteDesign {
 
 export type PublicContext = {
   publicPostIds: Set<string>
+  /**
+   * Gift records are public only when the sender allowed sharing. When these are given, a component that shows
+   * a gift is kept only if the gift is in `shareableGiftPostIds` (belt and braces: `publicPostIds` already leaves
+   * other gifts out).
+   */
+  giftPostIds?: Set<string>
+  shareableGiftPostIds?: Set<string>
+}
+
+/** True when an entry may be shown to visitors under this context. */
+export function postIsPublic(id: string, ctx: PublicContext): boolean {
+  if (!ctx.publicPostIds.has(id)) return false
+  if (ctx.giftPostIds?.has(id) && !ctx.shareableGiftPostIds?.has(id)) return false
+  return true
+}
+
+/**
+ * Removes every component that points at a deleted entry: the entry leaves a diary component's list, and a
+ * creation component that showed it is removed altogether (the design never keeps a dangling reference).
+ */
+export function forgetPostInDesign(d: SiteDesign, postId: string): SiteDesign {
+  return {
+    ...d,
+    widgets: renumber(
+      d.widgets
+        .filter((w) => !(w.content.type === 'creation' && w.content.postId === postId))
+        .map((w) =>
+          w.content.type === 'diary' && w.content.postIds.includes(postId)
+            ? { ...w, content: { ...w.content, postIds: w.content.postIds.filter((x) => x !== postId) } }
+            : w,
+        ),
+    ),
+  }
 }
 
 /**
@@ -402,6 +446,8 @@ export type PublicContext = {
 export function publicDesign(d: SiteDesign, ctx: PublicContext): SiteDesign {
   const widgets = d.widgets
     .filter((w) => !w.hidden)
+    // A creation card for an entry that is not public (or has none yet) never leaves the owner's device.
+    .filter((w) => w.content.type !== 'creation' || (w.content.postId !== undefined && postIsPublic(w.content.postId, ctx)))
     .map((w) => {
       const c = w.content
       if (c.type === 'diary') return { ...w, content: { ...c, postIds: c.postIds.filter((x) => ctx.publicPostIds.has(x)) } }
@@ -567,6 +613,7 @@ type Strings = {
   button: string
   construction: string
   note: string
+  creation: string
 }
 
 export const STARTER_STRINGS: Record<'en' | 'zh', Strings> = {
@@ -590,6 +637,7 @@ export const STARTER_STRINGS: Record<'en' | 'zh', Strings> = {
     button: 'Link to me!',
     construction: 'This page is under construction',
     note: 'Notes',
+    creation: 'Something I made',
   },
   zh: {
     home: '首页',
@@ -611,6 +659,7 @@ export const STARTER_STRINGS: Record<'en' | 'zh', Strings> = {
     button: '链接到我！',
     construction: '本页施工中',
     note: '便签',
+    creation: '我做的东西',
   },
 }
 
@@ -660,6 +709,8 @@ export function newWidgetContent(type: WidgetType, lang: 'en' | 'zh'): WidgetCon
       return { type, pattern: 'stars' }
     case 'construction':
       return { type, text: s.construction }
+    case 'creation':
+      return { type, heading: s.creation, showImage: true }
   }
 }
 

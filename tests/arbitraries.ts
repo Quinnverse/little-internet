@@ -247,6 +247,16 @@ function contentArb(type: WidgetType, postIds: string[], decoIds: string[]): fc.
       return fc.record({ type: fc.constant(type), pattern: fc.constantFrom(...DIVIDERS) })
     case 'construction':
       return fc.record({ type: fc.constant(type), text: lineArb(80) })
+    case 'creation':
+      return fc
+        .record({
+          type: fc.constant(type),
+          heading: lineArb(80),
+          postId: postIds.length ? fc.option(fc.constantFrom(...postIds), { nil: undefined }) : fc.constant(undefined),
+          caption: fc.option(lineArb(200), { nil: undefined }),
+          showImage: fc.boolean(),
+        })
+        .map(strip)
   }
 }
 

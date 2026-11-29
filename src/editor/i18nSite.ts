@@ -62,14 +62,6 @@ const en = {
   'cr.kept': 'The entry stays private. This component stays out of your website.',
   'cr.nowPublic': '“{title}” is public now and appears on your website once you publish.',
   'cr.giftBlocked': 'This gift came from a friend who did not allow sharing it, so it cannot be made public.',
-  'cr.kind.photo': 'Photo',
-  'cr.kind.collection': 'Collection',
-  'cr.kind.gift': 'Gift',
-  'cr.kind.diary': 'Diary',
-  'cr.kind.reading': 'Reading',
-  'cr.kind.outfit': 'Outfit',
-  'cr.kind.memo': 'Memo',
-  'cr.kind.travel': 'Travel',
 } as const
 
 const zh: Record<keyof typeof en, string> = {
@@ -131,14 +123,6 @@ const zh: Record<keyof typeof en, string> = {
   'cr.kept': '这条记录仍是私密的，这个组件不会出现在你的网站上。',
   'cr.nowPublic': '“{title}”现在是公开的，发布后会出现在你的网站上。',
   'cr.giftBlocked': '这份礼物的朋友没有允许公开分享，所以不能设为公开。',
-  'cr.kind.photo': '照片',
-  'cr.kind.collection': '收藏',
-  'cr.kind.gift': '礼物',
-  'cr.kind.diary': '日记',
-  'cr.kind.reading': '阅读',
-  'cr.kind.outfit': '穿搭',
-  'cr.kind.memo': '备忘',
-  'cr.kind.travel': '旅行',
 }
 
 export type SiteKey = keyof typeof en
