@@ -62,4 +62,4 @@
 
 /* The desktop / phone switch stays available on a phone-sized editor (the free canvas is edited in the desktop view). */
 .atelier.is-narrow .at-bar .at-device-toggle { display: inline-flex; }
-@media (max-width: 480px) { .atelier.is-narrow .at-bar { flex-wrap: wrap; row-gap: 4px; } }
+@media (max-width: 480px) { .atelier.is-narrow header.at-bar { flex-wrap: wrap; row-gap: 4px; } }
