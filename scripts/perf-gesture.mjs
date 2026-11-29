@@ -328,6 +328,15 @@ const S = {
     await page.waitForTimeout(500)
     const afterClose = await liveTracks(page)
     const rel2 = ev(await snap(page), 'camera-release')?.detail
+    // A hidden tab (simulated: the app listens for the visibilitychange event and reads document.hidden).
+    const d3 = await openPet(page)
+    await startAndWait(page, d3)
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await page.waitForTimeout(300)
+    const afterHidden = await liveTracks(page)
     await page.context().close()
     return {
       liveTracksWhileOn: live1,
@@ -338,6 +347,7 @@ const S = {
       liveTracksAfterPanelClose: afterClose,
       releaseMsClose: rel2?.ms,
       closeAllEnded: rel2?.allEnded ? 1 : 0,
+      liveTracksAfterTabHidden: afterHidden,
     }
   },
 }
