@@ -1,4 +1,5 @@
 import { preloadVision } from './assets.ts'
+import { PERF_ENABLED, perfCount, perfEvent, perfSample } from './perfLog.ts'
 import { GestureRecognizer } from './recognizer.ts'
 import { createHandTracker, type HandTracker } from './tracker.ts'
 import type { Hand, PerceptionEvent } from './types.ts'
@@ -42,6 +43,7 @@ export class CameraSession {
   private rec: GestureRecognizer
   private sawHandAt = 0
   private hint: CamHint = 'ok'
+  private perf = { start: 0, firstInfer: false, firstHand: false, lastInferAt: 0, lastVideoFrames: -1 }
   private handsNow = 0
   private onVis = () => {
     if (document.hidden) window.clearTimeout(this.timer)
@@ -78,6 +80,7 @@ export class CameraSession {
     const epoch=++this.epoch
     for(const key of ['start','permission-ready','play-ready','hand-resolver-start','hand-resolver-ready','hand-graph-ready','hand-warm','face-ready','first-frame','steady-state','first-action','feedback-frame'])performance.clearMarks('li-'+key)
     performance.mark('li-start')
+    if (PERF_ENABLED) { this.perf = { start: performance.now(), firstInfer: false, firstHand: false, lastInferAt: 0, lastVideoFrames: -1 }; perfEvent('camera-start') }
     this.firstFrame=true;this.firstAction=true
     this.lastVideoTime = -1
     this.steadyN = 0
@@ -91,6 +94,7 @@ export class CameraSession {
       if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
       this.stream=stream
       performance.mark('li-permission-ready')
+      perfEvent('camera-permission', { sinceStartMs: Math.round(performance.now() - this.perf.start) })
     } catch (e) {
       if(epoch!==this.epoch)return
       activeCamera = null
@@ -104,9 +108,11 @@ export class CameraSession {
       this.video.playsInline = true
       await this.video.play()
       performance.mark('li-play-ready')
+      perfEvent('camera-playing', { sinceStartMs: Math.round(performance.now() - this.perf.start) })
       if(epoch!==this.epoch)return
       this.cb.onStage?.('Getting ready · 准备中')
       await preloading
+      perfEvent('camera-assets-ready', { sinceStartMs: Math.round(performance.now() - this.perf.start) })
       if(epoch!==this.epoch)return
       // Hand and face graphs are built side by side; each closes itself if the session was stopped meanwhile.
       const [handR, faceR] = await Promise.allSettled([
@@ -126,6 +132,7 @@ export class CameraSession {
       return
     }
     this.running = true
+    perfEvent('camera-on', { sinceStartMs: Math.round(performance.now() - this.perf.start), delegate: this.tracker?.delegate })
     document.addEventListener('visibilitychange', this.onVis)
     this.cb.onState('on')
     this.schedule(0)
@@ -138,7 +145,9 @@ export class CameraSession {
     this.running = false
     window.clearTimeout(this.timer)
     document.removeEventListener('visibilitychange', this.onVis)
-    this.stream?.getTracks().forEach((t) => t.stop())
+    const tStop = PERF_ENABLED ? performance.now() : 0
+    const tracks = this.stream?.getTracks() ?? []
+    tracks.forEach((t) => t.stop())
     this.stream = null
     this.video.pause()
     this.video.srcObject = null
@@ -151,6 +160,7 @@ export class CameraSession {
     }
     this.tracker = null
     this.rec.reset()
+    if (PERF_ENABLED) perfEvent('camera-release', { ms: +(performance.now() - tStop).toFixed(2), tracks: tracks.length, allEnded: tracks.every((t) => t.readyState === 'ended'), srcObjectCleared: this.video.srcObject === null })
     this.cb.onState('off')
   }
 
@@ -161,13 +171,16 @@ export class CameraSession {
 
   private tick() {
     if (!this.running) return
-    if (document.hidden) return
+    if (document.hidden) { perfCount('tick-hidden'); return }
     const t0 = performance.now()
+    perfCount('ticks')
+    if (PERF_ENABLED && this.video.readyState >= 2 && this.video.videoWidth > 0 && this.video.currentTime === this.lastVideoTime) perfCount('tick-skipped-same-frame')
     if (this.video.readyState >= 2 && this.video.videoWidth > 0 && this.video.currentTime !== this.lastVideoTime) {
       this.lastVideoTime = this.video.currentTime
       let hands: Hand[] = []
       try {
         hands = this.tracker?.detect(this.video, t0) ?? []
+        if (PERF_ENABLED) this.perfFrame(t0, hands.length)
       } catch {
         this.stop()
         this.cb.onState('error', 'Hand tracking interrupted. Restart the camera to retry.')
@@ -192,6 +205,7 @@ export class CameraSession {
       this.checkHint(t0)
     }
     const cost = performance.now() - t0
+    if (PERF_ENABLED && this.perf.lastInferAt === t0) perfSample('tick-ms', cost)
     this.ema = this.ema * 0.8 + cost * 0.2
     // Steady state: the average cost of a tick (inference included) over the first 30 real frames.
     if (this.steadyN < 30 && this.video.currentTime !== 0) {
@@ -201,6 +215,21 @@ export class CameraSession {
     }
     // Run at most ~20 fps and back off on slow devices so the page stays responsive.
     this.schedule(Math.max(0, Math.min(200, Math.max(50, this.ema * 2) - cost)))
+  }
+
+  /** Dev/e2e measurement only: inference time, spacing of analysed frames, camera frames nobody looked at. */
+  private perfFrame(t0: number, hands: number) {
+    const t1 = performance.now()
+    perfSample('infer-ms', t1 - t0)
+    if (this.perf.lastInferAt) perfSample('frame-interval-ms', t0 - this.perf.lastInferAt)
+    this.perf.lastInferAt = t0
+    const frames = this.video.getVideoPlaybackQuality?.().totalVideoFrames
+    if (typeof frames === 'number') {
+      if (this.perf.lastVideoFrames >= 0 && frames - this.perf.lastVideoFrames > 1) perfCount('video-frames-unanalysed', frames - this.perf.lastVideoFrames - 1)
+      this.perf.lastVideoFrames = frames
+    }
+    if (!this.perf.firstInfer) { this.perf.firstInfer = true; perfEvent('first-inference', { sinceStartMs: Math.round(t1 - this.perf.start), inferMs: +(t1 - t0).toFixed(1) }) }
+    if (hands && !this.perf.firstHand) { this.perf.firstHand = true; perfEvent('first-hand', { sinceStartMs: Math.round(t1 - this.perf.start), hands }) }
   }
 
   private checkHint(now: number) {

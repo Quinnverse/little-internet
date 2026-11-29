@@ -1,4 +1,5 @@
 import { loadFileset, loadKit, loadModel } from './assets.ts'
+import { perfEvent } from './perfLog.ts'
 import { Pool } from './pool.ts'
 import type { Hand } from './types.ts'
 
@@ -29,7 +30,11 @@ const pool = new Pool<HandTracker>(HAND_IDLE_MS)
 export async function createHandTracker(mode: 'VIDEO' | 'IMAGE' = 'VIDEO', preferCPU = false): Promise<HandTracker> {
   if (mode !== 'VIDEO') return buildHandTracker(mode, preferCPU)
   const before = pool.size
-  const h = await pool.acquire(`${mode}:${preferCPU}`, () => buildHandTracker(mode, preferCPU))
+  const key = `${mode}:${preferCPU}`
+  const found = pool.state(key)
+  const t0 = performance.now()
+  const h = await pool.acquire(key, () => buildHandTracker(mode, preferCPU))
+  perfEvent('tracker-acquired', { reused: found, ms: Math.round(performance.now() - t0), poolSize: pool.size })
   if (before > 0) performance.mark('li-hand-reused')
   const t = h.value
   return { delegate: t.delegate, detect: t.detect, close: h.release }
@@ -39,11 +44,15 @@ export async function createHandTracker(mode: 'VIDEO' | 'IMAGE' = 'VIDEO', prefe
 export const dropIdleHandTrackers = () => pool.drain()
 
 async function buildHandTracker(mode: 'VIDEO' | 'IMAGE', preferCPU: boolean): Promise<HandTracker> {
+  const tBuild = performance.now()
+  perfEvent('tracker-build-start')
   const kit = await loadKit()
   performance.mark('li-hand-resolver-start')
   // Engine files and model bytes download in parallel and are shared with anything else that asked first.
   const [fileset, modelBytes] = await Promise.all([loadFileset(), loadModel('hand_landmarker.task')])
   performance.mark('li-hand-resolver-ready')
+  perfEvent('tracker-inputs-ready', { ms: Math.round(performance.now() - tBuild) })
+  const tGraph = performance.now()
   const make = (delegate: 'GPU' | 'CPU') =>
     kit.HandLandmarker.createFromOptions(fileset, {
       // A fresh view each time: a failed GPU attempt must not leave the CPU fallback without its model.
@@ -64,6 +73,7 @@ async function buildHandTracker(mode: 'VIDEO' | 'IMAGE', preferCPU: boolean): Pr
     lm = await make('CPU')
   }
   performance.mark('li-hand-graph-ready',{detail:{delegate}})
+  perfEvent('tracker-graph-ready', { delegate, ms: Math.round(performance.now() - tGraph) })
   let lastTs = -1
   if (mode === 'VIDEO') {
     // The first real inference pays for shader compilation and buffer allocation. Pay it on a blank frame now,
@@ -83,7 +93,9 @@ async function buildHandTracker(mode: 'VIDEO' | 'IMAGE', preferCPU: boolean): Pr
       /* a failed warm-up only means the first frame is slower */
     }
     performance.mark('li-hand-warm', { detail: { firstMs: timings[0], secondMs: timings[1] } })
+    perfEvent('tracker-warm', { firstMs: timings[0], secondMs: timings[1] })
   }
+  perfEvent('tracker-built', { delegate, totalMs: Math.round(performance.now() - tBuild) })
   return {
     delegate,
     detect(source, ts) {

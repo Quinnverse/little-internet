@@ -80,6 +80,13 @@ export class Pool<T extends Closable> {
     return this.entries.size
   }
 
+  /** What a call to `acquire(key)` right now would find: nothing, a build in progress, or a finished one. */
+  state(key: string): 'none' | 'building' | 'ready' {
+    const e = this.entries.get(key)
+    if (!e || e.dead) return 'none'
+    return e.value ? 'ready' : 'building'
+  }
+
   /** Closes everything that nobody is using, now. */
   drain() {
     for (const [key, e] of this.entries) {
