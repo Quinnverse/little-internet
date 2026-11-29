@@ -147,7 +147,40 @@ export function spotKeys(items: PlacedItem[], builtin: Spot[] = BUILTIN_SPOTS): 
 }
 
 /** The room's own furniture that can be used. Grows as pieces are given spots (bed, sofa, wardrobe, ...). */
-export const BUILTIN_SPOTS: Spot[] = [DESK_SPOT]
+/**
+ * Where the owner stands to use the room's own furniture. The cells are the built-ins in `RESERVED_CELLS`; north is -z, so a
+ * heading of π faces the back wall. Each is a one-shot: the clip plays, then the thing opens.
+ */
+export const SHELF_SPOT: Spot = {
+  key: 'builtin:shelf',
+  doing: 'pickup',
+  at: { x: 4.95, z: 1.2, y: 0 },
+  heading: Math.PI,
+  own: { x: 5, z: 0 },
+  approaches: [{ x: 5, z: 1 }, { x: 4, z: 1 }],
+}
+export const RECORDS_SPOT: Spot = {
+  key: 'builtin:records',
+  doing: 'interact',
+  at: { x: 2.95, z: 1.2, y: 0 },
+  heading: Math.PI,
+  own: { x: 3, z: 0 },
+  approaches: [{ x: 3, z: 1 }, { x: 2, z: 1 }],
+}
+/** The answering machine is on the little table in cell 0,2: stand east of it and face it (heading -π/2 is west). */
+export const VOICE_SPOT: Spot = {
+  key: 'builtin:voice',
+  doing: 'interact',
+  at: { x: 1.3, z: 2.45, y: 0 },
+  heading: -Math.PI / 2,
+  own: { x: 0, z: 2 },
+  approaches: [{ x: 1, z: 2 }, { x: 1, z: 3 }],
+}
+
+/** Which of the room's own pieces send the owner somewhere before they open. The desk serves the computer and the diary. */
+export const HOTSPOT_SPOTS: Record<string, Spot> = { computer: DESK_SPOT, diary: DESK_SPOT, shelf: SHELF_SPOT, records: RECORDS_SPOT, voice: VOICE_SPOT }
+
+export const BUILTIN_SPOTS: Spot[] = [DESK_SPOT, SHELF_SPOT, RECORDS_SPOT, VOICE_SPOT]
 
 export class Interaction {
   phase: Phase = 'idle'
@@ -157,6 +190,9 @@ export class Interaction {
   private timer = 0
   private after: (() => void) | null = null
   private onActive: (() => void) | null = null
+  /** For a one-shot (take a book, press play): runs once the clip has played, and keeps them standing there instead of walking off. */
+  private onDone: (() => void) | null = null
+  private played = false
   private body: Body
   /** When true (reduced motion) nothing waits for an animation: steps happen one after another straight away. */
   private instant: boolean
@@ -182,7 +218,7 @@ export class Interaction {
   go(spot: Spot, free: (x: number, z: number) => boolean, then?: () => void): GoResult {
     if (this.spot?.key === spot.key && this.busy) {
       if (this.active && then) then()
-      else if (then) this.onActive = then
+      else if (then) this.hook(spot, then)
       return { ok: true }
     }
     const mine = (cx: number, cz: number) => (cx === spot.own.x && cz === spot.own.z) || !!spot.cells?.some((c) => c.x === cx && c.z === cz)
@@ -195,10 +231,19 @@ export class Interaction {
     this.path = [...(way.path ?? [{ x: way.x + 0.5, z: way.z + 0.5 }])]
     this.stand = this.path[this.path.length - 1]!
     this.after = null
-    this.onActive = then ?? null
+    this.onActive = null
+    this.onDone = null
+    this.played = false
+    if (then) this.hook(spot, then)
     this.body.setPose('stand')
     this.phase = 'route'
     return { ok: true }
+  }
+
+  /** A long-held spot calls back once they are in it; a one-shot calls back once its clip has finished. */
+  private hook(spot: Spot, then: () => void): void {
+    if (holds(spot.doing)) this.onActive = then
+    else this.onDone = then
   }
 
   /**
@@ -233,6 +278,8 @@ export class Interaction {
     this.spot = null
     this.after = null
     this.onActive = null
+    this.onDone = null
+    this.played = false
   }
 
   /** The furniture was moved or taken away: stand them up at once. Returns the spot that went, if one did. */
@@ -288,8 +335,16 @@ export class Interaction {
         }
         break
       case 'active':
-        // A one-shot (use, pick up, interact) ends by itself once its clip has played.
-        if (sp && !holds(sp.doing) && b.poseDone()) this.release()
+        // A one-shot (use, pick up, interact) ends once its clip has played. If something is waiting for it (a panel to open),
+        // they stay standing there until that is put away; otherwise they are free at once.
+        if (sp && !holds(sp.doing) && !this.played && b.poseDone()) {
+          this.played = true
+          b.setPose('stand')
+          const next = this.onDone
+          this.onDone = null
+          if (next) next()
+          else this.release()
+        }
         break
       case 'leaving':
         this.timer -= dt

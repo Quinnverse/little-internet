@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DESK_SPOT, holds, Interaction, neighbours, spotForDecor, spotKeys, type PlacedItem, type Spot } from '../src/room3d/interaction.ts'
+import { DESK_SPOT, HOTSPOT_SPOTS, holds, Interaction, neighbours, spotForDecor, spotKeys, type PlacedItem, type Spot } from '../src/room3d/interaction.ts'
 import { approachOffset, assetById, seatOffset } from '../src/room3d/assets.ts'
 import { isReservedCell } from '../src/core/room.ts'
 
@@ -330,13 +330,11 @@ describe('one-shot actions (using, picking up)', () => {
     key: 'builtin:crt', doing: 'use', at: { x: 1.5, z: 2.2, y: 0 }, heading: 0, own: { x: 1, z: 0 },
     approaches: [{ x: 1, z: 2, path: [{ x: 1.5, z: 2.2 }] }],
   }
-  it('plays once and the person is back on their feet by themselves, with no lift and no stand-up', () => {
+  it('without anything waiting for it, plays once and the person is back on their feet by themselves', () => {
     const b = fakeBody({ clip: 1.6 })
     const s = new Interaction(b, false)
-    let acted = 0
-    s.go(crt, room(), () => { acted++ })
+    s.go(crt, room())
     run(s, b, 30)
-    expect(acted).toBe(1)
     expect(b.pose).toBe('use')
     expect(b.lift).toBe(0)
     // Still playing: it is not over until the clip is.
@@ -345,5 +343,77 @@ describe('one-shot actions (using, picking up)', () => {
     run(s, b, 20)
     expect(s.phase).toBe('idle')
     expect(b.pose).toBe('stand')
+  })
+
+  it('with a panel waiting, it opens after the clip, not before, and they stay at the furniture until it is put away', () => {
+    const b = fakeBody({ clip: 1.6 })
+    const s = new Interaction(b, false)
+    let opened = 0
+    s.go(crt, room(), () => { opened++ })
+    run(s, b, 30)
+    expect(b.pose).toBe('use')
+    expect(opened).toBe(0)
+    b.done = true
+    run(s, b, 20)
+    expect(opened).toBe(1)
+    // Standing there, in place, with the thing open: not walked away, not "idle".
+    expect(s.active).toBe(true)
+    expect(b.pose).toBe('stand')
+    const at = { x: b.x, z: b.z }
+    run(s, b, 60)
+    expect(opened).toBe(1)
+    expect({ x: b.x, z: b.z }).toEqual(at)
+    // Putting the panel away frees them where they stand.
+    s.release()
+    expect(s.phase).toBe('idle')
+    expect(s.spot).toBeNull()
+  })
+
+  it('walking away before the clip ends means the panel never opens', () => {
+    const b = fakeBody({ clip: 1.6 })
+    const s = new Interaction(b, false)
+    let opened = 0
+    s.go(crt, room(), () => { opened++ })
+    run(s, b, 30)
+    s.release()
+    b.done = true
+    run(s, b, 40)
+    expect(opened).toBe(0)
+    expect(s.phase).toBe('idle')
+  })
+})
+
+describe("the room's own furniture as spots", () => {
+  const all = Object.entries(HOTSPOT_SPOTS)
+  it('every spot is on built-in furniture, comes in from free cells, and stands inside the room', () => {
+    for (const [id, sp] of all) {
+      expect(isReservedCell(sp.own.x, sp.own.z), `${id} own cell is built-in furniture`).toBe(true)
+      expect(sp.approaches.length, id).toBeGreaterThan(0)
+      for (const a of sp.approaches) {
+        // The desk chair is reached through its reserved strip; every other approach is an ordinary free cell.
+        if (sp.key !== 'builtin:desk-chair') expect(isReservedCell(a.x, a.z), `${id} approach ${a.x},${a.z}`).toBe(false)
+      }
+      expect(sp.at.x).toBeGreaterThan(0)
+      expect(sp.at.x).toBeLessThan(6)
+      expect(sp.at.z).toBeGreaterThan(0)
+      expect(sp.at.z).toBeLessThan(6)
+    }
+  })
+  it('every spot is known to the room, so one that vanishes is noticed', () => {
+    const keys = spotKeys([])
+    for (const [id, sp] of all) expect(keys.has(sp.key), id).toBe(true)
+  })
+  it('the standing point is within a step of an approach cell, so the last step is short and cannot cut through furniture', () => {
+    for (const [id, sp] of all) {
+      const near = Math.min(...sp.approaches.map((a) => Math.hypot(sp.at.x - (a.x + 0.5), sp.at.z - (a.z + 0.5))))
+      expect(near, id).toBeLessThan(1)
+    }
+  })
+  it('from the room as it is, each can be walked up to', () => {
+    for (const [id, sp] of all) {
+      const b = fakeBody({ clip: 1 })
+      const s = new Interaction(b, false)
+      expect(s.go(sp, room()).ok, id).toBe(true)
+    }
   })
 })

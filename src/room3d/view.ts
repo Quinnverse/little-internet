@@ -43,7 +43,7 @@ import { addContactShadows, applyKindTint, calmPalette, decorDetail, kitDecor, k
 import { getAnimations, getModel, kitReady } from './models.ts'
 import { glowTexture } from './materials.ts'
 import { Avatar } from './avatar.ts'
-import { DESK_SPOT, Interaction, spotForDecor, spotKeys, type Spot } from './interaction.ts'
+import { HOTSPOT_SPOTS, holds, Interaction, spotForDecor, spotKeys, type Spot } from './interaction.ts'
 import { CameraController, nearestAz, type CamMode, type Occluder, type Shot } from './camera.ts'
 import { viewFor } from './assets.ts'
 import { ROOM_PERSON_HEIGHT, type PersonId } from './people.ts'
@@ -450,7 +450,7 @@ export class RoomView {
    * Send the owner to use something. They walk there, take up its position, and `then` runs once they are in it. If there is
    * no way there the thing shakes a little (so the tap was seen) and the screen is told why. Returns whether they are going.
    */
-  private useSpot(spot: Spot, id: string, obj: THREE.Object3D | null, then?: () => void): boolean {
+  private useSpot(spot: Spot, id: string, obj: THREE.Object3D | null, then?: () => void, quiet = false): boolean {
     const s = this.seating
     if (!s || !this.avatar?.group.visible || this.mode !== 'home' || this.decorMode) return false
     const r = s.go(spot, this.standable, then)
@@ -458,7 +458,7 @@ export class RoomView {
       this.dirty = true
       return true
     }
-    this.refuse(id, obj, r.why)
+    if (!quiet) this.refuse(id, obj, r.why)
     return false
   }
 
@@ -480,15 +480,24 @@ export class RoomView {
   }
 
   /**
-   * Something was picked. The computer is used from the chair: the owner walks to it, sits, and then it opens. If they cannot
-   * get there (the way is blocked, or no one is in view) it opens anyway, as it always did: it is a screen, not a seat.
+   * Something was picked. A few of the room's own pieces are used from where they stand (the desk chair, the shelf, the record
+   * player, the answering machine): the owner walks there, does the thing, and then it opens. If they cannot get there, or
+   * no one is in view, it opens anyway: these are screens and shelves of things to read, not seats, so a lamp in the way
+   * never locks the player out of their own diary.
    */
   private choose(id: string) {
-    if (id === 'computer') {
+    const spot = HOTSPOT_SPOTS[id]
+    const s = this.seating
+    if (spot && s && this.avatar?.group.visible && this.mode === 'home' && !this.decorMode) {
       const open = () => this.opts.onPick(id)
-      const s = this.seating
-      if (s?.active && s.spot?.key === DESK_SPOT.key) return open()
-      if (this.useSpot(DESK_SPOT, id, this.findRoot(id) ?? null, open)) return
+      if (s.active && s.spot?.key === spot.key) return open()
+      const go = () => {
+        if (!this.useSpot(spot, id, this.findRoot(id) ?? null, open, true)) open()
+      }
+      // Sitting or lying somewhere else: get up first.
+      if (s.busy && s.spot?.key !== spot.key) s.release(go)
+      else go()
+      return
     }
     this.opts.onPick(id)
   }
@@ -993,6 +1002,9 @@ export class RoomView {
   rememberView() {}
   /** Back to the view that was showing before the last framed view. */
   returnToRoom() {
+    // Standing at the shelf or the record player ends with its panel; sitting does not (they stay in the chair).
+    const sp = this.seating
+    if (sp?.active && sp.spot && !holds(sp.spot.doing)) sp.release()
     this.cam.leave()
     this.dirty = true
   }
@@ -1058,11 +1070,12 @@ export class RoomView {
     const spec = viewFor(kind ?? id)
     // The same framing at a wider lens needs a shorter distance.
     const lens = Math.tan((HOME_FOV * Math.PI) / 360) / Math.tan((this.camera.fov * Math.PI) / 360)
-    const radius = spec.radius !== undefined ? spec.radius * lens : Math.max(2.4, this.baseRadius * 0.3)
-    // Someone seated at what is being looked at is in the way of a straight-on view: look past their shoulder.
+    // Someone seated (or standing) at what is being looked at is in the way of a straight-on view: look past their shoulder.
     const seated = !!spec.seated && !!this.seating?.active && this.seating.spot?.key === spec.seated.seat
+    const wide = seated ? spec.seated!.radius : undefined
+    const radius = wide !== undefined ? wide * lens : spec.radius !== undefined ? spec.radius * lens : Math.max(2.4, this.baseRadius * 0.3)
     const az = seated ? spec.seated!.az : spec.az !== undefined ? spec.az : this.cam.cur.az
-    const look = spec.look ?? [0, 0, 0]
+    const look = (seated && spec.seated!.look) || spec.look || [0, 0, 0]
     const shot: Shot = {
       mode: seated ? 'shoulder' : 'closeup',
       id,

@@ -56,7 +56,7 @@ export type ViewSpec = {
   minRadius?: number
   maxRadius?: number
   /** Looked at from a seat that belongs to it (the owner is sitting there): the angle that clears their shoulder. */
-  seated?: { seat: string; az: number }
+  seated?: { seat: string; az: number; radius?: number; look?: [number, number, number] }
   /** Hands-on work (turning a diary page, framing a photo): the camera comes closer and the owner is hidden. */
   operate?: Pick<ViewSpec, 'az' | 'pol' | 'radius' | 'look' | 'minRadius' | 'maxRadius'>
 }
@@ -93,9 +93,10 @@ export const ASSETS: Asset[] = [
  */
 export const VIEWS: Record<string, ViewSpec> = {
   computer: { az: 0.08, radius: 2.65, seated: { seat: 'builtin:desk-chair', az: 0.62 }, operate: { radius: 1.5, minRadius: 0.9 } },
-  records: { az: 0.08, radius: 2.75, look: [0.1, -0.12, 0], operate: { radius: 1.7, minRadius: 1.0 } },
+  records: { az: 0.08, radius: 2.75, look: [0.1, -0.12, 0], seated: { seat: 'builtin:records', az: 1.0 }, operate: { radius: 1.7, minRadius: 1.0 } },
+  shelf: { radius: 2.4, look: [0, -0.35, 0], safe: 0.2, seated: { seat: 'builtin:shelf', az: 0.45, radius: 3.6, look: [-0.2, -1.45, 0.4] } },
   wall: { az: 0.08, radius: 2.65 },
-  diary: { az: 0.08, radius: 2.65, operate: { pol: 1.2, radius: 1.5, minRadius: 0.9 } },
+  diary: { az: 0.08, radius: 2.65, seated: { seat: 'builtin:desk-chair', az: 0.62 }, operate: { pol: 1.2, radius: 1.5, minRadius: 0.9 } },
   calendar: { az: 0.08, radius: 2.65 },
 }
 /** Kinds that have no entry fall back to this: close enough to see them, from where the camera already is. */
