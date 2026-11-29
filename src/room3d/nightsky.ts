@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { planBurst, type BurstOpts, type PatternId } from '../gesture/patterns.ts'
 
 /**
  * The sky outside the window, as a place rather than a picture. A dome whose shader draws the
@@ -7,7 +8,7 @@ import * as THREE from 'three'
  * let go of a firework. Everything is a point cloud, so a thousand sparks cost one draw call.
  */
 
-type Spark = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; hue: number; size: number; drag: number; grav: number; tw: number; warm: number; trail: boolean; still: boolean }
+type Spark = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; hue: number; size: number; drag: number; grav: number; tw: number; warm: number; trail: boolean; still: boolean; tr?: number; guide?: boolean }
 
 const WHITE = new THREE.Color('#fff6e0')
 
@@ -20,7 +21,7 @@ export class NightSky {
   private pos: Float32Array
   private col: Float32Array
   private siz: Float32Array
-  private max = 1600
+  private max = 2800
   private dome: THREE.Mesh
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   private t = 0
@@ -35,13 +36,13 @@ export class NightSky {
     const domeMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      uniforms: { uTime: { value: 0 }, uHue: { value: new THREE.Color('#5a3f6e') } },
+      uniforms: { uTime: { value: 0 }, uHue: { value: new THREE.Color('#5a3f6e') }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color('#ffd9a0') }, uFlashDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() } },
       vertexShader: /* glsl */ `
         varying vec3 vDir;
         void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: /* glsl */ `
         precision highp float;
-        varying vec3 vDir; uniform float uTime; uniform vec3 uHue;
+        varying vec3 vDir; uniform float uTime; uniform vec3 uHue; uniform float uFlash; uniform vec3 uFlashCol; uniform vec3 uFlashDir;
         float hash(vec3 p){ p = fract(p*0.3183099+vec3(0.1,0.2,0.3)); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
         float star(vec3 d, float scale, float tw){
           vec3 q = d*scale; vec3 i = floor(q); vec3 f = fract(q)-0.5;
@@ -64,6 +65,9 @@ export class NightSky {
           col += vec3(0.22,0.19,0.26)*band*0.55;
           float s = star(vDir,120.0,0.0)*1.1 + star(vDir,60.0,0.0)*0.7 + star(vDir,24.0,0.0)*1.3;
           col += vec3(1.0,0.94,0.82)*s*smoothstep(0.02,0.25,y);
+          // a firework lights the sky around it, and a little of the whole sky
+          float fg = pow(max(dot(normalize(vDir), uFlashDir), 0.0), 5.0);
+          col += uFlashCol * uFlash * (0.42 * fg + 0.07);
           gl_FragColor = vec4(col,1.0);
         }`,
     })
@@ -89,7 +93,9 @@ export class NightSky {
         shape.lineTo(x, y)
       }
       shape.lineTo(w / 2, -4)
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: col, fog: false }))
+      const mat = new THREE.MeshBasicMaterial({ color: col, fog: false })
+      this.ridgeMats.push({ mat, base: new THREE.Color(col) })
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat)
       m.position.set(0, -2, z)
       this.group.add(m)
     }
@@ -98,7 +104,7 @@ export class NightSky {
     ridge(-45, 6.5, '#0d1029', 6.1)
 
     // --- lawn: a disc with a faint sheen so it is not a flat black.
-    const lawn = new THREE.Mesh(new THREE.CircleGeometry(120, 64), new THREE.MeshStandardMaterial({ color: '#1b2a24', roughness: 1 }))
+    const lawn = new THREE.Mesh(new THREE.CircleGeometry(120, 64), new THREE.MeshStandardMaterial({ color: '#2a3d34', roughness: 0.9 }))
     lawn.rotation.x = -Math.PI / 2; lawn.position.y = -2.2
     this.group.add(lawn)
 
@@ -162,9 +168,35 @@ export class NightSky {
     moonLight.position.set(30, 40, -50)
     this.group.add(moonLight)
 
+    // A firework is also a lamp: a point light for the ground, and a soft additive bloom around the burst.
+    this.flashLight = new THREE.PointLight('#ffd9a0', 0, 0, 2)
+    this.flashLight.position.set(0, 6, -8)
+    this.group.add(this.flashLight)
+    this.bloom = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex(), color: '#ffd9a0', transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }))
+    this.bloom.renderOrder = 5
+    this.bloom.visible = false
+    this.group.add(this.bloom)
+    // The glow of a fist that is gathering light.
+    this.core = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex(), color: '#ffe3a6', transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }))
+    this.core.renderOrder = 5
+    this.core.visible = false
+    this.group.add(this.core)
+
     this.camera.position.set(0, 1.6, 6)
     this.camera.lookAt(0, 4, -40)
   }
+  private ridgeMats: { mat: THREE.MeshBasicMaterial; base: THREE.Color }[] = []
+  private flashLight!: THREE.PointLight
+  private bloom!: THREE.Sprite
+  private core!: THREE.Sprite
+  private flashLevel = 0
+  private flashColor = new THREE.Color('#ffd9a0')
+  private coreUntil = 0
+  /** While on, what is drawn lingers long enough to be seen as a shape (so a custom firework can be drawn first, then let go). */
+  private guideOn = false
+  /** What the last firework was, for the interface and for tests. */
+  lastBurst: { pattern: PatternId; made: PatternId; size: number; sparks: number; at: number } | null = null
+  burstCount = 0
   private fireflies!: THREE.Points
   private flyPts!: THREE.Points
   private flyPos = new Float32Array(48 * 3)
@@ -184,44 +216,62 @@ export class NightSky {
     const p = this.screenToWorld(nx, ny, 9)
     if (this.trail && now - this.lastTrail < 120) {
       // Fill between the last point and this one so a fast stroke is a line, not a row of dots.
-      const a = this.trail, n = 12
+      const a = this.trail, n = this.guideOn ? 5 : 12
       for (let i = 0; i < n; i++) {
         const t = (i + 1) / n
         const x = a.x + (p.x - a.x) * t, y = a.y + (p.y - a.y) * t, z = a.z + (p.z - a.z) * t
-        this.spawn(x, y, z, 0, 0, 0, 2.4, 40, 0.75, 0.2, 0, false, true)
-        if (Math.random() < 0.5) this.spawn(x, y, z, (Math.random() - 0.5) * 0.6, Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 1.2 + Math.random(), 30 + Math.random() * 20, 0.6, 0.8, 0.3)
+        this.spawn(x, y, z, 0, 0, 0, this.guideOn ? 9 : 2.4, 40, 0.75, 0.2, 0, false, true)
+        if (this.guideOn) this.sparks[this.sparks.length - 1]!.guide = true
+        if (!this.guideOn && Math.random() < 0.5) this.spawn(x, y, z, (Math.random() - 0.5) * 0.6, Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 1.2 + Math.random(), 30 + Math.random() * 20, 0.6, 0.8, 0.3)
       }
-    } else this.spawn(p.x, p.y, p.z, 0, 0, 0, 2.4, 40, 0.8, 0.2, 0, false, true)
+    } else {
+      this.spawn(p.x, p.y, p.z, 0, 0, 0, this.guideOn ? 9 : 2.4, 40, 0.8, 0.2, 0, false, true)
+      if (this.guideOn) this.sparks[this.sparks.length - 1]!.guide = true
+    }
     this.trail = p
     this.lastTrail = now
     void strength
   }
 
-  /** A firework at the pointer (or at a point of the sky), with an optional word to spell. */
-  burst(nx = 0, ny = 0.3, word?: string, power = 1) {
+  /**
+   * A firework at the pointer (or at a point of the sky), with an optional word to spell. `opts.pattern` picks the shape
+   * (see gesture/patterns.ts), `opts.size` (0..1) how big it flies, `opts.strokes` the shape for the 'custom' pattern.
+   */
+  burst(nx = 0, ny = 0.3, word?: string, power = 1, opts: Pick<BurstOpts, 'pattern' | 'size' | 'strokes' | 'hue'> = {}) {
     const p = this.screenToWorld(nx, ny, 16)
-    const hue = Math.random() < 0.5 ? 20 + Math.random() * 30 : 190 + Math.random() * 70
-    const shell = (count: number, speed: number, life: number, h: number, size: number, grav: number) => {
-      for (let i = 0; i < count; i++) {
-        // A sphere shell gives the round shape; a little jitter keeps it from looking mathematical.
-        const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = speed * (0.82 + Math.random() * 0.3)
-        const s = Math.sqrt(1 - u * u)
-        this.spawn(p.x, p.y, p.z, Math.cos(th) * s * r, u * r, Math.sin(th) * s * r, life * (0.8 + Math.random() * 0.4), h, size, 0.45, grav)
+    const plan = planBurst({ ...opts, power, reduced: this.reduced })
+    // The shape that was drawn becomes the firework: its guide sparks leave at once.
+    if (plan.made === 'custom') for (const s of this.sparks) if (s.guide) { s.life = Math.min(s.life, 0.25); s.guide = false }
+    for (const b of plan.sparks) {
+      const at = () => {
+        if (this.sparks.length >= this.max) this.sparks.shift()
+        this.sparks.push({ x: p.x + b.p[0], y: p.y + b.p[1], z: p.z + b.p[2], vx: b.v[0], vy: b.v[1], vz: b.v[2], life: b.life, max: b.life, hue: b.hue + (Math.random() - 0.5) * 18, size: b.size * (0.6 + Math.random() * 0.8), drag: b.drag, grav: b.grav, tw: Math.random() * 6.28, warm: Math.random(), trail: b.trail, still: b.still, ...(b.tr ? { tr: b.tr } : {}) })
       }
-    }
-    // power 0..1: a small gathered spark is a small firework, a fully charged fist is the whole sky.
-    const k = (this.reduced ? 0.35 : 1) * (0.35 + 0.65 * Math.min(1, Math.max(0, power)))
-    const v = 0.72 + 0.28 * Math.min(1, Math.max(0, power))
-    shell(Math.round(150 * k), 9.5 * v, 1.5, 46, 1.5, 1.4)        // the white-gold flash that opens it
-    shell(Math.round(130 * k), 6.5 * v, 2.6, hue, 1.2, 1.0)       // the coloured body
-    shell(Math.round(60 * k), 4.2 * v, 3.6, hue + 40, 0.9, 0.5)   // slow drifting embers that hang
-    for (let i = 0; i < Math.round(14 * k); i++) {            // a few heavy ones that fall and leave trails
-      const th = Math.random() * Math.PI * 2, r = 3 + Math.random() * 3
-      this.spawn(p.x, p.y, p.z, Math.cos(th) * r, 2 + Math.random() * 3, Math.sin(th) * r, 3.2, 36, 1.6, 0.25, 2.2, true)
+      if (b.delay > 0) this.later.push({ at: this.t + b.delay, fn: at })
+      else at()
     }
     if (word) this.spell(word, p)
-    this.onSpent?.(Math.round(354 * k))
+    this.lightUp(p, plan.flash.hue, plan.flash.strength)
+    this.burstCount++
+    this.lastBurst = { pattern: plan.pattern, made: plan.made, size: opts.size ?? 0.5, sparks: plan.sparks.length, at: this.t }
+    this.onSpent?.(plan.sparks.length)
   }
+
+  /** The sky and the ground brighten with a burst, then settle. */
+  private lightUp(p: THREE.Vector3, hue: number, strength: number) {
+    const k = this.reduced ? 0.35 : 1
+    this.flashLevel = Math.min(1.5, this.flashLevel + strength * k)
+    this.flashColor.setHSL(hue / 360, 0.8, 0.62).lerp(WHITE, 0.3)
+    ;(this.dome.material as THREE.ShaderMaterial).uniforms.uFlashDir.value.copy(p).normalize()
+    this.flashLight.position.copy(p)
+    this.bloom.position.copy(p)
+  }
+
+  /** Strength of the current flash, 0..1.5 (tests and the interface). */
+  get flash() { return this.flashLevel }
+
+  /** Keep what is drawn long enough to see it as a shape. */
+  setGuide(on: boolean) { this.guideOn = on }
 
   /**
    * The fireflies to catch, and the cursor (a hand or a pointer) if there is one. Sky coordinates, -1..1.
@@ -273,17 +323,29 @@ export class NightSky {
       const dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b)
       this.spawn(p.x + dx * radius, p.y + dy * radius, p.z + dz * radius, -dx * radius * 3, -dy * radius * 3, -dz * radius * 3, 0.34, 38 + level * 20, 0.8 + level * 0.6, 0, 0, false, true)
     }
-    // The core: brighter and larger the longer you hold.
+    // The core: brighter and larger the longer you hold, with a soft halo that breathes and a ring of sparks near full charge.
     this.spawn(p.x, p.y, p.z, 0, 0, 0, 0.14, 44, 2.2 + level * 5, 0, 0, false, true)
+    this.core.position.copy(p)
+    const breathe = this.reduced ? 1 : 0.9 + 0.1 * Math.sin(this.t * 14)
+    this.core.scale.setScalar((1.6 + level * 4.2) * breathe)
+    ;(this.core.material as THREE.SpriteMaterial).opacity = (0.2 + level * 0.5) * (this.reduced ? 0.6 : 1)
+    this.core.visible = true
+    this.coreUntil = this.t + 0.16
+    if (level > 0.85 && !this.reduced && Math.random() < 0.5) {
+      const a = Math.random() * Math.PI * 2
+      this.spawn(p.x + Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.5, p.z, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 0, 0.4, 48, 1.2, 0.3, 0, false, true)
+    }
   }
 
-  /** A rocket from the fist to where it was thrown, then a firework as big as the charge. */
-  launch(nx: number, ny: number, tx: number, ty: number, power: number) {
+  /** A rocket from the fist to where it was thrown, then a firework (pattern and size as given) as bright as the charge. */
+  launch(nx: number, ny: number, tx: number, ty: number, power: number, opts: Pick<BurstOpts, 'pattern' | 'size' | 'strokes' | 'hue'> = {}) {
     const from = this.screenToWorld(nx, ny, 9), to = this.screenToWorld(tx, ty, 16)
     const dur = this.reduced ? 0.25 : 0.55
-    this.spawn(from.x, from.y, from.z, (to.x - from.x) / dur, (to.y - from.y) / dur, (to.z - from.z) / dur, dur, 44, 2.2, 0, 0, true, true)
-    this.later.push({ at: this.t + dur, fn: () => this.burst(tx, ty, undefined, power) })
+    this.spawn(from.x, from.y, from.z, (to.x - from.x) / dur, (to.y - from.y) / dur, (to.z - from.z) / dur, dur, 44, 2.6, 0, 0, true, true)
+    this.sparks[this.sparks.length - 1]!.tr = this.reduced ? 20 : 120
+    this.later.push({ at: this.t + dur, fn: () => this.burst(tx, ty, undefined, power, opts) })
     this.chargeLevel = 0
+    this.coreUntil = 0
   }
 
   /** Two hands holding a ball of stars. `radius` is in sky units (0..1). */
@@ -353,6 +415,7 @@ export class NightSky {
     }
     ;(this.dome.material as THREE.ShaderMaterial).uniforms.uTime.value = this.t
     ;(this.fireflies.material as THREE.ShaderMaterial).uniforms.uTime.value = this.t
+    this.updateLight(dt)
     // Slow parallax so the sky is never a still image: the camera breathes with a 20 s period.
     if (!this.reduced) { this.camera.position.x = Math.sin(this.t * 0.31) * 0.5; this.camera.position.y = 1.6 + Math.sin(this.t * 0.23) * 0.12 }
     let i = 0
@@ -364,7 +427,7 @@ export class NightSky {
       const damp = Math.exp(-dt * p.drag * 6)
       p.vx *= damp; p.vz *= damp; p.vy = p.vy * damp - p.grav * dt
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt
-      if (p.trail && Math.random() < dt * 40) this.trailQ.push(p.x, p.y, p.z, p.hue)
+      if (p.trail && Math.random() < dt * (p.tr ?? 40)) this.trailQ.push(p.x, p.y, p.z, p.hue)
       const a = Math.min(1, p.life / p.max * 1.6)
       const twk = p.still ? 1 : 0.75 + 0.25 * Math.sin(this.t * 9 + p.tw)
       this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = p.y; this.pos[i * 3 + 2] = p.z
@@ -386,6 +449,26 @@ export class NightSky {
     geo.attributes.aColor.needsUpdate = true
     geo.attributes.aSize.needsUpdate = true
     geo.setDrawRange(0, i)
+  }
+
+  private updateLight(dt: number) {
+    this.flashLevel *= Math.exp(-dt * (this.reduced ? 1.5 : 2.4))
+    if (this.flashLevel < 0.004) this.flashLevel = 0
+    const f = this.flashLevel
+    const u = (this.dome.material as THREE.ShaderMaterial).uniforms
+    u.uFlash.value = f
+    u.uFlashCol.value.copy(this.flashColor)
+    this.flashLight.color.copy(this.flashColor)
+    this.flashLight.intensity = f * 900
+    for (const r of this.ridgeMats) r.mat.color.copy(r.base).lerp(this.flashColor, Math.min(0.45, f * 0.3))
+    this.bloom.visible = f > 0.02
+    if (this.bloom.visible) {
+      this.bloom.scale.setScalar(7 + 15 * (1.5 - Math.min(1.5, f)) * (this.reduced ? 0.3 : 1) + 6 * f)
+      const m = this.bloom.material as THREE.SpriteMaterial
+      m.color.copy(this.flashColor)
+      m.opacity = Math.min(0.75, f * 0.5) * (this.reduced ? 0.5 : 1)
+    }
+    if (this.core.visible && this.t > this.coreUntil) this.core.visible = false
   }
 
   clear() { this.sparks = []; this.later = []; this.trail = null }
