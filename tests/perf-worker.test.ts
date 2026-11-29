@@ -276,3 +276,20 @@ describe('pooled worker tracker', () => {
     expect(r.workers).toHaveLength(2)
   })
 })
+
+describe('mainAsyncTracker (the main-thread tracker behind the async interface)', () => {
+  it('returns the same hands the sync tracker would, turns a thrown error into a rejection, and closes it', async () => {
+    const { mainAsyncTracker } = await import('../src/perception/asyncTracker.ts')
+    let boom = false
+    const sync = { delegate: 'CPU' as const, detect: vi.fn(() => (boom ? (() => { throw new Error('x') })() : [hand])), close: vi.fn() }
+    const t = mainAsyncTracker(sync)
+    expect(t.kind).toBe('main')
+    expect(t.busy).toBe(false)
+    expect(await t.detect(video, 5)).toEqual([hand])
+    expect(sync.detect).toHaveBeenCalledWith(video, 5)
+    boom = true
+    await expect(t.detect(video, 6)).rejects.toThrow('x')
+    t.close()
+    expect(sync.close).toHaveBeenCalledTimes(1)
+  })
+})

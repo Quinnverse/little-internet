@@ -14,7 +14,7 @@
 //   SCENARIOS=cold,reopen RUNS=5 WORKER=off node scripts/perf-gesture.mjs
 //
 // Environment:  BASE (default http://127.0.0.1:8793)   FIXTURE (640x480 jpg of a hand)   RUNS (3)   WORKER (off|on|both)
-//   SCENARIOS (comma list of: cold,prefetched,reload,reopen,switch,release,steady,steady3d)   STEADY_MS (60000)
+//   GUM_DELAY_MS (simulate a person taking this long to press Allow; default 0)   SCENARIOS (comma list of: cold,prefetched,reload,reopen,switch,release,steady,steady3d)   STEADY_MS (60000)
 //   OUT (json file for the raw results)   HEADED=1 (not for the record)
 // Worker mode is the localStorage flag `li-hand-worker` = 1 (see src/perception/workerFlag.ts); default is off.
 import { spawn } from 'node:child_process'
@@ -98,7 +98,7 @@ const ARGS = [
 
 // Runs in every page before the app: flags, a getUserMedia spy (to check release from outside the app), and a
 // main-thread responsiveness sampler (animation-frame gaps and long tasks) that scenarios switch on and off.
-function initScript({ worker, flat, noPrefetch }) {
+function initScript({ worker, flat, noPrefetch, gumDelay }) {
   localStorage.setItem('li-hand-worker', worker ? '1' : '0')
   if (flat) localStorage.setItem('li-flat', '1')
   else localStorage.removeItem('li-flat')
@@ -106,6 +106,7 @@ function initScript({ worker, flat, noPrefetch }) {
   window.__streams = []
   const gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
   navigator.mediaDevices.getUserMedia = async (c) => {
+    if (gumDelay) await new Promise((r) => setTimeout(r, gumDelay))
     const s = await gum(c)
     window.__streams.push(s)
     return s
@@ -145,7 +146,7 @@ function initScript({ worker, flat, noPrefetch }) {
 
 async function newPage(browser, opts) {
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 900 }, locale: 'en-US', permissions: ['camera'] })
-  await ctx.addInitScript(initScript, opts)
+  await ctx.addInitScript(initScript, { ...opts, gumDelay: Number(process.env.GUM_DELAY_MS ?? 0) })
   const page = await ctx.newPage()
   page.errors = []
   page.on('pageerror', (e) => page.errors.push(e.message))

@@ -197,3 +197,44 @@ describe('CameraSession with the worker flag ON', () => {
     expect(r.states).not.toContain('on')
   })
 })
+
+describe('CameraSession builds the hand tracker while the permission prompt is open', () => {
+  it('starts the build before the camera is granted, and uses that same tracker (one build, not two)', async () => {
+    const r = await rig()
+    let grant!: (s: MediaStream) => void
+    ;(navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise<MediaStream>((ok) => (grant = ok)))
+    const started = r.session.start()
+    await vi.waitFor(() => expect(r.createHandTracker).toHaveBeenCalledTimes(1), { timeout: 3000 })
+    expect(r.states.at(-1)).toBe('asking') // still waiting for the person
+    grant(r.stream)
+    await started
+    await vi.waitFor(() => expect(r.frames.length).toBeGreaterThan(0), { timeout: 3000 })
+    expect(r.createHandTracker).toHaveBeenCalledTimes(1)
+    r.session.stop()
+    expect(r.syncTracker.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('a refused permission gives the early tracker back and shows the refusal', async () => {
+    const r = await rig()
+    ;(navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockImplementationOnce(async () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })))
+    await r.session.start()
+    await vi.waitFor(() => expect(r.syncTracker.close).toHaveBeenCalledTimes(1), { timeout: 3000 })
+    expect(r.states).toContain('error')
+    expect(r.frames).toHaveLength(0)
+  })
+
+  it('stop() while the prompt is still open gives the early tracker back at once, and a late grant releases the camera', async () => {
+    const r = await rig()
+    let grant!: (s: MediaStream) => void
+    ;(navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise<MediaStream>((ok) => (grant = ok)))
+    const started = r.session.start()
+    await vi.waitFor(() => expect(r.createHandTracker).toHaveBeenCalledTimes(1), { timeout: 3000 })
+    await new Promise((res) => setTimeout(res, 10))
+    r.session.stop()
+    await vi.waitFor(() => expect(r.syncTracker.close).toHaveBeenCalled(), { timeout: 3000 })
+    grant(r.stream)
+    await started
+    expect(r.track.readyState).toBe('ended')
+    expect(r.frames).toHaveLength(0)
+  })
+})

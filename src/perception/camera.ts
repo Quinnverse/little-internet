@@ -41,6 +41,8 @@ export class CameraSession {
   /** Set instead of `tracker` when the experiment flag put the hand model in a worker (see workerTracker.ts). */
   private atracker: AsyncHandTracker | null = null
   private rate: RateController | null = null
+  /** Gives back the hand tracker that start() began building before the camera was granted (see start). */
+  private dropEarly: (() => void) | null = null
   private lastSubmit = 0
   private vfc = 0
   private raf = 0
@@ -110,15 +112,24 @@ export class CameraSession {
     this.steadySum = 0
     this.cb.onState('asking')
     // Model downloads do not need the camera, so they start now and run while the permission prompt is open.
-    // If the owner says no, the files are simply cached for next time. Nothing is created until permission is granted.
+    // If the owner says no, the files are simply cached for next time. The camera itself is not asked for until now.
     const preloading = preloadVision({ hands: this.cb.hands !== false, face: !!this.cb.onFace }).catch(() => undefined)
+    // The hand model is built while the permission prompt is open, so a person who takes a few seconds to press "Allow" is not
+    // then made to wait for the build as well. Building it does not touch the camera. If the session ends before the tracker is
+    // used (refused, stopped, restarted) it is given back through `dropEarly`, so it only stays warm in the pool for its idle time.
+    const early: Promise<HandTracker | AsyncHandTracker> | null =
+      this.cb.hands === false ? null : preloading.then(() => (handWorkerEnabled() ? this.workerOrMain() : createHandTracker('VIDEO', this.cb.preferCPU)))
+    early?.catch(() => undefined)
+    const dropEarly = () => void early?.then((t) => t.close(), () => undefined)
+    this.dropEarly = dropEarly
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false })
-      if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());return}
+      if(epoch!==this.epoch){stream.getTracks().forEach(t=>t.stop());dropEarly();return}
       this.stream=stream
       performance.mark('li-permission-ready')
       perfEvent('camera-permission', { sinceStartMs: Math.round(performance.now() - this.perf.start) })
     } catch (e) {
+      dropEarly()
       if(epoch!==this.epoch)return
       activeCamera = null
       this.cb.onState('error', describeCameraError(e))
@@ -132,14 +143,14 @@ export class CameraSession {
       await this.video.play()
       performance.mark('li-play-ready')
       perfEvent('camera-playing', { sinceStartMs: Math.round(performance.now() - this.perf.start) })
-      if(epoch!==this.epoch)return
+      if(epoch!==this.epoch){dropEarly();return}
       this.cb.onStage?.('Getting ready · 准备中')
       await preloading
       perfEvent('camera-assets-ready', { sinceStartMs: Math.round(performance.now() - this.perf.start) })
-      if(epoch!==this.epoch)return
+      if(epoch!==this.epoch){dropEarly();return}
       // Hand and face graphs are built side by side; each closes itself if the session was stopped meanwhile.
       const [handR, faceR] = await Promise.allSettled([
-        this.cb.hands === false ? Promise.resolve(null) : handWorkerEnabled() ? this.workerOrMain() : createHandTracker('VIDEO', this.cb.preferCPU),
+        early ?? Promise.resolve(null),
         this.cb.onFace ? import('./face.ts').then((m) => m.createFaceTracker()) : Promise.resolve(null),
       ])
       const tracker = handR.status === 'fulfilled' ? handR.value : null
@@ -148,8 +159,10 @@ export class CameraSession {
       if (failed || epoch !== this.epoch) { tracker?.close(); face?.close(); if (failed && epoch === this.epoch) throw failed; return }
       if (tracker && 'kind' in tracker) this.atracker = tracker
       else if (tracker) this.tracker = tracker
+      this.dropEarly = null // the tracker now belongs to this session; stop() closes it
       if (face) { this.face = face; performance.mark('li-face-ready') }
     } catch (e) {
+      dropEarly()
       if(epoch!==this.epoch)return
       this.stop()
       this.cb.onState('error', e instanceof Error ? `Hand tracking could not start: ${e.message}` : 'Hand tracking could not start.')
@@ -185,6 +198,8 @@ export class CameraSession {
       /* already closed */
     }
     this.tracker = null
+    this.dropEarly?.()
+    this.dropEarly = null
     this.stopAsyncLoop()
     this.rec.reset()
     if (PERF_ENABLED) perfEvent('camera-release', { ms: +(performance.now() - tStop).toFixed(2), tracks: tracks.length, allEnded: tracks.every((t) => t.readyState === 'ended'), srcObjectCleared: this.video.srcObject === null })
