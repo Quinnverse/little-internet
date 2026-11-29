@@ -251,3 +251,24 @@ raising saturation fixed it. The arch label that covered the player's name now f
 
 **Verification honesty.** All of this was exercised in headless Chromium with software GL. No real hand, camera, speaker or
 phone was involved; clock skew between devices and audio latency are unmeasured.
+
+## 2026-11-29 — art pass, placement, coming back
+
+**What the owner asked.** Stop adding small games; fix art, UI and the reason to return. Kiro read this as three things it
+could actually do in the sandbox (outdoor scenery, furniture placement, a true greeting) and said plainly that the rest of
+the list (authored models, a real device, Together Space, community, the website editor) was not started.
+
+**Mistakes caught by looking.** The first scenery build looked richer but the ground was near black and every plant was the
+same teal; the stones were blue because the night light was blue; after fixing the colours the flowers had gone white
+because Kiro had made them glow white. Each was found in a screenshot, not a test, and fixed in the next build.
+
+**A rule broken before this round, found now.** While wiring the greeting, Kiro read the existing "someone left something at
+the door" card and found it appeared for everyone with fixed text and no sender: an invented social event, which the owner
+had ruled out. It was relabelled as the house's, not removed.
+
+**Two test failures, two different causes.** One was a real defect (after a long absence the greeting came after the season
+line); the code was fixed. The other was a wrong expectation in the test (nine days away is welcomed, not silent); the test
+was fixed and says why.
+
+**Not verified.** Everything above is headless Chromium with software GL. Nothing here has been seen on a real phone, and
+the preview is still not deployed (no server access from the sandbox).

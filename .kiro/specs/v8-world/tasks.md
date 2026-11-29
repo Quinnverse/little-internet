@@ -14,3 +14,11 @@ Evidence kinds: U unit, P protocol script, B headless browser (software GL, synt
 - [ ] 7b Garden visual review and polish; hand-gesture mode for the lawn
 - [ ] 8 Real-device checks (D): none done
 - [ ] 9 Deployed preview (S): blocked on DNS record and server access
+- [x] 10 Outdoor art pass and ART_BIBLE (B: screenshots, desktop and phone). Programmer art; reference-game finish needs authored assets.
+- [x] 11 Height-aware furniture placement for every kind (U: 7)
+- [x] 12 Welcome back with only true lines, device-local last visit, demo clock (U: 18; B: demo clock)
+- [ ] 13 Home: mirror, wardrobe, diary, record player, photo wall, CRT as separate interactions
+- [ ] 14 Garden depth (timed sessions, seats, ambient), lawn deck use, hand-gesture modes
+- [ ] 15 World change while away (growth, weather, Boo notes), advent calendar, Together Space, community
+- [ ] 16 Website editor free layout (V5.2 failures), old browser scripts rerun
+- [ ] 17 Worker inference and adaptive rate (needs a real device to mean anything)
