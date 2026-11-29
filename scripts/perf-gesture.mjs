@@ -170,7 +170,9 @@ const ev = (s, name, nth = -1) => {
 }
 
 async function openPet(page) {
-  await page.getByRole('button', { name: /Pet/ }).first().click()
+  // In the 3D room the tour card may be up and hotspots move with the camera, so skip the tour and dispatch the click.
+  await page.getByRole('button', { name: 'Skip tour' }).click({ timeout: 2000 }).catch(() => {})
+  await page.getByRole('button', { name: /Pet/ }).first().dispatchEvent('click')
   return page.getByRole('dialog')
 }
 async function pressUse(dlg) {
@@ -192,7 +194,6 @@ async function liveTracks(page) {
 
 /** The numbers of one start, read from the events recorded since the last reset. */
 function startMetrics(s) {
-  const cs = ev(s, 'camera-start')
   const acq = ev(s, 'tracker-acquired')
   const m = {
     toPermissionMs: ev(s, 'camera-permission')?.detail.sinceStartMs,
@@ -209,10 +210,8 @@ function startMetrics(s) {
     workerFellBack: ev(s, 'worker-fallback') ? 1 : 0,
   }
   const dl = s.events.filter((e) => e.name === 'model-download' && e.detail.file === 'hand_landmarker.task')
-  const preStart = cs ? dl.filter((e) => e.t < cs.t).length : 0
   m.handModelDownloadMs = dl[0]?.detail.ms
   m.handModelBytes = dl[0]?.detail.bytes
-  m.modelDownloadedBeforePress = preStart ? 1 : 0
   m.engineMs = ev(s, 'engine-ready', 0)?.detail.ms
   m.trackerBuildMs = ev(s, 'tracker-built')?.detail.totalMs
   m.graphMs = ev(s, 'tracker-graph-ready')?.detail.ms
@@ -240,15 +239,19 @@ const S = {
     await page.context().close()
     return m
   },
-  // Files already downloaded by the idle prefetch (the normal case), tracker not built yet.
+  // Files already downloaded by the idle prefetch (the normal case), tracker not built yet. The prefetch only runs once
+  // the 3D room is up (Home.tsx), so this scenario runs the 3D room; under software GL the app then picks the CPU delegate.
   async prefetched(browser, w) {
-    const page = await newPage(browser, { worker: w, flat: true })
+    const page = await newPage(browser, { worker: w, flat: false })
     await enterHome(page, 'pref')
     await page.waitForFunction(() => performance.getEntriesByName('li-prefetch-ready').length > 0, null, { timeout: 60000 })
+    const pre = await snap(page)
     const dlg = await openPet(page)
     await page.evaluate(() => window.__liPerf.reset())
     await startAndWait(page, dlg)
     const m = startMetrics(await snap(page))
+    m.prefetchModelMs = ev(pre, 'model-download')?.detail.ms
+    m.prefetchEngineMs = ev(pre, 'engine-ready')?.detail.ms
     await page.context().close()
     return m
   },
