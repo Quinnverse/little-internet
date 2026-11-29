@@ -8,7 +8,7 @@ import { toStored } from './storage.ts'
 import { assetPath, isCanonicalHttpUrl, MIME_EXT, recordingPath, type Asset, type Post, type Project } from './schema.ts'
 import { letterToSvg } from './letter.ts'
 import { archiveLabel, defFor, fieldText, filledFields } from './archive.ts'
-import { pageWidgets, type SiteDesign, type SitePage, type SiteWidget } from './design.ts'
+import { freeReadingOrder, pageWidgets, type SiteDesign, type SitePage, type SiteWidget } from './design.ts'
 import { designCss } from './siteCss.ts'
 import { spriteSvg } from './pixels.ts'
 import { roomData } from './roomData.ts'
@@ -197,7 +197,8 @@ ${ringNav}<p><a href="${prefix}feed.xml">${h(T('rss'))}</a> · ${h(T('madeWith')
 
   function page(p: SitePage): string {
     const prefix = p.id === indexPage.id ? '' : '../'
-    const widgets = pageWidgets(d, p.id)
+    // A free page lists its widgets top to bottom, then left to right: that is also the phone reflow order.
+    const widgets = (p.free ? freeReadingOrder(d, p.id) : pageWidgets(d, p.id))
       .map((w) => widget(w, prefix))
       .join('\n')
     const isIndex = p.id === indexPage.id

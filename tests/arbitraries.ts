@@ -250,6 +250,26 @@ function contentArb(type: WidgetType, postIds: string[], decoIds: string[]): fc.
   }
 }
 
+/** A number in [min, max]: whole numbers and fractions, never -0. */
+const numArb = (min: number, max: number) =>
+  fc.oneof(fc.integer({ min: Math.ceil(min), max: Math.floor(max) }), fc.double({ min, max, noNaN: true, noDefaultInfinity: true }).map((x) => x + 0))
+
+/** The optional layout fields (free canvas, stacking, offsets). Each is independently present or absent. */
+export const layoutExtrasArb = fc.record(
+  {
+    layer: fc.integer({ min: 0, max: 20 }),
+    canvasX: numArb(0, 98),
+    canvasY: numArb(0, 5000),
+    widthPct: numArb(8, 100),
+    heightPx: numArb(60, 1800),
+    angle: numArb(-180, 180),
+    group: lineArb(30),
+    offsetX: fc.integer({ min: -80, max: 80 }),
+    offsetY: fc.integer({ min: -80, max: 80 }),
+  },
+  { requiredKeys: [] },
+)
+
 /** A valid design whose widgets point at the given posts and decorations. */
 export function designArb(postIds: string[], decoIds: string[], title = 'Site'): fc.Arbitrary<SiteDesign> {
   const widget = (i: number, pageIds: string[]) =>
@@ -264,7 +284,8 @@ export function designArb(postIds: string[], decoIds: string[], title = 'Site'):
           mobile: fc.constantFrom('full' as const, 'half' as const, 'hide' as const),
           desktop: fc.constantFrom('show' as const, 'hide' as const),
           align: fc.constantFrom('left' as const, 'center' as const, 'right' as const),
-        }),
+          extras: layoutExtrasArb,
+        }).map(({ extras, ...l }) => ({ ...l, ...extras })),
         style: fc
           .record({
             look: fc.constantFrom('auto' as const, ...LOOKS),
@@ -287,6 +308,7 @@ export function designArb(postIds: string[], decoIds: string[], title = 'Site'):
       buttonAsset: decoIds.length ? fc.option(fc.constantFrom(...decoIds), { nil: undefined }) : fc.constant(undefined),
       pageTitles: fc.array(lineArb(40), { minLength: 3, maxLength: 3 }),
       columns: fc.array(fc.integer({ min: 1, max: 4 }), { minLength: 3, maxLength: 3 }),
+      free: fc.array(fc.option(fc.boolean(), { nil: undefined }), { minLength: 3, maxLength: 3 }),
     })
     .chain((r) => {
       const pages = Array.from({ length: r.pageCount }, (_, i) => ({
@@ -295,6 +317,7 @@ export function designArb(postIds: string[], decoIds: string[], title = 'Site'):
         title: r.pageTitles[i]!,
         nav: true,
         columns: r.columns[i]!,
+        ...(r.free[i] === undefined ? {} : { free: r.free[i]! }),
       }))
       const pageIds = pages.map((p) => p.id)
       return fc.tuple(...Array.from({ length: r.count }, (_, i) => widget(i, pageIds))).map((widgets) => {

@@ -1,11 +1,13 @@
-import { FONT_STACKS, pageWidgets, type DividerId, type PatternId, type SiteDesign, type ThemeTokens } from './design.ts'
+import { FONT_STACKS, freeBoxes, freeCanvasHeight, freeZIndex, pageWidgets, type DividerId, type PatternId, type SiteDesign, type ThemeTokens } from './design.ts'
 import { ROOM_CSS } from './roomCss.ts'
 import { assetPath, type Project } from './schema.ts'
 
 /**
  * style.css for a design. Every value placed in CSS comes from an enum, a validated #rrggbb colour,
- * a bounded integer, or a validated id, so owner input cannot break out of a declaration.
- * Layout is a CSS grid: N columns on wide screens, 2 on phones. No absolute positioning.
+ * a bounded number, or a validated id, so owner input cannot break out of a declaration.
+ * Layout is a CSS grid: N columns on wide screens, 2 on phones. The one use of absolute positioning
+ * is a free-canvas page, and only inside @media (min-width:641px): phones always get the grid, so
+ * nothing can overflow a phone screen. All numbers of a free page pass through freeBox (clamped, rounded).
  */
 export function designCss(pub: Project, url: (path: string) => string): string {
   const d = pub.web.draft
@@ -216,7 +218,7 @@ function dividerRule(p: DividerId): string {
 
 /** The website ghost (ghost.js) reuses these classes. */
 const GHOST_CSS = `.ghost-wrap{position:relative;display:inline-block}
-.ghost-floating{position:fixed;right:16px;bottom:16px;z-index:20}
+.ghost-floating{position:fixed;right:16px;bottom:16px;z-index:10000}
 .ghost{display:block;width:60px;height:68px;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ghost:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:30px}
 .ghost svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
@@ -251,15 +253,21 @@ function widgetRules(d: SiteDesign): string {
   const phone: string[] = []
   const desk: string[] = []
   for (const page of d.pages) {
-    const items=pageWidgets(d,page.id)
-    if(page.free)desk.push(`[data-page="${page.id}"]{position:relative;display:block;min-height:${Math.max(640,...items.map((w,i)=>(w.layout.canvasY??i*180)+(w.layout.heightPx??230)+40))}px}`)
-    for (const [index,w] of items.entries()) {
+    const items = pageWidgets(d, page.id)
+    const boxes = page.free ? freeBoxes(d, page.id) : undefined
+    if (page.free) desk.push(`[data-page="${page.id}"]{position:relative;display:block;min-height:${freeCanvasHeight(d, page.id)}px}`)
+    for (const [index, w] of items.entries()) {
       const sel = `.w-${w.id}`
       const span = Math.min(w.layout.span, page.columns)
       const decl = [`grid-column:span ${span}`]
-      if (w.layout.layer || w.layout.offsetX || w.layout.offsetY) desk.push(`${sel}{position:relative;left:${w.layout.offsetX??0}px;top:${w.layout.offsetY??0}px;z-index:${w.layout.layer??0}}`)
-      if(page.free){const x=w.layout.canvasX??0
-        desk.push(`[data-page="${page.id}"] ${sel}{position:absolute;box-sizing:border-box;left:${x}%;top:${w.layout.canvasY??index*180}px;width:${Math.min(100-x,w.layout.widthPct??48)}%;height:${w.layout.heightPx??220}px;overflow:auto;z-index:${w.layout.layer??0};transform:rotate(${w.layout.angle??0}deg)}`)
+      if (w.layout.layer || w.layout.offsetX || w.layout.offsetY) desk.push(`${sel}{position:relative;left:${w.layout.offsetX ?? 0}px;top:${w.layout.offsetY ?? 0}px;z-index:${w.layout.layer ?? 0}}`)
+      if (boxes) {
+        const b = boxes.get(w.id)!
+        // Free page: the widget's own tilt is added to its rotation so neither is lost.
+        const turn = Math.round((b.angle + w.style.tilt * 0.8) * 100) / 100
+        desk.push(
+          `[data-page="${page.id}"] ${sel}{position:absolute;box-sizing:border-box;left:${b.x}%;top:${b.y}px;width:${b.w}%;height:${b.h}px;overflow:auto;z-index:${freeZIndex(b.layer, index)};transform:rotate(${turn}deg)}`,
+        )
       }
       if (w.style.bg) decl.push(`background:${w.style.bg}`)
       if (w.style.fg) decl.push(`color:${w.style.fg}`)
