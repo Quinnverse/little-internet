@@ -15,6 +15,7 @@ import { primeSound, sfx, startAmbient, stopAmbient } from './sfx.ts'
 import { saveCreation, snapshotCanvas, type SavedCreation } from '../../gesture/creations.ts'
 import { StarMagic } from '../../gesture/starMagic.ts'
 import { StarPicker } from '../../gesture/StarPicker.tsx'
+import { HeartKeepsake } from '../../gesture/HeartKeepsake.tsx'
 
 /**
  * Star hill. The whole screen is the night sky. You draw in it with a finger, a mouse or a pen, or with your hands if you
@@ -30,6 +31,9 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   const client = useRef<PresenceClient | null>(null)
   const ctl = useRef(new Starlight())
   const magic = useRef(new StarMagic())
+  const [heartOpen, setHeartOpen] = useState(false)
+  const heartRef = useRef(false)
+  heartRef.current = heartOpen
   const capture = useRef<(() => Promise<Blob | null>) | null>(null)
   const space = useRef(0)
   const game = useRef(new FireflyGame())
@@ -147,11 +151,13 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
         magic.current.launch(s, c)
         client.current?.burst(c.tx, c.ty, c.power)
       } else if (c.type === 'orb') magic.current.orb(s, c.x, c.y, c.radius, c.size)
-      else if (c.type === 'heart') {
+      else if (c.type === 'heart' && !heartRef.current) {
         primeSound()
         sfx('chime')
         s.heart(c.x, c.y)
         client.current?.burst(c.x, c.y, 0.6)
+        // The heart in the sky is followed by the keepsake: it is offered, never kept or sent on its own.
+        window.setTimeout(() => setHeartOpen(true), 900)
       }
     }
   }
@@ -277,8 +283,9 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           <b>{kept}</b>
         </div>
       )}
-      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" onLetGo={letGo} onKeep={keepSky} />}
+      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" onLetGo={letGo} onKeep={keepSky} onHeart={() => setHeartOpen(true)} />}
       {sensing && <div class="night-cam"><CameraControl mode="boo" hint="Starlight" onHands={feed} onAction={() => undefined} /></div>}
+      {heartOpen && <HeartKeepsake ctx={props.ctx} onClose={() => setHeartOpen(false)} />}
       <p class="place-hint">{mode === 'flies' ? fliesHint(sensing, zh) : sensing ? hint(pose, zh) : zh ? '拖动画星光 · 双击放烟花 · 按住空格聚光，松开放出' : 'Drag to draw starlight · double-click for fireworks · hold Space to gather, release to let go'}</p>
     </div>
   )

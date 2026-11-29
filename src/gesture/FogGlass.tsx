@@ -183,7 +183,7 @@ export function FogGlass(props: { ctx: Ctx; onClose: () => void; /** A picture o
       />
       <header class="gesture-fog-bar">
         <h2>{tg('fog.title')}</h2>
-        <button type="button" class="chip" onClick={props.onClose} aria-label={zh ? '关闭' : 'Close'}>✕</button>
+        <button type="button" class="chip" onClick={props.onClose} aria-label={zh ? '关闭' : 'Close'}>×</button>
       </header>
       <div class="gesture-fog-tools" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" class="chip" data-testid="fog-clear" onClick={() => { state.current?.field.refog(); setSaved(null) }}>{tg('fog.clear')}</button>

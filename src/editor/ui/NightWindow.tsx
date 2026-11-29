@@ -10,6 +10,7 @@ import { primeSound, sfx } from './sfx.ts'
 import { saveCreation, snapshotCanvas, type SavedCreation } from '../../gesture/creations.ts'
 import { StarMagic } from '../../gesture/starMagic.ts'
 import { StarPicker } from '../../gesture/StarPicker.tsx'
+import { HeartKeepsake } from '../../gesture/HeartKeepsake.tsx'
 
 /**
  * Outside the window. This used to be a 2D canvas painted with a landscape; it is now a real scene
@@ -17,7 +18,7 @@ import { StarPicker } from '../../gesture/StarPicker.tsx'
  * fireworks you let off live in the same space and have depth. Mouse, touch and keyboard all work
  * without a camera; the hand tracker only adds itself on top when the owner turns it on.
  */
-export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => void; letter?: { name: string; message: string } }) {
+export function NightWindow({ ctx, close, letter, onSendHeart }: { ctx: Ctx; close: () => void; letter?: { name: string; message: string }; /** Opens the existing heart-letter flow (Home provides it). */ onSendHeart?: () => void }) {
   const zh = ctx.project.site.lang === 'zh'
   const host = useRef<HTMLDivElement>(null)
   const sky = useRef<NightSky | null>(null)
@@ -32,6 +33,9 @@ export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => voi
   const [name, setName] = useState(letter?.name ?? ctx.project.privateHome?.wishName ?? 'WELCOME HOME')
   const ctl = useRef(new Starlight())
   const magic = useRef(new StarMagic())
+  const [heartOpen, setHeartOpen] = useState(false)
+  const heartRef = useRef(false)
+  heartRef.current = heartOpen
   const capture = useRef<(() => Promise<Blob | null>) | null>(null)
   const [pose, setPose] = useState<StarPose>('none')
   const space = useRef(0)
@@ -49,7 +53,7 @@ export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => voi
         primeSound()
         magic.current.launch(s, c)
       } else if (c.type === 'orb') magic.current.orb(s, c.x, c.y, c.radius, c.size)
-      else if (c.type === 'heart') { primeSound(); sfx('chime'); s.heart(c.x, c.y) }
+      else if (c.type === 'heart' && !heartRef.current) { primeSound(); sfx('chime'); s.heart(c.x, c.y); window.setTimeout(() => setHeartOpen(true), 900) }
     }
   }
   const feed = (hands: readonly import('../../perception/types.ts').Hand[]) => {
@@ -163,7 +167,8 @@ export function NightWindow({ ctx, close, letter }: { ctx: Ctx; close: () => voi
       {!ready && <div class="night-loading">{zh ? '推开窗…' : 'opening the window…'}</div>}
       {stage === 'wish' && <WishCandle zh={zh} onBlow={wish} />}
       {stage === 'after' && <div class="night-greeting"><strong>{name}</strong><p>{message}</p></div>}
-      <StarPicker magic={magic.current} placement="window" onLetGo={() => { const [x, y] = lastPointer.current; primeSound(); if (sky.current) magic.current.letGo(sky.current, x, Math.max(0.1, y + 0.3), 0.8) }} onKeep={keepSky} />
+      <StarPicker magic={magic.current} placement="window" onLetGo={() => { const [x, y] = lastPointer.current; primeSound(); if (sky.current) magic.current.letGo(sky.current, x, Math.max(0.1, y + 0.3), 0.8) }} onKeep={keepSky} onHeart={() => setHeartOpen(true)} />
+      {heartOpen && <HeartKeepsake ctx={ctx} onClose={() => setHeartOpen(false)} {...(onSendHeart ? { onSend: onSendHeart } : {})} />}
       <div class="night-tools">
         <button class="chip" onClick={() => sense(!sensing)}>{sensing ? (zh ? '关掉摄像头' : 'Stop the camera') : (zh ? '用手势画星光' : 'Paint with your hands')}</button>
         <button class="chip" onClick={() => pause(!paused)}>{paused ? '▶' : 'Ⅱ'}</button>

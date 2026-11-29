@@ -26,6 +26,8 @@ export function StarPicker(props: {
   placement: 'window' | 'hill'
   onLetGo: () => void
   onKeep: () => Promise<SavedCreation>
+  /** Opens the heart keepsake: the button stand-in for making a heart with both hands. */
+  onHeart?: () => void
 }) {
   useLang()
   const m = props.magic
@@ -71,6 +73,7 @@ export function StarPicker(props: {
           <div class="gesture-row">
             <button type="button" class="chip" data-testid="star-letgo" onClick={props.onLetGo}>{tg('star.letGo')}</button>
             <button type="button" class="chip" data-testid="star-keep" disabled={keeping} onClick={() => void keep()}>{keeping ? tg('star.keeping') : tg('star.keep')}</button>
+            {props.onHeart && <button type="button" class="chip" data-testid="star-heart" onClick={props.onHeart}>{tg('heart.open')}</button>}
           </div>
           {failed && <p class="gesture-note" role="alert">{tg('star.keepFail')}</p>}
           <p class="gesture-small">{tg('star.hint')}</p>
