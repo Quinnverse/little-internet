@@ -42,6 +42,8 @@ import { getAnimations, getModel, kitReady } from './models.ts'
 import { glowTexture } from './materials.ts'
 import { Avatar } from './avatar.ts'
 import { DESK_SEAT, seatKeys, Seating, specForDecor } from './seating.ts'
+import { CameraController, nearestAz, type CamMode, type Occluder, type Shot } from './camera.ts'
+import { viewFor } from './assets.ts'
 import { ROOM_PERSON_HEIGHT, type PersonId } from './people.ts'
 import { box } from './materials.ts'
 import { Pet, type PetState } from './pet.ts'
@@ -86,11 +88,12 @@ export type ViewOptions = {
 type Hot = { id: string; el: HTMLButtonElement; anchor: () => THREE.Vector3; wall?: number }
 
 const TARGET = new THREE.Vector3(3, 1.0, 3)
-/** Closest the camera may get to its target: close enough to read a diary page or a mug's pattern. */
-const MIN_RADIUS = 1.1
-/** The camera target stays inside the house, so panning can never lose the room. */
-const PAN_MIN = new THREE.Vector3(-0.5, 0.05, -0.5)
-const PAN_MAX = new THREE.Vector3(6.5, 2.4, 6.5)
+
+
+/** The room's own pieces big enough to stand in the way of the camera. */
+const BIG_FURNITURE = ['desk', 'bookshelf', 'dresser', 'side_table', 'office_chair']
+/** How far a piece in the way fades. */
+const FADE_TO = 0.06
 const TIP_SIDE: Record<string, string> = { diary: 'left', computer: 'top', shelf: 'top', voice: 'left' }
 const ANCHORS: Record<string, [number, number, number]> = {
   records:[3,1,.36],wall:[1,1.9,.05],calendar:[.1,2.3,.5],
@@ -156,6 +159,7 @@ export class RoomView {
   private pulses: { o: THREE.Object3D; t: number; s: THREE.Vector3 }[] = []
   private floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
   private decorMode = false
+  private decorBack: { az: number; pol: number; radius: number; tgt: THREE.Vector3; mode: CamMode } | null = null
   private grid = new THREE.Group()
   private selected: string | null = null
   private ring: THREE.Mesh
@@ -178,11 +182,16 @@ export class RoomView {
   private extraAnchors = new Map<string, THREE.Vector3>()
 
   // Camera rig
-  private az = Math.PI / 4
-  private pol = 1.0
-  private radius = 7.2
-  private tgt = TARGET.clone()
-  private want = { az: Math.PI / 4, pol: 1.0, radius: 7.2, tgt: TARGET.clone() }
+  // The controller (camera.ts) owns the pose and the rules; these read through it so older code keeps working.
+  private cam = new CameraController({ az: Math.PI / 4, pol: 1.0, radius: 7.2, tgt: TARGET.clone() })
+  private get az() { return this.cam.cur.az }
+  private set az(v: number) { this.cam.cur.az = v }
+  private get pol() { return this.cam.cur.pol }
+  private set pol(v: number) { this.cam.cur.pol = v }
+  private get radius() { return this.cam.cur.radius }
+  private set radius(v: number) { this.cam.cur.radius = v }
+  private get tgt() { return this.cam.cur.tgt }
+  private get want() { return this.cam.want }
   private vAz = 0
   private baseRadius = 7.2
   private basePol = 1.19
@@ -363,6 +372,11 @@ export class RoomView {
     this.root.add(this.board);this.dirty=true
   }
 
+  /** The room's own furniture (kit mode), for the camera to keep clear of. */
+  private furniture: THREE.Group | null = null
+  private occluderCache: { id: string; obj: THREE.Object3D; box: THREE.Box3 }[] | null = null
+  /** How see-through each thing in the way of the camera is, 1 = solid. */
+  private fades = new Map<THREE.Object3D, number>()
   private route:{x:number;z:number}[]=[]
   private walkTo(x:number,z:number):boolean{
     if(!this.avatar)return false
@@ -413,6 +427,11 @@ export class RoomView {
     const r = this.renderer.domElement.getBoundingClientRect()
     return { id: d.id, x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }
   }
+  /** Test helper: what the camera is doing. */
+  camState() {
+    const fading = [...this.fades].filter(([, v]) => v < 0.99).map(([o, v]) => ({ name: o.userData.pick ?? o.name, alpha: +v.toFixed(2) }))
+    return { mode: this.cam.mode, az: +this.cam.cur.az.toFixed(2), radius: +this.cam.cur.radius.toFixed(2), shifting: this.cam.shifting, fading, hidesAvatar: this.cam.hidesAvatar, hasReturn: this.cam.hasReturn }
+  }
   avatarState() {
     const a = this.avatar
     return a ? { x: a.position.x, z: a.position.z, heading: a.facing, pose: a.pose, moving: a.moving } : null
@@ -452,6 +471,9 @@ export class RoomView {
   }
 
   private buildStatic(data: HomeData) {
+    this.occluderCache = null
+    this.fades.clear()
+    this.furniture = null
     disposeTree(this.root)
     this.expose()
     this.root.clear()
@@ -469,6 +491,7 @@ export class RoomView {
       this.liveScreen = (this.ctx as unknown as { liveScreen?: import('./builders.ts').LiveScreen }).liveScreen ?? null
       this.led = f.led
       this.root.add(f.group)
+      this.furniture = f.group
       calmPalette(f.group)
       addContactShadows(f.group)
       this.lampNodes = ['floor_lamp', 'desk_lamp']
@@ -515,6 +538,8 @@ export class RoomView {
   }
 
   private buildDynamic(data: HomeData) {
+    this.occluderCache = null
+    this.fades.clear()
     // Remove old dynamic content; lamps and glows registered by static parts stay.
     this.ctx.lamps.length = this.staticLamps
     this.ctx.glows.length = this.staticGlows
@@ -710,6 +735,18 @@ export class RoomView {
   setDecorMode(on: boolean) {
     this.decorMode = on
     if (on && this.seating?.active) this.standNow()
+    // Decorating looks from higher up so the grid reads; leaving puts the camera back where it was.
+    if (on) {
+      this.decorBack = { az: this.want.az, pol: this.want.pol, radius: this.want.radius, tgt: this.want.tgt.clone(), mode: this.cam.mode }
+      this.cam.setMode('decorate')
+      this.want.pol = Math.min(this.want.pol, 1.1)
+      this.want.radius = Math.max(this.want.radius, Math.min(this.baseRadius, 5.5))
+    } else if (this.cam.mode === 'decorate') {
+      const b = this.decorBack
+      this.cam.setMode(b && b.mode !== 'decorate' ? b.mode : this._inspect ? 'free' : 'overview')
+      if (b) this.cam.flyTo({ az: b.az, pol: b.pol, radius: b.radius, tgt: b.tgt })
+      this.decorBack = null
+    }
     this.grid.visible = on
     if (!on) this.select(null)
     this.updateHotspots()
@@ -844,25 +881,32 @@ export class RoomView {
 
   // ---------------------------------------------------------------- camera
 
-  inspect=false
+  private _inspect = false
+  /** Looking around closely (the Home screen's inspect chip): the free camera, and a tap flies to the spot. */
+  get inspect() { return this._inspect }
+  set inspect(v: boolean) {
+    this._inspect = v
+    if (v && this.cam.mode === 'overview') this.cam.setMode('free')
+    else if (!v && this.cam.mode === 'free') this.cam.setMode('overview')
+  }
 
   rotateBy(rad: number) {
-    this.want.az += rad
+    this.cam.rotate(rad)
     this.dirty = true
   }
 
   /** Zooms; when zooming in with a screen point (wheel, pinch centre) the view also drifts toward what is under it. */
   zoomBy(f: number, at?: { x: number; y: number }) {
     const before = this.want.radius
-    this.want.radius = clamp(before * f, MIN_RADIUS, this.baseRadius * 1.25)
-    if (at && f < 1 && this.want.radius < before) {
+    this.cam.zoom(f)
+    if (at && f < 1 && this.want.radius < before && this.cam.limits.pan) {
       const r = this.renderer.domElement.getBoundingClientRect()
       this.raycaster.setFromCamera(new THREE.Vector2(((at.x - r.left) / r.width) * 2 - 1, -((at.y - r.top) / r.height) * 2 + 1), this.camera)
       const hit = this.raycaster.intersectObjects([this.root, this.dynamic, this.pet.group], true).find((h) => h.object.visible && h.distance > 0.3)
       const p = hit?.point ?? this.raycaster.ray.intersectPlane(this.floorPlane, new THREE.Vector3()) ?? null
       if (p) {
         const k = Math.min(0.6, (1 - this.want.radius / before) * 1.6)
-        this.want.tgt.lerp(p, k).clamp(PAN_MIN, PAN_MAX)
+        this.want.tgt.lerp(p, k).clamp(this.cam.panMin, this.cam.panMax)
       }
     }
     this.dirty = true
@@ -870,20 +914,21 @@ export class RoomView {
 
   /** Moves the look-at point across the screen plane by a pixel delta (two-finger drag, right/shift drag). */
   private panBy(dxPx: number, dyPx: number) {
+    if (!this.cam.limits.pan) return
     const h = Math.max(1, this.renderer.domElement.clientHeight)
     const unit = (2 * this.radius * Math.tan((this.camera.fov * Math.PI) / 360)) / h
     const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrix, 0)
     right.y = 0
     right.normalize()
     const forward = new THREE.Vector3(-right.z, 0, right.x)
-    const d = right.multiplyScalar(-dxPx * unit).add(forward.multiplyScalar(-dyPx * unit))
-    this.want.tgt.add(d).clamp(PAN_MIN, PAN_MAX)
-    this.tgt.copy(this.want.tgt)
+    this.cam.pan(right.multiplyScalar(-dxPx * unit).add(forward.multiplyScalar(-dyPx * unit)))
     this.dirty = true
   }
 
   /** Flies close to the point under the pointer (double tap / double click): look at details up close. */
   private focusPoint(e: PointerEvent): boolean {
+    // A framed view (a panel is open on a piece of furniture) is not the place to wander off from.
+    if (this.cam.mode !== 'overview' && this.cam.mode !== 'free' && this.cam.mode !== 'follow') return false
     this.raycaster.setFromCamera(this.ndc(e), this.camera)
     // A wall that has faded out to show the room is not something the visitor is pointing at.
     const faded = new Set<THREE.Object3D>()
@@ -894,18 +939,37 @@ export class RoomView {
     const h = hits[0]
     if (!h) return false
     const dist = this.camera.position.distanceTo(h.point)
-    this.want.tgt.copy(h.point).clamp(PAN_MIN, PAN_MAX)
+    if (this.cam.mode !== 'follow') this.cam.setMode('free')
+    this.want.tgt.copy(h.point).clamp(this.cam.panMin, this.cam.panMax)
     this.want.radius = clamp(dist * 0.42, 1.5, this.baseRadius)
     this.want.pol = clamp(this.pol, 0.7, 1.2)
     this.dirty = true
     return true
   }
 
-  private returnPose?:{az:number;pol:number;radius:number;tgt:THREE.Vector3}
-  rememberView(){this.returnPose??={...this.want,tgt:this.want.tgt.clone()}}
-  returnToRoom(){const p=this.returnPose;if(p)this.flyTo(p.az,p.pol,p.radius,p.tgt);this.returnPose=undefined}
-  private following=false
-  showResident(){this.following=!this.following;if(this.avatar){this.avatar.group.visible=true;this.want.tgt.copy(this.avatar.position);this.want.tgt.y=.65;this.want.radius=3.3;this.dirty=true}}
+  /** The view before the last framed view (a closeup, a panel). Kept for older callers: the controller remembers it itself. */
+  rememberView() {}
+  /** Back to the view that was showing before the last framed view. */
+  returnToRoom() {
+    this.cam.leave()
+    this.dirty = true
+  }
+  /** Follow the owner, or stop following. */
+  showResident() {
+    if (!this.avatar) return
+    if (this.cam.mode === 'follow') this.cam.setMode(this._inspect ? 'free' : 'overview')
+    else {
+      this.avatar.group.visible = true
+      this.cam.setMode('follow')
+      this.want.tgt.copy(this.avatar.position)
+      this.want.tgt.y = 0.65
+      this.want.radius = 3.3
+    }
+    this.dirty = true
+  }
+  get camMode(): CamMode {
+    return this.cam.mode
+  }
   capturePhoto(aspect:number){
     this.paint()
     const src=this.renderer.domElement
@@ -924,10 +988,7 @@ export class RoomView {
   resetView() {
     this.camera.fov=HOME_FOV
     this.camera.updateProjectionMatrix()
-    this.want.az = nearestAz(this.az, Math.PI / 4)
-    this.want.pol = this.basePol
-    this.want.radius = this.baseRadius
-    this.want.tgt.copy(TARGET)
+    this.cam.toOverview({ az: Math.PI / 4, pol: this.basePol, radius: this.baseRadius, tgt: TARGET.clone() }, this._inspect ? 'free' : 'overview')
     this.dirty = true
   }
 
@@ -940,6 +1001,10 @@ export class RoomView {
     this.dirty = true
   }
 
+  /**
+   * Frame a piece of furniture. Where to look from, how close, and what to keep clear come from the registry (assets.ts
+   * `viewFor`); the controller does the flying, remembers where the camera was, and `returnToRoom` goes back.
+   */
   focus(id: string) {
     const a = ANCHORS[id]
     let p: THREE.Vector3 | null = this.anchorsKit.get(id)?.clone() ?? (a ? new THREE.Vector3(...a) : null)
@@ -947,36 +1012,55 @@ export class RoomView {
     if (o) p = o.position.clone()
     if (id === 'pet') p = new THREE.Vector3(this.pet.position.x, 0.6, this.pet.position.z)
     if (!p) return
-    // Look slightly below the object so it sits in the upper part of the screen.
-    this.want.tgt.copy(p).add(new THREE.Vector3(0, -0.35, 0))
-    if(['computer','records','wall','diary','calendar'].includes(id)){
-      // Someone sitting at the desk is between the camera and the screen when it looks straight on; look past their shoulder.
-      const atDesk=id==='computer'&&!!this.seating?.seated&&this.seating.spec?.key===DESK_SEAT.key
-      this.want.az=nearestAz(this.az,atDesk?.62:.08)
-      this.want.tgt.copy(p)
-      this.want.radius=this.camera.fov>45?1.85:2.65
-      // The deck sits between the window and the record crate; frame both so the record's journey is in view.
-      if(id==='records'){this.want.tgt.x+=.1;this.want.tgt.y-=.12;this.want.radius=this.camera.fov>45?2.0:2.75}
-    }else this.want.radius = Math.max(2.4, this.baseRadius * 0.3)
-    this.want.pol = Math.max(this.basePol, 1.05)
+    const kind = id.startsWith('decor:') ? this.data?.decor.find((d) => `decor:${d.id}` === id)?.kind : undefined
+    const spec = viewFor(kind ?? id)
+    // The same framing at a wider lens needs a shorter distance.
+    const lens = Math.tan((HOME_FOV * Math.PI) / 360) / Math.tan((this.camera.fov * Math.PI) / 360)
+    const radius = spec.radius !== undefined ? spec.radius * lens : Math.max(2.4, this.baseRadius * 0.3)
+    // Someone seated at what is being looked at is in the way of a straight-on view: look past their shoulder.
+    const seated = !!spec.seated && !!this.seating?.seated && this.seating.spec?.key === spec.seated.seat
+    const az = seated ? spec.seated!.az : spec.az !== undefined ? spec.az : this.cam.cur.az
+    const look = spec.look ?? [0, 0, 0]
+    const shot: Shot = {
+      mode: seated ? 'shoulder' : 'closeup',
+      id,
+      pose: { az: nearestAz(this.cam.cur.az, az), pol: spec.pol ?? Math.max(this.basePol, 1.05), radius, tgt: p.clone().add(new THREE.Vector3(...look)) },
+      safe: spec.safe,
+      minRadius: spec.minRadius,
+      maxRadius: spec.maxRadius,
+    }
+    this.cam.enter(shot)
+    this.dirty = true
+  }
+
+  /**
+   * Hands-on work with an object (turn a diary page, line up a photo): closer than a closeup, and the owner is hidden so
+   * nothing stands between the player and the thing. The registry's `operate` entry gives the framing.
+   */
+  operate(id: string) {
+    this.focus(id)
+    const op = viewFor(id.startsWith('decor:') ? (this.data?.decor.find((d) => `decor:${d.id}` === id)?.kind ?? id) : id).operate
+    const sh = this.cam.shot
+    if (!op || !sh) return
+    const pose = { ...sh.pose, tgt: sh.pose.tgt.clone() }
+    const lens = Math.tan((HOME_FOV * Math.PI) / 360) / Math.tan((this.camera.fov * Math.PI) / 360)
+    if (op.az !== undefined) pose.az = nearestAz(pose.az, op.az)
+    if (op.pol !== undefined) pose.pol = op.pol
+    if (op.radius !== undefined) pose.radius = op.radius * lens
+    if (op.look) pose.tgt.add(new THREE.Vector3(...op.look))
+    this.cam.enter({ ...sh, mode: 'operate', pose, minRadius: op.minRadius, maxRadius: op.maxRadius, hideAvatar: true })
     this.dirty = true
   }
 
   /** Sets the camera instantly (used by the visitor intro). */
   jump(az: number, pol: number, radius: number, tgt: THREE.Vector3) {
-    this.az = this.want.az = az
-    this.pol = this.want.pol = pol
-    this.radius = this.want.radius = radius
-    this.tgt.copy(tgt)
-    this.want.tgt.copy(tgt)
+    this.cam.jump({ az, pol, radius, tgt }, this._inspect ? 'free' : 'overview')
+    this.cam.dropReturn()
     this.dirty = true
   }
 
   flyTo(az: number, pol: number, radius: number, tgt: THREE.Vector3) {
-    this.want.az = az
-    this.want.pol = pol
-    this.want.radius = radius
-    this.want.tgt.copy(tgt)
+    this.cam.flyTo({ az, pol, radius, tgt })
     this.dirty = true
   }
 
@@ -1016,11 +1100,12 @@ export class RoomView {
       this.panBy(dx, dy)
     } else if (this.pointers.size === 1) {
       const k = 0.0075
-      this.want.az -= dx * k
-      this.az -= dx * k
-      this.want.pol = clamp(this.want.pol - dy * k, 0.45, 1.35)
+      const was = { az: this.want.az, pol: this.want.pol }
+      this.cam.rotate(-dx * k, -dy * k)
+      // Dragging turns the picture as you move, not after it: the eased pose follows at once, up to what the mode allows.
+      this.az += this.want.az - was.az
       this.pol = this.want.pol
-      this.vAz = (-dx * k) / 0.016
+      this.vAz = ((this.want.az - was.az) / 0.016)
       this.dirty = true
     } else if (this.pointers.size === 2) {
       const [a, b] = [...this.pointers.values()] as [{ x: number; y: number }, { x: number; y: number }]
@@ -1048,7 +1133,7 @@ export class RoomView {
       if (dbl && !this.hitId(e) && this.focusPoint(e)) this.lastTap.t = 0
       else this.tap(e)
     } else if (this.pointers.size === 0) {
-      this.want.az += Math.max(-0.5, Math.min(0.5, this.vAz * 0.12))
+      this.cam.rotate(Math.max(-0.5, Math.min(0.5, this.vAz * 0.12)))
     }
     if (this.pointers.size < 2) this.pinch = 0
   }
@@ -1241,9 +1326,11 @@ export class RoomView {
       const base = (l.userData.base as number) ?? 1
       const flick = l.userData.flicker ? 1 + Math.sin(performance.now() / 120) * 0.05 : 1
       // Lamps keep a low ember in daylight so the room never loses its warm pools.
-      l.intensity = Number(this.lampsOn) * base * (0.3 + 0.7 * n) * 1.7 * flick
+      // A lamp whose stand is fading (it is between the camera and what is being looked at) gives less light and glow.
+      const seen = this.fadeOf(l)
+      l.intensity = Number(this.lampsOn) * base * (0.3 + 0.7 * n) * 1.7 * flick * (0.35 + 0.65 * seen)
       const halo = l.userData.halo as THREE.Sprite | undefined
-      if (halo) (halo.material as THREE.SpriteMaterial).opacity = Number(this.lampsOn) * (0.06 + 0.5 * n)
+      if (halo) (halo.material as THREE.SpriteMaterial).opacity = Number(this.lampsOn) * (0.06 + 0.5 * n) * seen
     }
     for (const g of this.ctx.glows) g.mat.emissiveIntensity = lerp(g.day, g.night)
     if (this.dust) (this.dust.material as THREE.PointsMaterial).opacity = lerp(0.11, 0.34)
@@ -1425,16 +1512,105 @@ export class RoomView {
     this.camera.aspect = w / h
     // Portrait screens stand farther back (and look more from above) to fit the whole room.
     const asp = w / h
-    const old = this.baseRadius
     this.baseRadius = Math.max(7.2, 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp))
-    const oldPol = this.basePol
     this.basePol = asp < 0.8 ? 1.02 : 1.30
-    if (Math.abs(this.want.radius - old) < 0.01) this.want.radius = this.baseRadius
-    if (Math.abs(this.radius - old) < 0.01) this.radius = this.baseRadius
-    if (Math.abs(this.want.pol - oldPol) < 0.01) this.want.pol = this.basePol
-    if (Math.abs(this.pol - oldPol) < 0.01) this.pol = this.basePol
+    this.cam.rebase({ radius: this.baseRadius, pol: this.basePol })
     this.camera.updateProjectionMatrix()
     this.dirty = true
+  }
+
+  /** Boxes of what can stand between the camera and what it looks at. Rebuilt only when the room is. */
+  private occluders(): Occluder[] {
+    if (!this.occluderCache) {
+      const list: { id: string; obj: THREE.Object3D; box: THREE.Box3 }[] = []
+      this.root.updateMatrixWorld(true)
+      this.dynamic.updateMatrixWorld(true)
+      for (const [id, obj] of this.objects) if (id.startsWith('decor:')) list.push({ id, obj, box: new THREE.Box3().setFromObject(obj) })
+      for (const n of BIG_FURNITURE) {
+        const obj = this.furniture?.getObjectByName(n)
+        if (obj) list.push({ id: n, obj, box: new THREE.Box3().setFromObject(obj) })
+      }
+      this.occluderCache = list
+    }
+    const out: Occluder[] = this.occluderCache
+    // The owner stands (or sits) where they are now, so their box is made fresh: a person is about 0.5 wide.
+    const a = this.avatar
+    if (a?.group.visible && this.cam.mode !== 'follow' && this.cam.mode !== 'tryon') {
+      const p = a.position
+      return [...out, { id: 'avatar', box: new THREE.Box3(new THREE.Vector3(p.x - 0.28, 0, p.z - 0.28), new THREE.Vector3(p.x + 0.28, ROOM_PERSON_HEIGHT + 0.1, p.z + 0.28)) }]
+    }
+    return out
+  }
+
+  /** Where the camera may be when it is inside the room. */
+  private roomBox(): THREE.Box3 {
+    const east = this.data?.house === 'villa' ? 8.4 : 5.9
+    return new THREE.Box3(new THREE.Vector3(0.2, 0.2, 0.2), new THREE.Vector3(east, 2.55, 5.9))
+  }
+
+  /**
+   * What is between the camera and what it looks at becomes see-through, and solid again when it is not. Materials are
+   * copied the first time (the models share theirs), and the copies are the room's to dispose of.
+   */
+  private fadeBlockers(blocked: string[], dt: number) {
+    const want = new Set(blocked)
+    const objs = new Map<string, THREE.Object3D>()
+    for (const o of this.occluderCache ?? []) objs.set(o.id, o.obj)
+    for (const id of want) {
+      const o = objs.get(id)
+      if (o && !this.fades.has(o)) this.fades.set(o, 1)
+    }
+    for (const [o, v] of this.fades) {
+      const isBlocked = [...want].some((id) => objs.get(id) === o)
+      const goal = isBlocked ? FADE_TO : 1
+      const next = this.opts.reduceMotion ? goal : v + (goal - v) * Math.min(1, dt * 9)
+      const value = Math.abs(next - goal) < 0.01 ? goal : next
+      if (value !== v) {
+        this.setObjectAlpha(o, value)
+        this.fades.set(o, value)
+        this.applyLight()
+        this.dirty = true
+      }
+      if (value === 1 && !isBlocked) this.fades.delete(o)
+    }
+  }
+
+  /** 1 unless the object this light belongs to is currently faded for the camera. */
+  private fadeOf(o: THREE.Object3D): number {
+    if (!this.fades.size) return 1
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+      const v = this.fades.get(p)
+      if (v !== undefined) return v
+    }
+    return 1
+  }
+
+  private setObjectAlpha(o: THREE.Object3D, a: number) {
+    // Nearly gone is gone: a ghost of a lamp stand laid over the person is worse than the lamp being absent for a moment.
+    o.visible = a > 0.1
+    o.traverse((n) => {
+      const m = n as THREE.Mesh
+      if (!m.isMesh) return
+      const mats = Array.isArray(m.material) ? m.material : [m.material]
+      const own = mats.map((mat) => {
+        const mm = mat as THREE.MeshStandardMaterial
+        if (!mm.userData.fadeCopy) {
+          const c = mm.clone()
+          c.userData = { ...mm.userData, fadeCopy: true, roomOwned: true, solidTransparent: mm.transparent, solidDepthWrite: mm.depthWrite }
+          // A lit lampshade or a screen is driven by day and night through ctx.glows: the copy takes over from the original.
+          for (const g of this.ctx.glows) if (g.mat === mm) g.mat = c
+          return c
+        }
+        return mm
+      })
+      m.material = Array.isArray(m.material) ? own : own[0]!
+      for (const mm of own) {
+        mm.opacity = a
+        mm.transparent = a < 0.99 || !!mm.userData.solidTransparent
+        mm.depthWrite = a > 0.95 ? (mm.userData.solidDepthWrite as boolean) : false
+        mm.needsUpdate = true
+      }
+    })
   }
 
   private loop = () => {
@@ -1462,28 +1638,25 @@ export class RoomView {
       if (sh.uniforms.uWind) sh.uniforms.uWind.value = t
     }
 
-    if(this.following && this.avatar && !this.returnPose && !this.decorMode){this.want.tgt.copy(this.avatar.position);this.want.tgt.y=.62}
-    // Camera easing.
-    const k = 1 - Math.exp(-dt * 7)
+    // Camera: the controller eases the pose, keeps it inside the room and clear of furniture, and says what is in the way.
     const before = [this.az, this.pol, this.radius, this.tgt.x, this.tgt.y, this.tgt.z]
-    this.az += (this.want.az - this.az) * k
-    this.pol += (this.want.pol - this.pol) * k
-    this.radius += (this.want.radius - this.radius) * k
-    this.tgt.lerp(this.want.tgt, k)
-    const camChanged = before.some((v, i) => Math.abs(v - [this.az, this.pol, this.radius, this.tgt.x, this.tgt.y, this.tgt.z][i]!) > 1e-5)
-    const sp = Math.sin(this.pol)
+    const nowMs = performance.now()
     // A room you are standing in never holds perfectly still. Two slow sines (one for the drift, one
     // for the breath) are enough to stop the shot from reading as a screenshot.
-    const nowMs = performance.now()
     const drift = Math.sin(nowMs * 0.00021) * 0.0135 + Math.sin(t * 0.00057) * 0.004
     const breath = Math.sin(nowMs * 0.00034) * 0.006
-    const az = this.az + drift
-    this.camera.position.set(this.tgt.x + this.radius * sp * Math.sin(az), this.tgt.y + this.radius * Math.cos(this.pol) + breath, this.tgt.z + this.radius * sp * Math.cos(az))
+    this.cam.reduceMotion = !!this.opts.reduceMotion
+    const frame = this.cam.update(dt, { occluders: this.occluders(), room: this.roomBox(), owner: this.avatar?.group.visible ? this.avatar.position : null, azExtra: drift })
+    const camChanged = before.some((v, i) => Math.abs(v - [this.az, this.pol, this.radius, this.tgt.x, this.tgt.y, this.tgt.z][i]!) > 1e-5) || this.cam.shifting
+    this.camera.position.copy(frame.position)
+    this.camera.position.y += breath
+    this.fadeBlockers(frame.blocked, dt)
+    if (this.avatar && this.mode === 'home' && this.data?.outfit !== 'hidden') this.avatar.group.visible = !this.cam.hidesAvatar
     const ceiling=this.shell?.group.getObjectByName('interior-ceiling')
     if(ceiling){
       // A cutaway room has no ceiling: keeping it only for the inside-the-room camera stops it from
       // swallowing the top third of the frame.
-      ceiling.visible=this.mode==='home'&&this.radius<3.4
+      ceiling.visible=this.mode==='home'&&frame.radius<3.4
     }
     this.camera.lookAt(this.tgt)
     this.pipeline?.setFocus(this.radius)
@@ -1630,10 +1803,6 @@ function clamp(v: number, a: number, b: number) {
 }
 
 /** The equivalent of `target` (mod 2π) that is closest to `current`, so reset turns the short way. */
-function nearestAz(current: number, target: number) {
-  const tau = Math.PI * 2
-  return target + Math.round((current - target) / tau) * tau
-}
 
 export function disposeTree(root: THREE.Object3D) {
   const materials = new Set<THREE.Material>()

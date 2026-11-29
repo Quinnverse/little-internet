@@ -32,6 +32,31 @@ export type Asset = {
   load: 'embedded' | 'fetched'
   /** The older model to use if this one is missing: its name in the embedded set. */
   fallback?: string
+  /** How the camera frames it up close. Without one, the default closeup is used. */
+  view?: ViewSpec
+}
+
+/**
+ * How the camera looks at one piece of furniture, in room metres. Everything the camera needs to frame a thing lives here,
+ * so no piece has a camera of its own: the controller (camera.ts) reads this and does the rest.
+ */
+export type ViewSpec = {
+  /** Which side to look from, as an azimuth (0 looks along -z toward the back wall). Without it the view keeps its angle. */
+  az?: number
+  /** Pitch. Without it, the overview's pitch (at least 1.05). */
+  pol?: number
+  /** Distance when the lens is the home's 44 degrees; it is scaled for other lenses so the framing stays the same. */
+  radius?: number
+  /** Added to the object's anchor to get the point looked at. */
+  look?: [number, number, number]
+  /** Distance to keep from other furniture. */
+  safe?: number
+  minRadius?: number
+  maxRadius?: number
+  /** Looked at from a seat that belongs to it (the owner is sitting there): the angle that clears their shoulder. */
+  seated?: { seat: string; az: number }
+  /** Hands-on work (turning a diary page, framing a photo): the camera comes closer and the owner is hidden. */
+  operate?: Pick<ViewSpec, 'az' | 'pol' | 'radius' | 'look' | 'minRadius' | 'maxRadius'>
 }
 
 const KAYKIT_FURNITURE: Source = { pack: 'KayKit Furniture Bits 1.0', author: 'Kay Lousberg', licence: 'CC0-1.0', url: 'https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0' }
@@ -57,6 +82,20 @@ export const ASSETS: Asset[] = [
   { id: 'animation.people', type: 'animation', file: 'people/animations.glb', source: KAYKIT_PEOPLE, size: [0, 0, 0], load: 'fetched' },
 ]
 
+/**
+ * The room's own furniture and its hotspots, framed. Keys are the ids the room uses for picking (`computer`, `diary`...).
+ * These are the numbers that used to be written into the view's `focus`; the shots are unchanged, only moved here.
+ */
+export const VIEWS: Record<string, ViewSpec> = {
+  computer: { az: 0.08, radius: 2.65, seated: { seat: 'builtin:desk-chair', az: 0.62 }, operate: { radius: 1.5, minRadius: 0.9 } },
+  records: { az: 0.08, radius: 2.75, look: [0.1, -0.12, 0], operate: { radius: 1.7, minRadius: 1.0 } },
+  wall: { az: 0.08, radius: 2.65 },
+  diary: { az: 0.08, radius: 2.65, operate: { pol: 1.2, radius: 1.5, minRadius: 0.9 } },
+  calendar: { az: 0.08, radius: 2.65 },
+}
+/** Kinds that have no entry fall back to this: close enough to see them, from where the camera already is. */
+export const DEFAULT_VIEW: ViewSpec = { radius: 2.4, look: [0, -0.35, 0], safe: 0.2 }
+
 const byId = new Map(ASSETS.map((a) => [a.id, a]))
 export const assetById = (id: string): Asset | undefined => byId.get(id)
 
@@ -67,6 +106,9 @@ export const DECOR_ASSET: Partial<Record<DecorKind, string>> = {
   stool: 'furniture.stool',
   cactus: 'furniture.cactus',
 }
+
+/** The view for a hotspot id or a decor kind. */
+export const viewFor = (id: string): ViewSpec => VIEWS[id] ?? (assetForDecor(id as DecorKind)?.view) ?? DEFAULT_VIEW
 
 export const assetForDecor = (kind: DecorKind): Asset | undefined => {
   const id = DECOR_ASSET[kind]
