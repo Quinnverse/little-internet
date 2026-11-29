@@ -22,3 +22,9 @@ Evidence kinds: U unit, P protocol script, B headless browser (software GL, synt
 - [ ] 15 World change while away (growth, weather, Boo notes), advent calendar, Together Space, community
 - [ ] 16 Website editor free layout (V5.2 failures), old browser scripts rerun
 - [ ] 17 Worker inference and adaptive rate (needs a real device to mean anything)
+- [x] 18 Animated people from licensed assets, pipeline and fallback (U: 7; B: loads, plays, stands on the floor)
+- [x] 19 Hall mirror: choose from five people, saved privately, used at home and outdoors (U: 9; B: desktop and phone)
+- [ ] 20 Furniture from KayKit Furniture Bits to match the people (anchors, hotspots, visitor bundle)
+- [ ] 21 People do things at home: sit on the armchair, read, lie down, pick up (animations exist, nothing triggers them)
+- [ ] 22 Game UI for bag, map, settings, loading and transitions (only the mirror is done)
+- [ ] 23 Render quality tiers (AO, bloom, reflections) with measured cost

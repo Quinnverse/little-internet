@@ -10,15 +10,20 @@ scene, light that does most of the work, and nothing that looks like an office t
 (Heartopia, The Sims 4, Animal Crossing, Sky) set the **mood and the amount of life per screen**, not the shapes: we do not
 copy their art, and we cannot reach their level of finish with generated geometry.
 
-**An honest ceiling.** Everything outdoors is built from primitives and a procedural canvas texture (no image, model or font
+**Authored assets are now in.** The people are KayKit Adventurers (CC0), cleaned and cut down by `scripts/assets/build-people.mjs`.
+KayKit's furniture and Halloween packs are CC0 and look right beside them (checked in a render), so they are the intended source
+for the rest of the furniture and the Halloween theme. A single maker per category is deliberate: mixing makers is what makes a
+scene look pasted together. Poly Haven and ambientCG models are photoscans and do not match this look.
+
+**What is still generated.** Everything outdoors is built from primitives and a procedural canvas texture (no image, model or font
 files), so it reads as stylised low-poly. A step up in finish needs authored, licensed models and textures (trees, props,
 buildings, a character with real faces and clothes) or an artist. That is not something this environment can produce, and it
 is the main reason the world will not match the references yet.
 
 ## Proportions and camera
 
-- 1 unit is about 1 m. The avatar's head is centred at about 1.0 and its top is about 1.2 (`room3d/avatar.ts`): a small,
-  rounded figure. Arches are 3.1 to the top of the post, lamp posts 2.2 to 2.6, benches 0.5 to the seat
+- 1 unit is about 1 m. People are fitted to a measured height (`fitScale` on the posed skin): 1.25 outdoors, 0.95 indoors where
+  an armchair is about 0.95. (The old capsule figure was about 1.2.) Arches are 3.1 to the top of the post, lamp posts 2.2 to 2.6, benches 0.5 to the seat
   (`room3d/outdoor.ts`). So the figure is about a third of an arch's height. That is deliberate-looking in the screenshots (a
   small person in a big, quiet place) but it was not a decision anyone made; if the world should feel more intimate, either
   the avatar grows or the arches, lamps and trees shrink.

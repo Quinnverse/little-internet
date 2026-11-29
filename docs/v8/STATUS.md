@@ -24,6 +24,8 @@ real phone, a real GPU, a real webcam, a real hand, or Safari.** Where a number 
 | Outdoor scenery pass (`room3d/scenery.ts`) | Grass texture instead of a flat colour; bushes (some flowering), flower drifts on stems, rocks, pines and birches in a belt, all in drifts and kept off paths, arches and seats; shared wind; garden: lily pads, lotus, stone lanterns; lawn: wooden deck and bunting; plaza: two empty market stalls and a notice board with blank paper. Night light is neutral blue-grey instead of violet; path stones and rocks are warm grey. See `ART_BIBLE.md`. | Screenshots at night on desktop and phone of garden, lawn and plaza, looked at after each change. Found and fixed from the screenshots: near-black ground, blue stones, white-glowing flowers that lost their colour. **Still low-poly programmer art; not close to the reference games. Day-time scenes were not re-reviewed after this pass.** |
 | Where new furniture goes (`bestFreeCell`) | New furniture is placed by height: not behind something taller, not hiding something shorter, off the cut-off front row. Replaces the first-free-cell rule for every kind, not only the jar. | 7 unit tests; in the demo home the jar landed in clear view without moving anything. Only placement of new items changed; moving existing items is unchanged, and there is no ghost preview or undo yet. |
 | Coming back (`core/welcome.ts`, `WelcomeBack.tsx`, `visits.ts`) | The home greets you with up to three true lines: how long it has been, a date you wrote that is today, a post of yours from a year ago today, the season if it really changed, the jar if you have fireflies. No streaks, nothing missed, nothing claimed about friends; lines from the house or world are marked as such. The last visit is kept on this device only. A demo clock (`?demoNow=2027-03-01T10:00` in the address) changes what is shown and never writes the real record. | 18 unit tests (including that none of the forbidden words can appear and that the demo clock leaves the record alone); headless browser with the demo clock: first visit says nothing, seven months later says so, the real record is untouched; card checked at 390 px and 1280 px. **This is a greeting, not yet a reason to return**: nothing grows or changes while you are away except the season and the date. Plant growth, weather, Boo notes, hidden objects, advent calendar are not built. |
+| Animated people (`room3d/people.ts`, `avatar.ts`, `scripts/assets/build-people.mjs`) | The capsule figure is replaced by real people from KayKit Adventurers (CC0, Kay Lousberg): faces, hands, clothes, a 41-bone skeleton and 21 animations (idle, walk, run, sit down / sit / stand up, lie down, cheer, pick up, interact...). Weapons, hats and capes were stripped; five people share one animation file. About 66 KB per person and 284 KB of animations on the wire (brotli), fetched after the first screen. The capsule stays as the fallback if the files do not load. | Pipeline measured at each step (see below). Headless browser: model loads, plays `idle`, stands with feet on the ground at the intended height (1.24 against 1.25), tracks bound 123/123 on every person. Screenshots at home and in the yard. 7 unit tests on which animation plays when. **Sitting, lying and picking things up exist as animations but nothing at home triggers them yet.** |
+| The hall mirror (`Mirror.tsx`, `room3d/mirror.ts`, `core/look.ts`) | Decorate > Hall mirror opens a full-screen mirror: one person facing you, drag to turn, arrows or dots or arrow keys to change, "This is me" keeps it, Esc leaves everything as it was. The choice is private and is used at home and outdoors; other people on the plaza only ever see one of two colours. Homes made before the mirror keep their two people. Own chunk (about 3 KB). First use of the new dark game tokens (`--gm-*`). | 9 unit tests (including that the choice is not in the public projection). Headless browser, desktop and a 390 px phone: Next/Previous/dots, wrap-around, Esc does not save, saving persists and the home shows the new person; all controls on screen, smallest tap target 44 px. Found and fixed by using it: the 3D canvas covered the arrows, then the frame's drag capture swallowed the arrow clicks. **There is no mirror object in the 3D room yet; it is opened from the Decorate tray. No hairstyles or accessories: the pack has none that can be separated, so only the five whole people are offered.** |
 | Preview deployment | `deploy/compose.v8.yaml`, `deploy-v8.sh`, `rollback-v8.sh`, `docs/v8/DEPLOY.md`: own names (li-v8, port 18091), nothing shared with v3; a vhost that passes WebSocket upgrades for `/presence`. | Scripts parse (`bash -n`). The runtime layout of the image was reproduced and served (health and WebSocket work). **The image was never built and nothing was deployed**: podman here has no `conmon`, there is no nginx, no SSH key, and `preview-little.quinnverse.tech` has no DNS record yet. See `DEPLOY.md`. |
 
 ### Loading numbers (headless, 10 Mbps emulated, service worker blocked, local server)
@@ -98,10 +100,28 @@ camera panel sat under the title block and its "Use camera" button could not be 
 hill tests fed hands through a test hook and never pressed the button. It is fixed and checked by hit-testing the real
 button on both viewports, and the restart benchmark now starts the camera through the real button.
 
+**Not done from the latest brief, said plainly:** the room's furniture is still the earlier Blender set and is now the odd one
+out next to the new people (KayKit Furniture Bits is CC0 and renders well beside them; swapping the room's pieces touches fixed
+anchors, hotspots and the visitor bundle and was not started); no new bag, map, settings, loading or transition screens (only
+the mirror uses the new tokens); no diary, photo wall, record player, camera or CRT redesign; no quality tiers, ambient
+occlusion, bloom or reflections; no Worker inference; no growth, weather or Boo notes; no website editor work; no Together
+Space or community; no new gestures.
+
 Known visual gaps: the jar's default spot (nearest the middle of the floor) can sit behind the armchair in the demo home;
 you tap a free tile to move it, but a smarter default is not done.
 Also: the bottom hint text is hard to read where an arch glows behind it; the lantern garden and lawn have
 not been reviewed as closely as the plaza, yard and hill.
+
+## Asset pipeline numbers (people)
+
+| Step | Size |
+| --- | --- |
+| Five characters as downloaded | about 3.6 MB each |
+| After removing gear and keeping 21 of 76 animations, per person | about 2.3 MB (the animations were still in the file: `dispose()` on an animation leaves its samplers and keyframe data behind) |
+| Animations stored once, bodies without animations | 780 KB + 5 x 160 KB = 1.6 MB raw; 284 KB + 67 KB on the wire for the first person, 67 KB for each further one |
+
+The server now compresses `.glb` (it did not before). The source packs are not in the repository; `docs/LICENSES.md` has the
+licence text read, the changes made and the sources that were reachable and not (Kenney and poly.pizza answered 403).
 
 ## Found and fixed this round (not by tests)
 

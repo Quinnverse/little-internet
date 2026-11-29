@@ -272,3 +272,26 @@ was fixed and says why.
 
 **Not verified.** Everything above is headless Chromium with software GL. Nothing here has been seen on a real phone, and
 the preview is still not deployed (no server access from the sandbox).
+
+## 2026-11-29 (later) — real assets, and a mirror
+
+**The brief said to stop calling programmer art a ceiling.** Kiro tested what could be reached from the sandbox (Poly Haven,
+Quaternius, GitHub, OpenGameArt and ambientCG answered; Kenney and poly.pizza returned 403), found KayKit's packs on GitHub, and
+read each LICENSE.txt (GitHub's own licence field said NOASSERTION, so the text was read instead of assumed). Adventurers,
+Furniture Bits and Halloween Bits are CC0.
+
+**A size problem that had a surprising cause.** Five characters came to 18 MB. The first guess was that the animations were the
+weight; measuring showed 584 KB of animation and 1.3 MB of accessors that nothing referred to. Disposing an animation in
+gltf-transform leaves its samplers and keyframe data in the file, so "removed" animations were still being written. After
+dropping samplers and channels too, plus storing the animations once for all five people (the skeleton names are identical,
+checked by hash), the first person costs about 350 KB on the wire and each further one 67 KB.
+
+**Looking again.** The first integrated person was half under the floor (the model's origin is not at its feet and the static
+bounding box of a skinned mesh is the bind pose); a probe in the page measured feet at -0.56 and the fix was checked as
+feet at 0.000, height 1.24. In the home the person was larger than the armchair, so indoor height is now a separate 0.95.
+
+**Using the mirror found two bugs tests would not.** The 3D canvas covered the arrows; then the frame's pointer capture swallowed
+their clicks. Both were found by driving the real controls.
+
+**Not done, and said so.** The furniture is now the mismatched part of the room; nothing at home makes the new people sit, read
+or lie down yet; no other screens were redesigned. Nothing was seen on a real phone.
