@@ -80,6 +80,9 @@ export function perfSnapshot() {
   }
 }
 
+/** True once an event with this name has been recorded (cheap, for scripts that poll). */
+export const perfHas = (name: string): boolean => PERF_ENABLED && events.some((e) => e.name === name)
+
 if (PERF_ENABLED && typeof window !== 'undefined') {
-  ;(window as unknown as { __liPerf?: unknown }).__liPerf = { snapshot: perfSnapshot, reset: perfReset, event: perfEvent, sample: perfSample, count: perfCount }
+  ;(window as unknown as { __liPerf?: unknown }).__liPerf = { snapshot: perfSnapshot, reset: perfReset, has: perfHas, event: perfEvent, sample: perfSample, count: perfCount }
 }

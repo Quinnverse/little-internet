@@ -132,6 +132,7 @@ export class CameraSession {
       return
     }
     this.running = true
+    perfEvent('tracker-kind', { kind: 'main' })
     perfEvent('camera-on', { sinceStartMs: Math.round(performance.now() - this.perf.start), delegate: this.tracker?.delegate })
     document.addEventListener('visibilitychange', this.onVis)
     this.cb.onState('on')
