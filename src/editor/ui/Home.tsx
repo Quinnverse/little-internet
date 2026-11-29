@@ -123,6 +123,13 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   const [decorating, setDecorating] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [view, setView] = useState<RoomView | null>(null)
+  /** A short, quiet line when a tap cannot be answered (the way to a chair is blocked). */
+  const [nudge, setNudge] = useState<string | null>(null)
+  useEffect(() => {
+    if (!nudge) return
+    const h = setTimeout(() => setNudge(null), 2800)
+    return () => clearTimeout(h)
+  }, [nudge])
   // Once the room is up and the browser is idle, fetch the hand-tracking files so "Use camera" does not start
   // from zero. Skipped on data saver, slow or cellular connections. It only downloads; no camera is touched.
   const roomUp = view !== null
@@ -412,8 +419,10 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
           onPick={onPick}
           onCell={onCell}
           onView={setView}
+          onBlocked={(_id, why) => setNudge(t(why === 'blocked' ? 'room.blocked' : 'room.nowhere'))}
         />
       )}
+      {nudge && !panel && <p class="room-nudge" role="status">{nudge}</p>}
 
       {perceive&&!panel&&!decorating&&<div class="home-perception">
         <CameraControl mode="boo" immersive softwareRenderer={!!view?.softwareRenderer} hint="Boo" onFace={cue=>view?.pet.faceCue(cue)} onAction={action=>{

@@ -79,6 +79,8 @@ export type SceneProps = {
   onPick: (id: string) => void
   onCell?: (x: number, z: number) => void
   onView?: (v: RoomView | null) => void
+  /** A tap on furniture the owner cannot get to: say so softly instead of doing nothing. */
+  onBlocked?: (id: string, why: 'blocked' | 'nowhere') => void
   /** First-run arrival: show the front of the house at night instead of the room. */
   entrance?: boolean
 }
@@ -130,6 +132,7 @@ export function Scene(props: SceneProps) {
         icon: (id) => iconSvg(HOT_ICON[id] ?? 'book', id.startsWith('memory:') ? 12 : 18),
         onPick: (id) => latest.current.onPick(id),
         onCell: (x, z) => latest.current.onCell?.(x, z),
+        onBlocked: (id, why) => latest.current.onBlocked?.(id, why),
         hotspots: latest.current.hotspots,
         reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onContextLost: () => setProblem('gpu'),
