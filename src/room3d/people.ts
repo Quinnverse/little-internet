@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { INDOOR_K, PERSON_SOURCE_HEIGHT } from './assets.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 
@@ -83,8 +84,8 @@ export function skinnedBounds(scene: THREE.Object3D): THREE.Box3 | null {
   return any ? box : null
 }
 
-/** Indoors the furniture is smaller than the outdoor places' fixtures: an armchair is about 0.95 high, so a person is too. */
-export const ROOM_PERSON_HEIGHT = 0.95
+/** Indoors, a person is scaled by the same factor as the furniture, so they fit each other (see INDOOR_K in assets.ts). */
+export const ROOM_PERSON_HEIGHT = PERSON_SOURCE_HEIGHT * INDOOR_K
 
 /** What the body is doing, as far as picking an animation is concerned. */
 export type Doing = { moving: boolean; fast: boolean; pose: 'stand' | 'sit' | 'wave'; reduceMotion: boolean }

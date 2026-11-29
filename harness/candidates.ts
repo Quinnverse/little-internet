@@ -25,8 +25,8 @@ floor.rotation.x = -Math.PI / 2
 floor.receiveShadow = true
 scene.add(floor)
 const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 50)
-cam.position.set(2.6, 2.1, 4.2)
-cam.lookAt(0, 0.7, 0)
+cam.position.set(Number(q.get('camx') ?? 2.6), Number(q.get('camy') ?? 2.1), Number(q.get('camz') ?? 4.2))
+cam.lookAt(0, Number(q.get('look') ?? 0.7), 0)
 
 const loader = new GLTFLoader()
 const load = (url: string) => new Promise<{ scene: THREE.Group; animations: THREE.AnimationClip[] }>((res, rej) => loader.load(url, res, undefined, rej))
@@ -39,7 +39,7 @@ const mixers: THREE.AnimationMixer[] = []
     const g = await load(`${SRC}/furniture/${name}.gltf`)
     g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true } })
     const b = new THREE.Box3().setFromObject(g.scene)
-    g.scene.position.set(x - (b.min.x + b.max.x) / 2 + (b.max.x - b.min.x) / 2, 0, 0)
+    g.scene.position.set(q.get('furnAtOrigin') ? 0 : x - (b.min.x + b.max.x) / 2 + (b.max.x - b.min.x) / 2, 0, 0)
     x += b.max.x - b.min.x + 0.5
     scene.add(g.scene)
   }
@@ -50,7 +50,9 @@ const mixers: THREE.AnimationMixer[] = []
     const g = await load(`${SRC}/people/${ch}.glb`)
     const shared = await load(`${SRC}/people/animations.glb`)
     g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true } })
-    g.scene.position.set(Number(q.get('cx') ?? 0.4), 0, Number(q.get('cz') ?? 1.4))
+    g.scene.position.set(Number(q.get('cx') ?? 0.4), Number(q.get('cy') ?? 0), Number(q.get('cz') ?? 1.4))
+    g.scene.rotation.y = Number(q.get('rot') ?? 0)
+    g.scene.scale.setScalar(Number(q.get('scale') ?? 1))
     scene.add(g.scene)
     const mixer = new THREE.AnimationMixer(g.scene)
     const want = q.get('anim') ?? 'idle'

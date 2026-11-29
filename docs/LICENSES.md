@@ -68,7 +68,16 @@ What was changed: the weapons, shields, tools, hats, helmets and capes were remo
 plays and renamed; geometry was quantised. The scripts that did it are `scripts/assets/build-people.mjs` and the inspection tools
 beside it. The source pack is not in the repository; its path is given to the script.
 
-Considered and not used, with the reason: KayKit's Furniture Bits and Halloween Bits are CC0 too (licence files read) and are the
-likely next step for furniture and the Halloween theme. Kenney and poly.pizza refused downloads from this environment (HTTP 403),
-so nothing from them was checked or used. Poly Haven and ambientCG were reachable; their models are photoscans and would not match
-the stylised look.
+## V8 furniture (checked 2026-11-29 by reading `LICENSE.txt` in the pack)
+
+| Asset | Source | Licence |
+| --- | --- | --- |
+| `assets/models/kk_armchair_pillows.glb`, `kk_lamp_standing.glb`, `kk_chair_stool.glb`, `kk_cactus_medium_A.glb`: the armchair, floor lamp, stool and cactus | **KayKit : Furniture Bits 1.0**, Kay Lousberg, https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0 | **CC0 1.0** (the pack's `LICENSE.txt`; credit requested, not required, and given here: Kay Lousberg, www.kaylousberg.com) |
+
+What was changed: each piece was exported on its own, re-centred on the middle of its floor, and quantised by
+`scripts/assets/build-furniture.mjs`. Every model's source, licence, size and seat anchors are in `src/room3d/assets.ts`, and a
+test fails if an entry has no source or licence. The Blender models they replace stay embedded as the fallback.
+
+Considered and not used, with the reason: KayKit's Halloween Bits are CC0 too (licence file read) and are the likely next step for
+the Halloween theme. Kenney and poly.pizza refused downloads from this environment (HTTP 403), so nothing from them was checked or
+used. Poly Haven and ambientCG were reachable; their models are photoscans and would not match the stylised look.

@@ -6,7 +6,8 @@ import type { Exterior } from './exterior.ts'
 import { LiveScreen } from './builders.ts'
 import { ball, floorRoughness, floorTexture, glowTexture, labelTexture, photoTex, softenTex, WALL_COLORS } from './materials.ts'
 import { buildJarLamp } from './jarlamp.ts'
-import { getModel } from './models.ts'
+import { assetForDecor, INDOOR_K } from './assets.ts'
+import { getModel, hasModel } from './models.ts'
 
 /**
  * The room assembled from the Blender models. Same shapes and pick ids as the code-drawn builders, so the
@@ -640,9 +641,14 @@ const DECOR_MODEL: Record<DecorKind, string> = {
 export function kitDecor(kind: DecorKind, ctx: BuildCtx): THREE.Group {
   if (kind === 'jarlamp') return buildJarLamp(ctx)
   const g = new THREE.Group()
-  const m = need(DECOR_MODEL[kind])
+  // The registry says which model draws this kind. If it is not there (not embedded, failed to parse), the older model is used,
+  // so a home never loses a piece of furniture because an asset is missing.
+  const asset = assetForDecor(kind)
+  const modern = asset && hasModel(asset.file)
+  const m = need(modern ? asset.file : DECOR_MODEL[kind])
+  if (modern) m.scale.setScalar(INDOOR_K)
   g.add(m)
-  if (kind === 'floorlamp') lamp(ctx, g, 0, 1.5, 0, 2.2, '#ffc98a', 6)
+  if (kind === 'floorlamp') lamp(ctx, g, 0, modern ? 2.2 * INDOOR_K : 1.5, 0, 2.2, '#ffc98a', 6)
   registerGlows(g, ctx)
   return g
 }

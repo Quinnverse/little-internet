@@ -21,7 +21,8 @@ export const KIT = [
 const src = process.argv[2] ?? 'assets/review/glb'
 const out = 'assets/models'
 mkdirSync(out, { recursive: true })
-for (const f of readdirSync(out)) if (f.endsWith('.glb')) rmSync(join(out, f))
+// Only the files this script owns: the kk_* furniture is written by build-furniture.mjs and must survive.
+for (const f of readdirSync(out)) if (f.endsWith('.glb') && !f.startsWith('kk_')) rmSync(join(out, f))
 const io = new NodeIO().registerExtensions([KHRMeshQuantization, KHRMaterialsEmissiveStrength])
 let total = 0
 for (const name of KIT) {
