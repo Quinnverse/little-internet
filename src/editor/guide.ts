@@ -27,6 +27,9 @@ export interface GuideStep {
   where: 'room' | 'yard'
   /** Some jobs are a door, not a marker: pressing it moves the whole view instead of opening a panel. */
   go?: 'yard'
+  /** What Boo says in the room when this job becomes current. The card explains; the ghost invites. */
+  sayZh?: string
+  sayEn?: string
 }
 
 const DAY1: GuideStep[] = [
@@ -38,6 +41,8 @@ const DAY1: GuideStep[] = [
     hintZh: '点窗边那圈光。屋里亮一点还是暗一点，都听你的。',
     hintEn: 'Tap the ring by the window. Bright or dim — your call.',
     where: 'room',
+    sayZh: '窗边有点闷。推开一点，光就进来了。',
+    sayEn: 'It is stuffy by the glass. Open it a little.',
   },
   {
     id: 'diary',
@@ -47,6 +52,8 @@ const DAY1: GuideStep[] = [
     hintZh: '手账只写给自己看。一句天气，一件小事，都算。',
     hintEn: 'The notebook is yours alone. One line is enough.',
     where: 'room',
+    sayZh: '桌子空着。写一句就够，不用写给谁看。',
+    sayEn: 'The desk is empty. One line is enough.',
   },
   {
     id: 'pet',
@@ -56,6 +63,8 @@ const DAY1: GuideStep[] = [
     hintZh: 'Boo 一直待在屋子中间，点它就说话。',
     hintEn: 'Boo waits in the middle of the room. Tap it to talk.',
     where: 'room',
+    sayZh: '我在这儿。点我一下就行。',
+    sayEn: 'I am right here. Tap me.',
   },
   {
     id: 'outside',
@@ -65,6 +74,8 @@ const DAY1: GuideStep[] = [
     hintZh: '门就在屋子正面。走出去，风是暖的。',
     hintEn: 'The door faces you. Outside, the air is warm.',
     where: 'room',
+    sayZh: '外面的风是暖的。出去看看？',
+    sayEn: 'The air outside is warm. Shall we?',
     go: 'yard',
   },
   {
@@ -75,6 +86,8 @@ const DAY1: GuideStep[] = [
     hintZh: '地图上每一块牌子都能去。慢慢看，不着急。',
     hintEn: 'Every sign on the map leads somewhere. Take your time.',
     where: 'yard',
+    sayZh: '广场那块牌子，能看见别处。',
+    sayEn: 'The sign on the plaza shows other places.',
   },
 ]
 
@@ -88,6 +101,8 @@ const DAY2: GuideStep[] = [
     hintZh: '墙上那些小夹子一直空着。钉一张，屋子就有你的痕迹了。',
     hintEn: 'The little pegs on the wall have been waiting. One photo is enough.',
     where: 'room',
+    sayZh: '墙上那些小夹子，空了好久了。',
+    sayEn: 'Those little pegs have been empty a while.',
   },
   {
     id: 'records',
@@ -97,6 +112,8 @@ const DAY2: GuideStep[] = [
     hintZh: '唱片机在窗边。挑一张，让屋子有点声音。',
     hintEn: 'The player sits by the window. Pick one and let the room have a voice.',
     where: 'room',
+    sayZh: '放一张吧。屋子太安静了。',
+    sayEn: 'Put one on. The room is too quiet.',
   },
   {
     id: 'calendar',
@@ -106,6 +123,8 @@ const DAY2: GuideStep[] = [
     hintZh: '生日、搬家那天、或者只是今天。记下来就会有人记得。',
     hintEn: 'A birthday, the day you moved in, or just today. Written down, it is remembered.',
     where: 'room',
+    sayZh: '把今天记下来？以后会想看的。',
+    sayEn: 'Keep today? You will want it later.',
   },
 ]
 

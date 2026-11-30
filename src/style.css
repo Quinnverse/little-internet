@@ -1817,3 +1817,8 @@ body:has(.sheet) .guide, body:has(.sheet) .guide-ring, body:has(.sheet) .guide-a
 .guide-done .guide-spark { grid-area: spark; align-self: start; margin-top: 2px; animation: gkPop .32s ease both; }
 .guide-done-txt { grid-area: text; }
 .guide-done .guide-go { grid-area: go; justify-self: stretch; text-align: center; margin: 4px 0 0; }
+
+/* Boo speaking in the room. The bubble's own look is set inline in view.ts (a class-based one refused to paint
+   over the canvas); these rules only decide when it must keep quiet. */
+body:has(.sheet) .boo-say, body:has(.worldmap) .boo-say, body:has(.atelier) .boo-say { opacity: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .boo-say { transition: none !important; } }

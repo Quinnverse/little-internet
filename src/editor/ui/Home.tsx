@@ -263,6 +263,25 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
     }
   }, [panel?.kind])
 
+  // Boo speaks the guide in the room itself. The card says what, the ghost says it in its own voice, over its own head.
+  // A line that arrives before the room exists is held, not dropped: the first frame of the room should already speak.
+  const pendingSay = useRef<string | null>(null)
+  useEffect(() => {
+    const onSay = (e: Event) => {
+      const text = (e as CustomEvent<{ text?: string }>).detail?.text
+      if (!text) return
+      if (view) view.say(text)
+      else pendingSay.current = text
+    }
+    window.addEventListener('li-guide-say', onSay)
+    return () => window.removeEventListener('li-guide-say', onSay)
+  }, [view])
+  useEffect(() => {
+    if (!view || !pendingSay.current) return
+    view.say(pendingSay.current)
+    pendingSay.current = null
+  }, [view])
+
   const onPick = (id: string) => {
     view?.pet.nudge()
     if (decorating) {
