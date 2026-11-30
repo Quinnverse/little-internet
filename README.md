@@ -107,6 +107,15 @@ deploy/         Docker, nginx, backup/restore       scripts/      e2e, live chec
 .kiro/          steering, specs (web-atelier, room3d, site-core, ...), hooks
 ```
 
+## Also from Quinnverse
+
+Other things built in the same studio, all browser-first:
+
+- **Tingmo** — paste a passage, hear it read line by line with the current line highlighted. No account: https://tingmo.quinnverse.tech/ (English: https://tingmo.quinnverse.tech/en/)
+- **Cloze Recitation** — paste a passage, get fill-in-the-blank drills; missed blanks keep coming back until you answer them five times. No account: https://clozerecitation.quinnverse.tech/ (English: https://clozerecitation.quinnverse.tech/en/)
+- **JobOS** — a job-application workspace for applications, follow-ups and interview notes: https://jobs.quinnverse.tech/
+- Studio: https://quinnverse.tech/
+
 ## License
 
-MIT, see [LICENSE](./LICENSE). Third-party licences and asset provenance: [docs/LICENSES.md](docs/LICENSES.md).
+MIT, see [LICENSE](./LICENSE). Third-party licences and asset provenance: [docs/LICENSES.md](./docs/LICENSES.md).
