@@ -6,6 +6,7 @@ import type { Exterior } from './exterior.ts'
 import { LiveScreen } from './builders.ts'
 import { ball, floorRoughness, floorTexture, glowTexture, labelTexture, photoTex, softenTex, WALL_COLORS } from './materials.ts'
 import { buildJarLamp } from './jarlamp.ts'
+import { buildHeartKeepsake } from '../gesture/heartModel.ts' // gesture: heart keepsake
 import { assetForDecor, INDOOR_K } from './assets.ts'
 import { getModel, hasModel } from './models.ts'
 
@@ -664,6 +665,7 @@ const MEMORY_MODEL: Record<MemoryKind, string> = {
   postcard: 'keepsake_postcard',
   photo: 'keepsake_photo_frame',
   ticket: 'keepsake_ticket',
+  heart: 'none', // gesture: drawn in code (gesture/heartModel.ts), there is no model file
 }
 
 /** Flat UVs for a thin box so a photo can be mapped onto its front face (the models carry no UVs). */
@@ -684,6 +686,7 @@ function planarUV(mesh: THREE.Mesh) {
 
 export function kitMemory(kind: MemoryKind, look: MemoryLook, ctx: BuildCtx): THREE.Group {
   const g = new THREE.Group()
+  if (kind === 'heart') { g.add(buildHeartKeepsake(ctx)); return g } // gesture: heart keepsake
   const m = need(MEMORY_MODEL[kind])
   g.add(m)
   const faceName = kind === 'photo' ? 'photo' : kind === 'postcard' ? 'picture' : null

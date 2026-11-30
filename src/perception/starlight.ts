@@ -25,9 +25,9 @@ export type SkyCommand =
   /** A fist is gathering light. `level` grows 0..1 with the hold. */
   | { type: 'gather'; x: number; y: number; level: number }
   /** The fist opened. `tx,ty` is where the light goes, aimed by how the fist was moving. */
-  | { type: 'launch'; x: number; y: number; tx: number; ty: number; power: number }
-  /** Two hands: a ball of stars between them. */
-  | { type: 'orb'; x: number; y: number; radius: number }
+  | { type: 'launch'; x: number; y: number; tx: number; ty: number; power: number; size?: number }
+  /** Two hands: a ball of stars between them. `size` (0..1) is the same radius as a firework size. */
+  | { type: 'orb'; x: number; y: number; radius: number; size: number }
   | { type: 'heart'; x: number; y: number }
 
 export const STAR = {
@@ -42,7 +42,14 @@ export const STAR = {
   heartHoldMs: 320,
   heartCooldownMs: 2500,
   pinchRatio: 0.28,
+  /** How long the size of the last ball of stars is remembered for the next launch. */
+  orbMemoryMs: 6000,
 } as const
+
+const ORB_MIN = 0.08
+const ORB_MAX = 0.85
+/** The ball of stars between two hands as a firework size, 0 (hands almost together) to 1 (arms wide). */
+export const orbSize = (radius: number): number => clamp((radius - ORB_MIN) / (ORB_MAX - ORB_MIN), 0, 1)
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
@@ -76,6 +83,8 @@ export class Starlight {
   private smooth: { x: number; y: number } | null = null
   private heartSince = 0
   private lastHeart = -1e9
+  /** The size of the last ball of stars held between two hands, and when. A launch soon after uses it. */
+  private orbMemory: { size: number; t: number } | null = null
 
   /** Forget everything (camera stopped, window closed). */
   reset(): SkyCommand[] {
@@ -88,6 +97,7 @@ export class Starlight {
     this.drawing = false
     this.smooth = null
     this.heartSince = 0
+    this.orbMemory = null
     return out
   }
 
@@ -132,7 +142,9 @@ export class Starlight {
         this.lift(out)
         this.gatherStart = 0
         this.setPose('open')
-        out.push({ type: 'orb', ...mid(pa, pb), radius: clamp((d - 1.2) * 0.17 + 0.1, 0.08, 0.85) })
+        const radius = clamp((d - 1.2) * 0.17 + 0.1, ORB_MIN, ORB_MAX)
+        this.orbMemory = { size: orbSize(radius), t }
+        out.push({ type: 'orb', ...mid(pa, pb), radius, size: orbSize(radius) })
         return out
       }
     } else this.heartSince = 0
@@ -182,7 +194,10 @@ export class Starlight {
       const throwLen = speed < 0.25 ? 0.3 : clamp(speed * 0.3, 0.2, STAR.maxThrow)
       const dx = speed < 0.25 ? 0 : aim.x / speed
       const dy = speed < 0.25 ? 1 : aim.y / speed
-      out.push({ type: 'launch', x: p.x, y: p.y, tx: clamp(p.x + dx * throwLen, -0.92, 0.92), ty: clamp(p.y + dy * throwLen, -0.5, 0.92), power })
+      // The ball of stars held a moment ago sets how big this one is; with no ball, the size is the owner's setting.
+      const orb = this.orbMemory && t - this.orbMemory.t <= STAR.orbMemoryMs ? this.orbMemory.size : undefined
+      this.orbMemory = null
+      out.push({ type: 'launch', x: p.x, y: p.y, tx: clamp(p.x + dx * throwLen, -0.92, 0.92), ty: clamp(p.y + dy * throwLen, -0.5, 0.92), power, ...(orb === undefined ? {} : { size: orb }) })
       this.gatherStart = 0
       this.gatherLevel = 0
       this.path = []

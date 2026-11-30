@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { DecorKind, FloorId, House, MemoryKind, WallId } from '../core/room.ts'
 import { buildJarLamp } from './jarlamp.ts'
+import { buildHeartKeepsake } from '../gesture/heartModel.ts' // gesture: heart keepsake
 import { ball, box, cyl, floorTexture, glowTexture, labelTexture, mat, place, WALL_COLORS } from './materials.ts'
 
 export type BuildCtx = {
@@ -863,6 +864,9 @@ export function buildMemory(kind: MemoryKind, look: MemoryLook, ctx: BuildCtx): 
       frame.add(pic)
       break
     }
+    case 'heart': // gesture: heart keepsake
+      g.add(buildHeartKeepsake(ctx))
+      break
     case 'ticket': {
       const t = box(0.34, 0.15, 0.008, '#f4c95d', 0.004)
       const face = new THREE.Mesh(

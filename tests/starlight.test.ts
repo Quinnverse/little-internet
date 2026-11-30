@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classify, sky, Starlight, type SkyCommand } from '../src/perception/starlight.ts'
+import { classify, orbSize, sky, Starlight, STAR, type SkyCommand } from '../src/perception/starlight.ts'
 import type { Hand } from '../src/perception/types.ts'
 import { hand, heartHands, stream } from './perception-fixtures.ts'
 
@@ -118,5 +118,63 @@ describe('starlight: synthetic landmarks, not a recorded camera', () => {
     run(c, 200, () => [hand({ pose: 'point' })])
     expect(types(c.reset())).toEqual(['lift'])
     expect(types(c.reset())).toEqual([])
+  })
+})
+
+describe('starlight: the ball of stars sets the size of the next firework', () => {
+  const two = (gap: number) => [hand({ pose: 'open', cx: 0.5 - gap / 2, handedness: 'Left' }), hand({ pose: 'open', cx: 0.5 + gap / 2, handedness: 'Right' })]
+  type Launch = Extract<SkyCommand, { type: 'launch' }>
+  const launchOf = (cmds: SkyCommand[]) => cmds.find((k): k is Launch => k.type === 'launch')
+
+  it('orbSize maps the radius range onto 0..1 and clamps', () => {
+    expect(orbSize(0.08)).toBe(0)
+    expect(orbSize(0.85)).toBe(1)
+    expect(orbSize(5)).toBe(1)
+    expect(orbSize(-1)).toBe(0)
+    expect(orbSize(0.3)).toBeLessThan(orbSize(0.5))
+  })
+
+  it('the orb command carries the same size', () => {
+    const cmds = run(new Starlight(), 300, () => two(0.5))
+    const orb = cmds.filter((k): k is Extract<SkyCommand, { type: 'orb' }> => k.type === 'orb').at(-1)!
+    expect(orb.size).toBeCloseTo(orbSize(orb.radius), 10)
+  })
+
+  it('a launch soon after a wide ball is bigger than one after a narrow ball, and one with no ball has no size', () => {
+    const launchSize = (gap: number | null) => {
+      const c = new Starlight()
+      let t0 = 0
+      const pre = gap === null ? [] : run(c, 300, () => two(gap))
+      if (gap !== null) t0 = 333
+      const cmds = [...pre, ...run(c, 700, () => [hand({ pose: 'fist' })], t0), ...run(c, 200, () => [hand({ pose: 'open' })], t0 + 733)]
+      return launchOf(cmds)
+    }
+    const wide = launchSize(0.6)!, narrow = launchSize(0.28)!
+    expect(wide.size).toBeDefined()
+    expect(narrow.size).toBeDefined()
+    expect(wide.size!).toBeGreaterThan(narrow.size! + 0.2)
+    expect(launchSize(null)!.size).toBeUndefined()
+  })
+
+  it('the size is used once, and forgotten after a while', () => {
+    const c = new Starlight()
+    run(c, 300, () => two(0.6))
+    const first = launchOf([...run(c, 600, () => [hand({ pose: 'fist' })], 333), ...run(c, 200, () => [hand({ pose: 'open' })], 966)])
+    expect(first!.size).toBeDefined()
+    const second = launchOf([...run(c, 600, () => [hand({ pose: 'fist' })], 1300), ...run(c, 200, () => [hand({ pose: 'open' })], 1933)])
+    expect(second!.size).toBeUndefined()
+    const d = new Starlight()
+    run(d, 300, () => two(0.6))
+    const late = 333 + STAR.orbMemoryMs + 1000
+    const stale = launchOf([...run(d, 600, () => [hand({ pose: 'fist' })], late), ...run(d, 200, () => [hand({ pose: 'open' })], late + 633)])
+    expect(stale!.size).toBeUndefined()
+  })
+
+  it('stopping the camera forgets the ball', () => {
+    const c = new Starlight()
+    run(c, 300, () => two(0.6))
+    c.reset()
+    const cmds = [...run(c, 600, () => [hand({ pose: 'fist' })], 400), ...run(c, 200, () => [hand({ pose: 'open' })], 1033)]
+    expect(launchOf(cmds)!.size).toBeUndefined()
   })
 })

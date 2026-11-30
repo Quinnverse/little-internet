@@ -74,6 +74,11 @@ function audio(): AudioContext | null {
   return ctx
 }
 
+/** The shared audio context for other sound modules (gesture/sound.ts), or null while muted or unsupported. */
+export function soundContext(): AudioContext | null {
+  return muted ? null : audio()
+}
+
 /** Warm the context on the first gesture so the first real click is not late. */
 export function primeSound(): void {
   if (!muted) audio()

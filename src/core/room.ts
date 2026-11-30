@@ -24,6 +24,8 @@ export const MEMORY_KINDS = [
   'postcard',
   'photo',
   'ticket',
+  // A glowing glass heart (made with the two-hand heart). Saves holding one are refused by app versions that predate it, as for 'jarlamp'.
+  'heart',
 ] as const
 
 export type House = (typeof HOUSES)[number]
@@ -98,6 +100,7 @@ export const KIND_GROUPS: Record<MemoryKind, readonly SlotGroup[]> = {
   postcard: ['wall'],
   photo: ['wall', 'desk', 'shelf'],
   ticket: ['wall'],
+  heart: ['shelf', 'desk', 'sill'],
 }
 
 /** Cells taken by built-in furniture (x to the right, z toward the viewer). */
