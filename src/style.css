@@ -1803,3 +1803,17 @@ body:has(.sheet) .guide, body:has(.sheet) .guide-ring, body:has(.sheet) .guide-a
 }
 .home .tray-item:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(90, 62, 34, 0.22); }
 @media (prefers-reduced-motion: reduce) { .home .tray-item { transition: none; } }
+
+/* A phone has one teacher: the quest card. The generic hint would sit under the clock and behind the dock,
+   so on a narrow screen the card speaks and the hint steps aside. */
+@media (max-width: 640px) {
+  .hud-hint { display: none; }
+  .guide { top: calc(78px + var(--safe-top)); }
+}
+
+/* Finishing a day is a beat, not a row: the spark and the headline share the top line,
+   then the promise for tomorrow, then one clear button across the card. */
+.guide-done { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'spark text' 'go go'; gap: 8px 10px; align-items: center; }
+.guide-done .guide-spark { grid-area: spark; align-self: start; margin-top: 2px; animation: gkPop .32s ease both; }
+.guide-done-txt { grid-area: text; }
+.guide-done .guide-go { grid-area: go; justify-self: stretch; text-align: center; margin: 4px 0 0; }

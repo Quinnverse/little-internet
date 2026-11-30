@@ -1662,7 +1662,7 @@ export class RoomView {
     if (asp < 0.8) {
       // A phone is much taller than it is wide, so a full-room fit leaves sky above and floor below. Come in a
       // little closer — the outer wall corners may touch the edges, which reads as a window, not a crop.
-      this.baseRadius = Math.min(11.4, Math.max(9.6, 4.9 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)))
+      this.baseRadius = Math.min(10.6, Math.max(8.8, 4.9 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)))
       this.basePol = 0.74
       this.baseTgt = new THREE.Vector3(TARGET.x, 2.35, TARGET.z)
     } else {
