@@ -600,3 +600,21 @@ export function t(key: Key, vars?: Record<string, string | number>): string {
 export function formatDateLocal(iso: string): string {
   return new Date(iso).toLocaleDateString(current === 'zh' ? 'zh-CN' : undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
+
+  'photo.layoutGrid': 'Grid layout',
+  'photo.layoutMasonry': 'Masonry layout',
+  'photo.layoutStory': 'Story layout',
+  'photo.deleteConfirm': 'Delete this photo?',
+  'photo.deleteMultipleConfirm': 'Delete {count} selected photos?',
+  'photo.deleteSelected': 'Delete selected ({count})',
+  'photo.touchHint': 'Swipe left to delete, tap to view',
+}
+
+  'photo.layoutGrid': '网格布局',
+  'photo.layoutMasonry': '瀑布流布局',
+  'photo.layoutStory': '故事布局',
+  'photo.deleteConfirm': '删除这张照片吗？',
+  'photo.deleteMultipleConfirm': '删除选中的 {count} 张照片吗？',
+  'photo.deleteSelected': '删除选中项 ({count})',
+  'photo.touchHint': '向左滑动删除，点击查看',
+}
