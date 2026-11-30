@@ -407,6 +407,11 @@ async function steady(browser, w, flat) {
     mainThreadBusyPct: ((m1.TaskDuration - m0.TaskDuration) / wall) * 100,
     mainThreadScriptPct: ((m1.ScriptDuration - m0.ScriptDuration) / wall) * 100,
     allProcessesCpuPct: c0 && c1 ? ((c1.ticks - c0.ticks) / 100 / wall) * 100 : NaN,
+    rateLevelChanges: s.events.filter((e) => e.name === 'rate-level').length,
+    rateLevelEnd: s.events.filter((e) => e.name === 'rate-level').at(-1)?.detail.to,
+    workerRoundTripP50: s.series['worker-roundtrip-ms']?.p50,
+    workerInferP50: s.series['worker-infer-ms']?.p50,
+    workerCaptureP50: s.series['worker-capture-ms']?.p50,
     jsHeapMB: heap ? heap / 1048576 : NaN,
     errors: page.errors.length,
   }

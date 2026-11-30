@@ -282,7 +282,9 @@ export class CameraSession {
       if (epoch !== this.epoch) return // stopped (or restarted) while the worker was busy: this answer belongs to nobody
       if (hands) {
         const t1 = performance.now()
+        const levelBefore = rate.level
         rate.recordRoundTrip(t1 - t0)
+        if (PERF_ENABLED && rate.level !== levelBefore) perfEvent('rate-level', { from: levelBefore, to: rate.level, intervalMs: rate.intervalMs, why: rate.changes.at(-1)?.why })
         if (this.lastResultAt) this.fpsEma = this.fpsEma ? this.fpsEma * 0.8 + (1000 / (t1 - this.lastResultAt)) * 0.2 : 1000 / (t1 - this.lastResultAt)
         this.lastResultAt = t1
         if (PERF_ENABLED) this.perfFrame(t0, hands.length)
