@@ -14,10 +14,10 @@ const Grade = {
     tDiffuse: { value: null },
     uRes: { value: new THREE.Vector2(1, 1) },
     uTime: { value: 0 },
-    uVignette: { value: 0.30 },
-    uGrain: { value: 0.012 },
-    uWarm: { value: 0.38 },
-    uContrast: { value: 1.10 },
+    uVignette: { value: 0.34 },
+    uGrain: { value: 0.018 },
+    uWarm: { value: 0.46 },
+    uContrast: { value: 1.12 },
     uLift: { value: 0.008 },
   },
   vertexShader: /* glsl */ `
@@ -124,7 +124,7 @@ export function createPipeline(renderer: THREE.WebGLRenderer, scene: THREE.Scene
 
   // Depth of field, very shallow: the reference rooms are shot on a long lens and the far wall falls
   // off just enough to keep the furniture reading as an object in a space rather than a diagram.
-  const bokeh = opts.lowPower ? null : new BokehPass(scene, camera, { focus: 13, aperture: 0.00028, maxblur: 0.006 })
+  const bokeh = opts.lowPower ? null : new BokehPass(scene, camera, { focus: 9, aperture: 0.0004, maxblur: 0.009 })
   if (bokeh) composer.addPass(bokeh)
 
   // Light has to be allowed to exceed white before it bleeds, or every lamp turns into a white blob.

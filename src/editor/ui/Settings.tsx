@@ -1,7 +1,8 @@
 import { effectivePeriod } from '../../core/worldclock.ts'
 import { useEffect, useState } from 'preact/hooks'
 import { GHOST_COLORS, SITE_SLUG_PATTERN } from '../../core/schema.ts'
-import { compose, updateGhost, updateSite } from '../commands.ts'
+import { compose, renamePet, updateGhost, updateSite } from '../commands.ts'
+import { petNameOf } from '../../core/pet.ts'
 import { idbDelete } from '../idb.ts'
 import { resetState } from '../store.ts'
 import { ta } from '../i18nAtelier.ts'
@@ -22,14 +23,14 @@ export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; 
   const lang = useLang()
   const { ctx } = props
   const { site, ghost } = ctx.project
-  const [sign, setSign] = useState(ctx.project.privateHome?.sign ?? 'HOME')
+  const [sign, setSign] = useState(ctx.project.privateHome?.sign ?? '')
   const [volume, changeVolume] = useState(ambientVolume())
   const [tab, setTab] = useState<'room' | 'name' | 'boo' | 'device'>('room')
   const zh = lang === 'zh'
   const [title, setTitle] = useState(site.title)
   const [tagline, setTagline] = useState(site.tagline)
   const [slug, setSlug] = useState(site.slug)
-  const [petName, setPetName] = useState(ghost.name)
+  const [petName, setPetName] = useState(petNameOf(ctx.project))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -43,7 +44,7 @@ export function Settings(props: { ctx: Ctx; onClose: () => void; flat: boolean; 
     if (!SITE_SLUG_PATTERN.test(slug)) return ctx.toast(t('setup.addressBad'), 'error')
     run(
       ctx,
-      compose(updateSite({ title: title.trim() || site.title, tagline: tagline.trim(), slug }), updateGhost({ name: petName.trim() || ghost.name })),
+      compose(updateSite({ title: title.trim() || site.title, tagline: tagline.trim(), slug }), renamePet(petName)),
       t('settings.saved'),
     )
   }

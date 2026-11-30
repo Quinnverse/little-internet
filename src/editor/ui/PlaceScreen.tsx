@@ -10,6 +10,9 @@ import { PresenceClient, presenceName, setShowNamePref, showNamePref, type Prese
 import type { Ctx } from './common.tsx'
 import { Icon } from './icons.tsx'
 import { primeSound, sfx, startAmbient, stopAmbient } from './sfx.ts'
+import { PastimeSheet } from './PastimeSheet.tsx'
+import { Sheet } from './common.tsx'
+import type { PastimeId } from '../../room3d/outdoor.ts'
 
 /**
  * A public or private place you walk around in. The 3D view is loaded only when you first step outside, so the home
@@ -34,6 +37,8 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const [people, setPeople] = useState(false)
+  const [pastime, setPastime] = useState<PastimeId | null>(null)
+  const [bed, setBed] = useState(false)
   const [lit, setLit] = useState<boolean[]>([])
   const going = useRef(false)
 
@@ -78,6 +83,8 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
             if (!client.current || client.current.status !== 'live') view.current?.setLanterns(setAt(lit, i, on))
           },
           onNear: setNear,
+          onPastime: (id: PastimeId) => setPastime(id),
+          onBed: () => setBed(true),
         })
       } catch {
         setFailed(true)
@@ -187,6 +194,29 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
         </section>
       )}
 
+      {props.place === 'yard' && (
+        <nav class="place-pastimes" aria-label={zh ? '院子里能做的事' : 'Things to do in the yard'}>
+          {(['fishing', 'chess', 'qin', 'tea'] as PastimeId[]).map((id) => (
+            <button key={id} type="button" class="chip place-chip" onClick={() => { primeSound(); setPastime(id) }}>
+              {{ fishing: zh ? '钓鱼' : 'Fish', chess: zh ? '下棋' : 'Chess', qin: zh ? '弹琴' : 'Qin', tea: zh ? '煮茶' : 'Tea' }[id]}
+            </button>
+          ))}
+          <button type="button" class="chip place-chip" onClick={() => setBed(true)}>{zh ? '花圃' : 'Flower bed'}</button>
+        </nav>
+      )}
+      {bed && (
+        <Sheet title={zh ? '花圃' : 'The flower bed'} onClose={() => setBed(false)}>
+          <p class="pastime-blurb">
+            {zh
+              ? '土是松的，三个小牌子空着。种子在屋里——种下之后就自己长，不用你每天来看。'
+              : 'The soil is turned and three markers are waiting. The seeds are indoors; once planted, they grow without being watched.'}
+          </p>
+          <button type="button" class="btn btn-primary" onClick={() => props.onGo('home')}>
+            {zh ? '回屋里种' : 'Go in and plant'}
+          </button>
+        </Sheet>
+      )}
+      {pastime && <PastimeSheet id={pastime} zh={zh} onClose={() => setPastime(null)} />}
       {props.place === 'garden' && <Breathing zh={zh} />}
       {props.place === 'lawn' && <Rhythm zh={zh} view={() => view.current} send={(p) => client.current?.burst(0, 0, p)} />}
       {props.place === 'lawn' && <Stretch zh={zh} />}

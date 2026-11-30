@@ -364,14 +364,20 @@ export class RoomView {
         this.pickRoots=this.pickRoots.filter(obj=>obj!==old)
         old.removeFromParent()
         if(!skinChanged)disposeTree(old)
+        this.stringLights=undefined
       }
-      this.stringLights=new LetterLights(data.sign||'HOME')
-      const group=this.stringLights.group
-      group.rotation.y=-Math.PI/2
-      group.position.set((data.house==='villa'?8.52:6)-.06,2.22,2.85)
-      this.root.add(group)
-      this.pickRoots.push(group)
-      if(!data.lightTrigger||data.lightTrigger==='enter')this.replayLights()
+      // The right wall stays empty unless the owner actually wrote something to hang there. A default
+      // "HOME" in bulbs read as an unlabelled ornament that came with the room, not as the owner's.
+      const sign=(data.sign??'').trim()
+      if(sign){
+        this.stringLights=new LetterLights(sign)
+        const group=this.stringLights.group
+        group.rotation.y=-Math.PI/2
+        group.position.set((data.house==='villa'?8.52:6)-.06,2.22,2.85)
+        this.root.add(group)
+        this.pickRoots.push(group)
+        if(!data.lightTrigger||data.lightTrigger==='enter')this.replayLights()
+      }
     }
     if(prev?.lampsOn===false && data.lampsOn!==false && data.lightTrigger==='lamps')this.replayLights()
     this.stringLights?.lights(data.lampsOn!==false)
@@ -1962,7 +1968,9 @@ export class RoomView {
       ceiling.visible=this.mode==='home'&&frame.radius<3.4
     }
     this.camera.lookAt(this.tgt)
-    this.pipeline?.setFocus(this.radius)
+    // Focus lands on what the camera is looking at, so zooming in on the desk softens the far wall
+    // instead of sharpening everything at once.
+    this.pipeline?.setFocus(Math.max(1.2, this.camera.position.distanceTo(this.tgt)))
     // A switched bulb shakes its stand for a moment. It is a 40 cm object, so the amplitude is tiny;
     // what the eye reads is that the room answered the tap, not that a lamp wobbled.
     if (this.lampKick > 0.0015 || Math.abs(this.lampNodes[0]?.rotation.z ?? 0) > 0.0005) {
