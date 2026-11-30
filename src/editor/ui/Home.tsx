@@ -3,6 +3,7 @@ import { FeatureDirectory, Tray, type NavGroup, type NavItem } from './Nav.tsx'
 import { dayPart, formatClock, worldTimeOf } from '../../core/worldclock.ts'
 import {stopAmbient, sfx} from './sfx.ts'
 import {TOUR} from '../tourStops.ts'
+import {petNameOf} from '../../core/pet.ts'
 import {TapeShelf} from './TapeShelf.tsx'
 import {assetUrl} from './common.tsx'
 import {MemoryWall} from './MemoryWall.tsx'
@@ -109,6 +110,8 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
     return () => clearTimeout(t)
   }, [todayMoment])
   const zhUI = lang === 'zh'
+  // One name for the ghost everywhere it speaks: the tour card, its bubble, the menu.
+  const petName = petNameOf(ctx.project)
   useEffect(() => {
     const id = window.setInterval(() => setClock(new Date()), 20000)
     const a = window.setTimeout(() => setQuietTitle(true), 9000)
@@ -253,9 +256,41 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
     return () => window.clearTimeout(id)
   }, [peek])
 
+  /** The panel comes out of the thing you touched, and goes back into it when you close it. */
+  const panelFrom = (focus?: string) => {
+    const root = document.documentElement
+    root.classList.remove('sheet-to-object')
+    if (!focus) {
+      root.style.removeProperty('--panel-dx')
+      root.style.removeProperty('--panel-dy')
+      document.body.classList.remove('sheet-from-object')
+      return
+    }
+    const el = document.querySelector(`.hotspot[data-id="${focus}"]`) as HTMLElement | null
+    const r = el?.getBoundingClientRect()
+    if (!r || !r.width) {
+      document.body.classList.remove('sheet-from-object')
+      return
+    }
+    // The sheet rests at the middle of the screen on a desktop and along the bottom on a phone.
+    const narrow = window.innerWidth < 720
+    const cx = window.innerWidth / 2
+    const cy = narrow ? window.innerHeight - 120 : window.innerHeight / 2
+    const dx = Math.round(Math.max(-520, Math.min(520, r.left + r.width / 2 - cx)))
+    const dy = Math.round(Math.max(-520, Math.min(520, r.top + r.height / 2 - cy)))
+    root.style.setProperty('--panel-dx', dx + 'px')
+    root.style.setProperty('--panel-dy', dy + 'px')
+    document.body.classList.add('sheet-from-object')
+    window.setTimeout(() => document.body.classList.remove('sheet-from-object'), 460)
+  }
+
   const close = () => {
-    setPanel(null)
-    view?.returnToRoom()
+    document.documentElement.classList.add('sheet-to-object')
+    window.setTimeout(() => {
+      document.documentElement.classList.remove('sheet-to-object')
+      setPanel(null)
+      view?.returnToRoom()
+    }, 180)
   }
 
   const open = (p: Panel, focus?: string) => {
@@ -263,6 +298,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
     // Boo walks over to keep you company where you are working.
     const spot = focus && ({ diary: 'desk', computer: 'desk', voice: 'desk', shelf: 'shelf', window: 'window', door: 'door' } as Record<string, 'desk' | 'shelf' | 'window' | 'door'>)[focus]
     if (spot) view?.pet.attend(spot, 12)
+    panelFrom(focus)
     setPanel(p)
   }
 
@@ -512,8 +548,8 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       {momentInvite && !panel && <button class="moment-invite" onClick={() => { const m = ctx.project.privateHome?.moments?.find((x) => x.id === momentInvite); try { localStorage.setItem('li-moment-seen:' + momentInvite, '1') } catch {} setMomentInvite(null); if (m) setPanel({ kind: 'moment-play', moment: m }) }}><span class="gi-k">today</span><b>{lang==='zh'?'有人为今天准备了一点东西':'Someone prepared something for today'}</b><span class="gi-a">{lang==='zh'?'去看看':'see it'} →</span></button>}
       {!!unread&&!panel&&!decorating&&!immersed&&<button class="letter-at-door" onClick={()=>onPick('pet')}>✉ {lang==='zh'?'接过 Boo 的信':'Take the letter from Boo'}</button>}
       {tour>=0 && !panel && !immersed && !perceive && tourList[tour] && <aside class="boo-tour" role="region" aria-label="Boo">
-        <div class="bt-who"><span class="bt-dots">{tourList.map((_,i)=><i class={i<=tour?'on':''}/>)}</span><span class="bt-name">Boo</span></div>
-        <p class="bt-line">{lang==='zh'?tourList[tour].zh:tourList[tour].en}</p>
+        <div class="bt-who"><span class="bt-dots">{tourList.map((_,i)=><i class={i<=tour?'on':''}/>)}</span><span class="bt-name">{petName}</span></div>
+        <p class="bt-line">{(lang==='zh'?tourList[tour].zh:tourList[tour].en).replace(/\bBoo\b/g, petName)}</p>
         <p class="bt-do">{lang==='zh'?tourList[tour].doZh:tourList[tour].doEn}</p>
         <button class="bt-skip" onClick={finishTour}>{lang==='zh'?'我自己逛':'I’ll look around'}</button>
       </aside>}
@@ -525,7 +561,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         </div>
         <div class="hud-actions">
           <button class="round" aria-expanded={toolsOpen} aria-label={lang==='zh'?'家园菜单':'Home menu'} onClick={()=>setToolsOpen(!toolsOpen)}>☰</button>
-          {toolsOpen&&<><button class="chip" onClick={()=>{startTour();setToolsOpen(false)}}>{lang==='zh'?'跟 Boo 逛逛':'Tour with Boo'}</button>
+          {toolsOpen&&<><button class="chip" onClick={()=>{startTour();setToolsOpen(false)}}>{lang==='zh'?`跟 ${petName} 逛逛`:`Tour with ${petName}`}</button>
           <button class="chip" onClick={()=>{setDirectory(true);setToolsOpen(false)}}>{lang==='zh'?'全部功能':'All features'}</button>
           <button class="chip" onClick={()=>view?.showResident()}>{lang==='zh'?'找到小人':'Find resident'}</button>
           {!flatMode && <button class="chip" aria-pressed={inspect} onClick={()=>setInspect(!inspect)}>{lang==='zh'?'观察家具':'Inspect furniture'}</button>}

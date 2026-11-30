@@ -73,8 +73,10 @@ export const PLACES_DEF: Record<PlaceId, PlaceDef> = {
       // The house: x from -2.7 to 2.7 and z from -4 to 0, front facing +z, door in the middle.
       { x: -2.5, z: -1.5, r: 1.5 }, { x: 2.5, z: -1.5, r: 1.5 }, { x: 0, z: -2.6, r: 1.6 }, { x: -2.3, z: -3.6, r: 1.6 }, { x: 2.3, z: -3.6, r: 1.6 },
       { x: -8, z: 3, r: 0.8 }, { x: 8.2, z: 2, r: 0.8 }, { x: -7, z: -6, r: 0.8 }, { x: 7.4, z: -6.5, r: 0.8 },
+      // The four things to do out here, and the pond the fishing line goes into.
+      { x: -6.9, z: 6.3, r: 2.0 }, { x: 6.6, z: 5.6, r: 1.1 }, { x: 6.3, z: -2.6, r: 1.3 }, { x: -5.4, z: 8.9, r: 0.9 }, { x: -9.6, z: 1.4, r: 1.7 },
     ],
-    seats: [], night: false, map: { x: 0.5, y: 0.74 },
+    seats: [{ x: 5.4, z: 6.9, h: Math.PI * 0.85 }, { x: 6.3, z: -0.6, h: 0 }], night: false, map: { x: 0.5, y: 0.74 },
   },
   plaza: {
     id: 'plaza', kind: 'outdoor', name: L('Plaza', '广场'), blurb: L('Where paths meet. Say hello, or just pass through.', '小路交汇的地方。可以打个招呼，也可以只是路过。'),
@@ -89,6 +91,8 @@ export const PLACES_DEF: Record<PlaceId, PlaceDef> = {
       { x: 0, z: 0, r: 2.6 }, // fountain
       { x: -9, z: -9, r: 0.9 }, { x: 9, z: -9, r: 0.9 }, { x: -9, z: 9, r: 0.9 }, { x: 9, z: 9, r: 0.9 },
       { x: -14, z: -5, r: 0.9 }, { x: 14, z: -5, r: 0.9 }, { x: -14, z: 5, r: 0.9 }, { x: 14, z: 5, r: 0.9 },
+      // The tree and the carousel stand in the two quiet corners, clear of every path.
+      { x: -7.8, z: -6.6, r: 2.1 }, { x: 7.9, z: -6.6, r: 2.9 },
     ],
     seats: [{ x: -5, z: 3.4, h: Math.PI / 2 }, { x: 5, z: 3.4, h: -Math.PI / 2 }, { x: -5, z: -3.4, h: Math.PI / 2 }, { x: 5, z: -3.4, h: -Math.PI / 2 }],
     night: false, map: { x: 0.5, y: 0.5 },

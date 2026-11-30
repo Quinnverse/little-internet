@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { EMPTY_CONTEXT, understand, type BooAction, type BooCard, type BooContext, type BooProposal, type BooReply } from '../../core/boo.ts'
 import { getLang } from '../i18n.ts'
 import type { Post } from '../../core/schema.ts'
-import { addTagToMany, setManyVisibility, toggleStar } from '../commands.ts'
+import { addTagToMany, careForPet, renamePet, setManyVisibility, toggleStar } from '../commands.ts'
+import { cleanPetName, petNameOf } from '../../core/pet.ts'
 import { converse } from '../people.ts'
 import { t, useLang } from '../i18n.ts'
 import { ta } from '../i18nAtelier.ts'
@@ -12,6 +13,19 @@ import { EntrySheet } from './EntrySheet.tsx'
 import { Icon } from './icons.tsx'
 import { CameraControl } from './CameraControl.tsx'
 import type { BooReaction } from '../../perception/router.ts'
+
+/** What the ghost would say about the last day of being looked after, without ever asking for anything. */
+function careLine(p: { privateHome?: { petCare?: { fedAt?: string; playedAt?: string; meals?: number } } }, lang: 'zh' | 'en'): string {
+  const care = p.privateHome?.petCare
+  const today = new Date().toISOString().slice(0, 10)
+  const fedToday = care?.fedAt?.slice(0, 10) === today
+  const playedToday = care?.playedAt?.slice(0, 10) === today
+  if (fedToday && playedToday) return lang === 'zh' ? '今天吃饱了，也玩过了。' : 'Fed and played with today.'
+  if (fedToday) return lang === 'zh' ? `今天吃过 ${care?.meals ?? 1} 顿。` : `Fed today (${care?.meals ?? 1}).`
+  if (playedToday) return lang === 'zh' ? '今天玩过了，还不饿。' : 'Played today. Not hungry yet.'
+  if ((care?.meals ?? 0) > 0) return lang === 'zh' ? '今天还没吃，但它不催你。' : 'Not fed today. It is not asking.'
+  return lang === 'zh' ? '它还没吃过你给的东西。' : 'It has not been fed yet.'
+}
 
 type Turn = { who: 'me' | 'boo'; text: string; cards?: BooCard[]; proposal?: BooProposal; done?: 'confirmed' | 'cancelled' | undefined; chips?: string[]; open?: BooReply['open'] }
 
@@ -39,7 +53,16 @@ export function OwnerGhost(props: { ctx: Ctx; onClose: () => void; onWrite?: () 
   const { ctx } = props
   const { ghost, posts } = ctx.project
   const lang = getLang()
-  const name = ghost.name || t('pet.fallback')
+  const name = petNameOf(ctx.project)
+  const [renaming, setRenaming] = useState(false)
+  const [draftName, setDraftName] = useState(name)
+  const nameInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (renaming) {
+      setDraftName(name)
+      window.setTimeout(() => { nameInput.current?.focus(); nameInput.current?.select() }, 30)
+    }
+  }, [renaming])
   const [open, setOpen] = useState<Post | null>(null)
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
@@ -99,18 +122,82 @@ export function OwnerGhost(props: { ctx: Ctx; onClose: () => void; onWrite?: () 
 
   const chips = turns.length === 0 ? understand({ text: 'help', ctx: EMPTY_CONTEXT, posts, lang, now: new Date(), name }).reply.chips : (turns[turns.length - 1]!.chips ?? [])
 
+  const saveName = () => {
+    const next = cleanPetName(draftName)
+    setRenaming(false)
+    if (next === name) return
+    const r = ctx.apply(renamePet(next))
+    if (r.ok) {
+      setTurns((cur) => [...cur, { who: 'boo', text: lang === 'zh' ? `好，以后叫我${next}。` : `Alright — ${next} it is.` }])
+      ctx.toast(lang === 'zh' ? '名字改好了' : 'Name changed')
+    } else ctx.toast(r.reason, 'error')
+  }
+
   return (
     <Sheet title={name} onClose={props.onClose}>
       <div class="owner-ghost-head">
         <GhostIcon color={ghost.color} size={56} />
-        <div>
-          <p>
-            <strong>{t('pet.hi', { name })}</strong>
-          </p>
+        <div class="ogh-name">
+          {renaming ? (
+            <form
+              class="ogh-rename"
+              onSubmit={(e) => {
+                e.preventDefault()
+                saveName()
+              }}
+            >
+              <input
+                ref={nameInput}
+                value={draftName}
+                maxLength={24}
+                aria-label={lang === 'zh' ? '它的名字' : 'Its name'}
+                onInput={(e) => setDraftName(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setRenaming(false)
+                }}
+              />
+              <button type="submit" class="btn btn-small btn-primary">{lang === 'zh' ? '就叫这个' : 'Keep it'}</button>
+            </form>
+          ) : (
+            <p class="ogh-line">
+              <strong>{t('pet.hi', { name })}</strong>
+              <button
+                type="button"
+                class="ogh-pencil"
+                aria-label={lang === 'zh' ? '给它改个名字' : 'Rename it'}
+                title={lang === 'zh' ? '改个名字' : 'Rename'}
+                onClick={() => setRenaming(true)}
+              >
+                <Icon name="pen" size={14} />
+              </button>
+            </p>
+          )}
           <p class="muted small">
             <Icon name="lock" size={13} /> {model && !modelError ? (lang==='zh'?'模型对话':'Model chat') : t('pet.local')}
           </p>
+          <p class="ogh-note">{lang === 'zh' ? '名字只留在这台机器上。没连模型也能用，它在本机翻你的记录。' : 'The name stays on this device. No model needed — it reads your records here.'}</p>
         </div>
+      </div>
+
+      <div class="ogh-care" role="group" aria-label={lang === 'zh' ? '照顾它' : 'Look after it'}>
+        {([
+          ['feed', lang === 'zh' ? '喂它' : 'Feed it', 'greet'],
+          ['play', lang === 'zh' ? '一起玩' : 'Play', 'come'],
+        ] as const).map(([kind, label, reaction]) => (
+          <button
+            type="button"
+            class="chip"
+            onClick={() => {
+              const r = ctx.apply(careForPet(kind, new Date().toISOString()))
+              if (!r.ok) return ctx.toast(r.reason, 'error')
+              props.onReact?.(reaction)
+              setTurns((cur) => [...cur, { who: 'boo', text: kind === 'feed' ? (lang === 'zh' ? '吃到了。谢谢。' : 'Got it. Thank you.') : (lang === 'zh' ? '再来一次。' : 'Again.') }])
+            }}
+          >
+            {label}
+          </button>
+        ))}
+        <span class="ogh-mood">{careLine(ctx.project, lang)}</span>
       </div>
 
       <CameraControl

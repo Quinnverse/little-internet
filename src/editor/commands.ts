@@ -3,6 +3,7 @@
 import type { PostKind } from '../core/archive.ts'
 import { designAssetRefs, forgetPostInDesign, starterDesign, type GuestNote, type SiteDesign, type StyleId } from '../core/design.ts'
 import type { DesignOp } from '../core/designOps.ts'
+import { cleanPetName } from '../core/pet.ts'
 import type {
   Asset,
   Gift,
@@ -78,6 +79,27 @@ export const updateSite =
 export const updateGhost =
   (patch: Partial<Project['ghost']>): Command =>
   (p) => ({ ...p, ghost: { ...p.ghost, ...patch } })
+
+/**
+ * Rename the ghost. Two places hold the name: the private one the room speaks, and the ghost block the
+ * published room reads. Both move together so a visitor never meets a different name than the owner.
+ */
+/** Fed or played with. Real time only: the ghost does not age while the demo clock is running. */
+export const careForPet =
+  (kind: 'feed' | 'play', nowISO: string): Command =>
+  (p) => {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(nowISO) || Number.isNaN(Date.parse(nowISO))) throw new Error('That is not a valid time')
+    const care = p.privateHome?.petCare ?? {}
+    const next = kind === 'feed' ? { ...care, fedAt: nowISO, meals: Math.min(9999, (care.meals ?? 0) + 1) } : { ...care, playedAt: nowISO }
+    return { ...p, privateHome: { ...p.privateHome, petCare: next } }
+  }
+
+export const renamePet =
+  (raw: string): Command =>
+  (p) => {
+    const name = cleanPetName(raw)
+    return { ...p, privateHome: { ...p.privateHome, petName: name }, ghost: { ...p.ghost, name } }
+  }
 
 // ------------------------------------------------------------------ assets
 

@@ -7,6 +7,7 @@ import { RoomView, webglAvailable, type HomeData } from '../../room3d/view.ts'
 import { onLangChange, t, type Key } from '../i18n.ts'
 import { ta } from '../i18nAtelier.ts'
 import { effectivePeriod } from '../../core/worldclock.ts'
+import { petNameOf } from '../../core/pet.ts'
 import { assetUrl } from './common.tsx'
 import { iconSvg, type IconName } from './icons.tsx'
 
@@ -59,7 +60,7 @@ export function toHomeData(p: Project): HomeData {
       }
     }),
     welcome,
-    pet: { enabled: p.ghost.enabled, name: p.ghost.name, color: p.ghost.color },
+    pet: { enabled: p.ghost.enabled, name: petNameOf(p), color: p.ghost.color },
   }
 }
 

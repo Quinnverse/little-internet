@@ -8,6 +8,7 @@ import { portalAt, resolveMove, type PlaceDef, type Portal } from '../world/plac
 import { Avatar } from './avatar.ts'
 import { dressPlace, grassTexture, windify, type Wind } from './scenery.ts'
 import { buildExterior } from './exterior.ts'
+import { buildCarousel, buildChristmasTree, type Prop } from './celebrate.ts'
 
 /**
  * A place you walk around in: the yard, the plaza, the lantern garden, the exercise lawn.
@@ -35,9 +36,15 @@ export type OutdoorOptions = {
   /** Called ~10 times a second with where I am and what I am doing, for sharing. */
   onSelf: (x: number, z: number, h: number, a: Anim) => void
   onLantern: (i: number, on: boolean) => void
+  /** Something in the world you can sit down with: fishing, chess, the qin, tea. */
+  onPastime?: (id: PastimeId) => void
+  /** The flower bed by the path. Planting is private, so it opens a sheet rather than acting in the world. */
+  onBed?: () => void
   /** What is within reach right now, so the screen can offer "sit" or "light". */
   onNear: (n: { seat: boolean; lantern: number | null; sitting: boolean }) => void
 }
+
+export type PastimeId = 'fishing' | 'chess' | 'qin' | 'tea'
 
 type PeerView = { avatar: Avatar; tag: THREE.Sprite; bubble: THREE.Sprite | null; bubbleUntil: number; peer: Peer; shown: boolean }
 
@@ -160,6 +167,9 @@ export class OutdoorView {
   private portalCooldown = 0
   private sunLight: THREE.DirectionalLight
   private glow = glowTex()
+  /** Seasonal props that move on their own: the plaza's tree and carousel. */
+  private props: Prop[] = []
+  private pastimes: { id: PastimeId; x: number; z: number }[] = []
 
   constructor(opts: OutdoorOptions) {
     this.opts = opts
@@ -520,6 +530,152 @@ export class OutdoorView {
     this.scene.add(g)
   }
 
+  /** A thing in the yard you can use: built once, pickable, and remembered by where it stands. */
+  private pastime(id: PastimeId, x: number, z: number, build: (g: THREE.Group) => void) {
+    const g = new THREE.Group()
+    build(g)
+    g.position.set(x, 0, z)
+    g.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (!m.isMesh) return
+      m.userData.pastime = id
+      this.pickables.push(m)
+    })
+    this.scene.add(g)
+    this.pastimes.push({ id, x, z })
+    return g
+  }
+
+  private fishingSpot(x: number, z: number) {
+    this.water(x, z, 1.9)
+    this.pastime('fishing', x, z, (g) => {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.5), new THREE.MeshStandardMaterial({ color: '#a9825c', roughness: .95 }))
+      plank.position.set(0, 0.3, 2.0)
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.4, 0.12), new THREE.MeshStandardMaterial({ color: '#6b4a32', roughness: 1 }))
+      leg.position.set(0.55, 0.1, 2.0)
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 2.6, 6), new THREE.MeshStandardMaterial({ color: '#7d5a3a', roughness: .8 }))
+      rod.position.set(0.5, 1.0, 1.85)
+      rod.rotation.z = .38
+      rod.rotation.x = -.18
+      const line = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.5, 4), new THREE.MeshStandardMaterial({ color: '#e8e2d2', roughness: .6, transparent: true, opacity: .6 }))
+      line.position.set(1.0, 0.75, 1.6)
+      const float = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: '#d9553f', roughness: .6 }))
+      float.position.set(1.0, 0.06, 1.55)
+      g.add(plank, leg, rod, line, float)
+    })
+  }
+
+  private chessSpot(x: number, z: number) {
+    this.pastime('chess', x, z, (g) => {
+      const stone = new THREE.MeshStandardMaterial({ color: '#cfc7b8', roughness: 1, flatShading: true })
+      const table = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.12, 12), stone)
+      table.position.y = 0.72
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.7, 10), stone)
+      stem.position.y = 0.35
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.03, 0.86), new THREE.MeshStandardMaterial({ color: '#e6d3ae', roughness: .8 }))
+      board.position.y = 0.79
+      g.add(table, stem, board)
+      // The grid, drawn as thin dark rules so it reads as a board from across the yard.
+      const ink = new THREE.MeshStandardMaterial({ color: '#4a3826', roughness: .9 })
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < 8; j++) {
+          if ((i + j) % 2) continue
+          const sq = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.004, 0.104), ink)
+          sq.position.set(-0.375 + i * 0.1074, 0.806, -0.375 + j * 0.1074)
+          g.add(sq)
+        }
+      }
+      for (const [dx, dz] of [[0.32, 0.18], [-0.26, -0.22]] as const) {
+        const piece = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.11, 10), new THREE.MeshStandardMaterial({ color: '#3c3128', roughness: .8 }))
+        piece.position.set(dx, 0.87, dz)
+        g.add(piece)
+      }
+      for (const side of [-1, 1]) {
+        const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.42, 10), new THREE.MeshStandardMaterial({ color: '#b08a5f', roughness: 1 }))
+        stool.position.set(side * 0.95, 0.21, 0.35)
+        g.add(stool)
+      }
+    })
+  }
+
+  private qinSpot(x: number, z: number) {
+    this.pastime('qin', x, z, (g) => {
+      const wood = new THREE.MeshStandardMaterial({ color: '#8a6242', roughness: .85 })
+      const table = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 0.7), wood)
+      table.position.y = 0.62
+      for (const sx of [-0.78, 0.78]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.52), wood)
+        leg.position.set(sx, 0.3, 0)
+        g.add(leg)
+      }
+      const qin = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.09, 0.3), new THREE.MeshStandardMaterial({ color: '#3b2a20', roughness: .55 }))
+      qin.position.set(0, 0.71, 0)
+      g.add(table, qin)
+      for (let i = 0; i < 7; i++) {
+        const str = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.004, 0.006), new THREE.MeshStandardMaterial({ color: '#e8dcc0', roughness: .4 }))
+        str.position.set(0, 0.762, -0.11 + i * 0.036)
+        g.add(str)
+      }
+      const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.14, 14), new THREE.MeshStandardMaterial({ color: '#a7523f', roughness: 1 }))
+      cushion.position.set(0, 0.07, 0.86)
+      g.add(cushion)
+    })
+  }
+
+  private teaSpot(x: number, z: number) {
+    this.pastime('tea', x, z, (g) => {
+      const iron = new THREE.MeshStandardMaterial({ color: '#3d3a36', roughness: .75 })
+      const stove = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.5, 12), iron)
+      stove.position.y = 0.25
+      const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.13, 12), new THREE.MeshStandardMaterial({ color: '#ff9a4a', emissive: '#ff7a2a', emissiveIntensity: 1.1, roughness: .6 }))
+      mouth.position.set(0, 0.22, 0.315)
+      const kettle = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), new THREE.MeshStandardMaterial({ color: '#5a534b', roughness: .5, metalness: .25 }))
+      kettle.position.y = 0.64
+      kettle.scale.y = .82
+      const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.3, 8), iron)
+      spout.position.set(0.26, 0.68, 0)
+      spout.rotation.z = -1.05
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.5), new THREE.MeshStandardMaterial({ color: '#b08a5f', roughness: .95 }))
+      tray.position.set(0, 0.03, 0.8)
+      g.add(stove, mouth, kettle, spout, tray)
+      for (const [dx, dz] of [[-0.16, 0.72], [0.08, 0.9], [0.22, 0.72]] as const) {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.09, 10), new THREE.MeshStandardMaterial({ color: '#f1e6cf', roughness: .7 }))
+        cup.position.set(dx, 0.1, dz)
+        g.add(cup)
+      }
+    })
+  }
+
+  /** A bed of turned soil with a low fence: three rows waiting, whether or not anything is planted. */
+  private flowerBed(x: number, z: number) {
+    const g = new THREE.Group()
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.18, 1.4), new THREE.MeshStandardMaterial({ color: '#4a3427', roughness: 1, flatShading: true }))
+    soil.position.y = 0.09
+    g.add(soil)
+    const plank = new THREE.MeshStandardMaterial({ color: '#a9825c', roughness: .95 })
+    for (const [w, d, px, pz] of [[2.8, 0.1, 0, .75], [2.8, 0.1, 0, -.75], [0.1, 1.5, 1.4, 0], [0.1, 1.5, -1.4, 0]] as const) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.26, d), plank)
+      rail.position.set(px, 0.2, pz)
+      g.add(rail)
+    }
+    // Little markers where seeds went, so the bed never looks like an empty rectangle.
+    for (let i = 0; i < 3; i++) {
+      const stick = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, 0.04), plank)
+      stick.position.set(-0.7 + i * 0.7, 0.32, 0.35)
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.11, 0.02), new THREE.MeshStandardMaterial({ color: '#f2e6cc', roughness: .9 }))
+      tag.position.set(-0.7 + i * 0.7, 0.5, 0.35)
+      g.add(stick, tag)
+    }
+    g.position.set(x, 0, z)
+    g.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (!m.isMesh) return
+      m.userData.bed = true
+      this.pickables.push(m)
+    })
+    this.scene.add(g)
+  }
+
   private cushion(x: number, z: number) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.16, 20), new THREE.MeshStandardMaterial({ color: '#b5654a', roughness: 1 }))
     c.position.set(x, 0.08, z)
@@ -713,11 +869,26 @@ export class OutdoorView {
       ex.group.children.slice(0, 2).forEach((c) => c.removeFromParent())
       this.scene.add(ex.group)
       for (const sx of [-6.6, 6.6]) this.lanternPost(sx, 4.4, null, 2.2)
+      // Four things to do in your own yard, each with a place to sit or stand.
+      this.fishingSpot(-6.9, 6.3)
+      this.chessSpot(6.6, 5.6)
+      this.qinSpot(6.3, -2.6)
+      this.teaSpot(-5.4, 8.9)
+      this.flowerBed(-9.6, 1.4)
     } else if (def.id === 'plaza') {
       this.water(0, 0, 2.1)
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.8, 10), new THREE.MeshStandardMaterial({ color: PALETTE.stone, roughness: 1 }))
       col.position.y = 0.9
       this.scene.add(col)
+      // The season's two things: a tree that stays lit, and a carousel that turns on its own.
+      const tree = buildChristmasTree(night)
+      tree.group.position.set(-7.8, 0, -6.6)
+      this.scene.add(tree.group)
+      this.props.push(tree)
+      const carousel = buildCarousel(night)
+      carousel.group.position.set(7.9, 0, -6.6)
+      this.scene.add(carousel.group)
+      this.props.push(carousel)
       for (const s of def.seats) this.bench(s.x, s.z, s.h + Math.PI)
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + Math.PI / 8
@@ -878,6 +1049,19 @@ export class OutdoorView {
     const ndc = new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1)
     this.raycaster.setFromCamera(ndc, this.camera)
     const hit = this.raycaster.intersectObjects(this.pickables, false)[0]
+    if (hit?.object.userData.bed) {
+      this.opts.onBed?.()
+      return
+    }
+    const pastime = hit?.object.userData.pastime as PastimeId | undefined
+    if (pastime) {
+      const p = this.pastimes.find((x) => x.id === pastime)
+      if (p) {
+        if (Math.hypot(this.self.position.x - p.x, this.self.position.z - p.z) < 3.2) this.opts.onPastime?.(pastime)
+        else this.walkTo(p.x + (this.self.position.x > p.x ? 1.3 : -1.3), p.z + 1.1)
+      }
+      return
+    }
     const idx = hit?.object.userData.lantern as number | undefined
     if (idx !== undefined) {
       const l = this.lanternMeshes[idx]!
@@ -979,6 +1163,7 @@ export class OutdoorView {
     this.t += dt
     this.step(dt)
     this.wind.value += dt
+    for (const p of this.props) p.tick(this.t, dt)
     this.updateBeat(dt)
     this.renderer.render(this.scene, this.camera)
   }

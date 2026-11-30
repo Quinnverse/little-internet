@@ -65,6 +65,8 @@ export function DrawPad(props: {
   const [, bump] = useState(0)
   const [pen, setPen] = useState<Pen>({ ...DEFAULT_PEN })
   const [smooth, setSmooth] = useState(true)
+  const [replaying, setReplaying] = useState(false)
+  const replayingRef = useRef(false)
   const cv = useRef<HTMLCanvasElement>(null)
   const live = useRef<StrokeBuilder | null>(null)
   const penRef = useRef(pen)
@@ -124,6 +126,53 @@ export function DrawPad(props: {
   const toCanvas = (e: PointerEvent) => {
     const r = cv.current!.getBoundingClientRect()
     return [((e.clientX - r.left) / r.width) * CANVAS, ((e.clientY - r.top) / r.height) * CANVAS] as const
+  }
+
+  /**
+   * Replay the drawing: every stroke is written again, one after another, at the same speed a hand would.
+   * Nothing is added to the drawing — it is the same ink, redrawn, so the marks can be watched instead of
+   * only looked at.
+   */
+  const replay = () => {
+    const c = cv.current
+    const ctx = c?.getContext('2d')
+    const strokes = hist.current.strokes
+    if (!c || !ctx || !strokes.length || replayingRef.current) return
+    replayingRef.current = true
+    setReplaying(true)
+    const total = 900 + strokes.length * 520
+    const started = performance.now()
+    const step = () => {
+      const k = Math.min(1, (performance.now() - started) / total)
+      const shown: Stroke[] = []
+      const n = strokes.length
+      strokes.forEach((s, i) => {
+        // Each stroke gets its own slice of the timeline; within it, points appear in order.
+        const local = k * n - i
+        if (local <= 0) return
+        const upto = Math.max(2, Math.ceil(s.pts.length * Math.min(1, local)))
+        shown.push({ ...s, pts: s.pts.slice(0, upto) })
+      })
+      paintStrokes(ctx, c.width, shown, props.paper)
+      // A small warm dot at the pen's tip, so the eye has somewhere to follow.
+      const last = shown[shown.length - 1]
+      const tip = last?.pts[last.pts.length - 1]
+      if (tip && k < 1) {
+        const scale = c.width / CANVAS
+        ctx.setTransform(scale, 0, 0, scale, 0, 0)
+        ctx.beginPath()
+        ctx.arc(tip[0], tip[1], 7, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(255,206,128,.9)'
+        ctx.fill()
+      }
+      if (k < 1) requestAnimationFrame(step)
+      else {
+        replayingRef.current = false
+        setReplaying(false)
+        redraw()
+      }
+    }
+    requestAnimationFrame(step)
   }
 
   const addShape = (name: ShapeName) => {
@@ -196,6 +245,9 @@ export function DrawPad(props: {
           </button>
           <button type="button" class="icon-btn" disabled={!hist.canRedo} aria-label={ta('at.redo')} onClick={() => (hist.redo(), bump((n) => n + 1), redraw())}>
             <Icon name="redo" />
+          </button>
+          <button type="button" class="btn btn-small" disabled={!nonEmpty || replaying} onClick={replay} aria-pressed={replaying}>
+            {ta('draw.replay')}
           </button>
           <button type="button" class="btn btn-small" disabled={!nonEmpty} onClick={() => (hist.clear(), bump((n) => n + 1), redraw())}>
             {ta('draw.clear')}

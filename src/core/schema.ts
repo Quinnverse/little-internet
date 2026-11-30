@@ -193,6 +193,17 @@ const ProjectShape = {
     outfit:z.enum(['warm','cool','hidden']).optional(),paper:id.optional(),
     /** Who you look like, chosen at the hall mirror. Older homes have none and use `outfit`'s warm or cool. */
     person:z.enum(PEOPLE).optional(),
+    /** What you call the little ghost. Private: it is the name the room says out loud, not a public label. */
+    petName:z.string().max(24).optional(),
+    /**
+     * What you have done for the ghost lately. Care is not a streak and not a score: two timestamps and a
+     * count of meals are enough to let it remember being fed without ever asking you for it.
+     */
+    petCare:z.object({
+      fedAt:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/).optional(),
+      playedAt:z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/).optional(),
+      meals:z.number().int().min(0).max(9999).optional(),
+    }).optional(),
     // A moment is a ceremony the owner arranged for somebody (or for themselves): what day it is,
     // the letter that opens it, the photo behind it, and the word the fireworks spell.
     moments:z.array(MomentSchema).max(120).optional(),
