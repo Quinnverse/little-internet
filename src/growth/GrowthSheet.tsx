@@ -3,7 +3,7 @@ import '../styles/growth.css'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { autoSlot } from '../core/room.ts'
 import type { Project } from '../core/schema.ts'
-import { collectFind, growthHomeId, plantSeed, removePlant, setPostObject, touchGrowthSeen } from '../editor/commands.ts'
+import { addDecor, collectFind, growthHomeId, plantSeed, removePlant, setPostObject, touchGrowthSeen } from '../editor/commands.ts'
 import { randomId } from '../editor/ids.ts'
 import { tgr } from '../editor/i18nGrowth.ts'
 import { useLang } from '../editor/i18n.ts'
@@ -13,7 +13,7 @@ import { findById, todaysFind } from './finds.ts'
 import { ageMs, ageWords, demoClock, returnLine, shownStage, SPECIES, speciesOf, STAGE_COUNT, STAGE_NOUN, type Plant, type Stage } from './growth.ts'
 import { noteFor } from './notes.ts'
 import { PlantArt } from './PlantArt.tsx'
-import { capturePreviousSeen, previousSeen } from './session.ts'
+import { capturePreviousSeen, markReturnShown, previousSeen, sessionReturnLine } from './session.ts'
 
 /** Re-renders when the demo clock moves. */
 function useDemoTick(): number {
@@ -47,8 +47,9 @@ function PlantView(props: { ctx: Ctx; plant: Plant; big: boolean; lang: 'en' | '
   const stage = shownStage(plant, now, demoClock.active ? undefined : props.lastSeen)
   const sp = speciesOf(plant.species)
   const stageName = STAGE_NOUN[stage][lang]
+  const stageCap = stageName.charAt(0).toUpperCase() + stageName.slice(1)
   const age = ageWords(ageMs(plant, now), lang)
-  const line = demoClock.active ? tgr('plant.demoLine', { stage: stageName, age }) : tgr('plant.line', { stage: stageName, age })
+  const line = demoClock.active ? tgr('plant.demoLine', { stage: stageCap, age }) : tgr('plant.line', { stage: stageCap, age })
   const title = plant.name?.trim() || sp[lang]
   const remove = () => {
     if (window.confirm(tgr('plant.removeConfirm'))) run(ctx, removePlant(plant.id))
@@ -184,6 +185,13 @@ export function GrowthSheet(props: { ctx: Ctx; close: () => void }) {
             {plants.slice(1).map((pl) => <PlantView key={pl.id} ctx={ctx} plant={pl} big={false} lang={lang} lastSeen={g?.lastSeen} />)}
           </div>
         )}
+        {plants.length > 0 && !ctx.project.room.decor.some((d) => d.kind === 'plant') && (
+          <div class="gp-find-actions">
+            <button type="button" class="btn" data-testid="gp-put-in-room" onClick={() => run(ctx, addDecor('d' + randomId(), 'plant'))}>{tgr('plant.putInRoom')}</button>
+            <p class="gp-note">{tgr('plant.putInRoomNote')}</p>
+          </div>
+        )}
+        <DemoTime />
         <div class="gp-boo" data-testid="gp-boo">
           <GhostIcon color={ctx.project.ghost.color} size={30} />
           <div>
@@ -195,7 +203,6 @@ export function GrowthSheet(props: { ctx: Ctx; close: () => void }) {
         {plants.length === 0 ? <PlantForm ctx={ctx} lang={lang} first /> : (
           <details class="gp-demo"><summary>{tgr('plant.formAnother')}</summary><PlantForm ctx={ctx} lang={lang} first={false} /></details>
         )}
-        <DemoTime />
         <p class="gp-note">{tgr('garden.private')}</p>
       </div>
     </Sheet>
@@ -214,7 +221,7 @@ export function GrowthHome(props: { ctx: Ctx; hidden: boolean }) {
   const line = useMemo(() => {
     const g = ctx.project.privateHome?.growth
     capturePreviousSeen(g?.lastSeen)
-    return g ? returnLine(g.plants, g.lastSeen, Date.now()) : null
+    return sessionReturnLine(() => (g ? returnLine(g.plants, g.lastSeen, Date.now()) : null))
     // Once per opening of the home, before the visit is recorded below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -226,7 +233,7 @@ export function GrowthHome(props: { ctx: Ctx; hidden: boolean }) {
   }, [])
   useEffect(() => {
     if (!line) return
-    const a = window.setTimeout(() => setShown(true), 4500)
+    const a = window.setTimeout(() => { setShown(true); markReturnShown() }, 4500)
     const b = window.setTimeout(() => setGone(true), 4500 + 14000)
     return () => { window.clearTimeout(a); window.clearTimeout(b) }
   }, [line])
