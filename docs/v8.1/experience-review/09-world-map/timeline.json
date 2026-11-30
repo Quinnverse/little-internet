@@ -1,0 +1,58 @@
+{
+  "id": "09-world-map",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "recordedAt": "2026-11-30T11:04:39.869Z",
+  "durationSec": 48.166666666666664,
+  "completed": true,
+  "errors": [],
+  "ffmpegH264": false,
+  "events": [
+    {
+      "at": 27.21,
+      "kind": "shot",
+      "note": "world-wheel",
+      "file": "01-world-wheel.png"
+    },
+    {
+      "at": 31.73,
+      "kind": "action",
+      "note": "open the world map",
+      "x": 720,
+      "y": 554
+    },
+    {
+      "at": 34.87,
+      "kind": "shot",
+      "note": "map",
+      "file": "02-map.png"
+    },
+    {
+      "at": 39.08,
+      "kind": "action",
+      "note": "pick the lantern garden",
+      "x": 475,
+      "y": 467
+    },
+    {
+      "at": 43.9,
+      "kind": "shot",
+      "note": "garden-arrived",
+      "file": "03-garden-arrived.png"
+    },
+    {
+      "at": 46.48,
+      "kind": "shot",
+      "note": "garden-walk",
+      "file": "04-garden-walk.png"
+    },
+    {
+      "at": 74.18,
+      "kind": "end",
+      "note": "scenario completed",
+      "errors": 0
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "02-home-camera",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "recordedAt": "2026-11-30T10:52:28.489Z",
+  "durationSec": 74.04166666666667,
+  "completed": true,
+  "errors": [],
+  "ffmpegH264": false,
+  "events": [
+    {
+      "at": 22.51,
+      "kind": "shot",
+      "note": "room",
+      "file": "01-room.png"
+    },
+    {
+      "at": 37.1,
+      "kind": "action",
+      "note": "orbit left"
+    },
+    {
+      "at": 39,
+      "kind": "shot",
+      "note": "orbit-left",
+      "file": "02-orbit-left.png"
+    },
+    {
+      "at": 51.35,
+      "kind": "action",
+      "note": "orbit right and lower"
+    },
+    {
+      "at": 52.81,
+      "kind": "shot",
+      "note": "orbit-right",
+      "file": "03-orbit-right.png"
+    },
+    {
+      "at": 57.37,
+      "kind": "shot",
+      "note": "zoom-desk",
+      "file": "04-zoom-desk.png"
+    },
+    {
+      "at": 61.42,
+      "kind": "action",
+      "note": "tap the diary on the desk",
+      "x": 190,
+      "y": 646
+    },
+    {
+      "at": 62.74,
+      "kind": "shot",
+      "note": "diary-open",
+      "file": "05-diary-open.png"
+    },
+    {
+      "at": 63.02,
+      "kind": "action",
+      "note": "close panel"
+    },
+    {
+      "at": 68.21,
+      "kind": "action",
+      "note": "tap the old computer",
+      "x": 379,
+      "y": 468
+    },
+    {
+      "at": 69.53,
+      "kind": "shot",
+      "note": "computer-open",
+      "file": "06-computer-open.png"
+    },
+    {
+      "at": 70.07,
+      "kind": "action",
+      "note": "close panel"
+    },
+    {
+      "at": 73.21,
+      "kind": "shot",
+      "note": "room-reset",
+      "file": "07-room-reset.png"
+    },
+    {
+      "at": 112.78,
+      "kind": "end",
+      "note": "scenario completed",
+      "errors": 0
+    }
+  ]
+}

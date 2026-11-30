@@ -1,0 +1,51 @@
+{
+  "id": "12-website",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "recordedAt": "2026-11-30T11:09:25.745Z",
+  "durationSec": 43.375,
+  "completed": true,
+  "errors": [],
+  "ffmpegH264": false,
+  "events": [
+    {
+      "at": 33.64,
+      "kind": "action",
+      "note": "tap the computer",
+      "x": 408,
+      "y": 430
+    },
+    {
+      "at": 37.38,
+      "kind": "shot",
+      "note": "editor",
+      "file": "01-editor.png"
+    },
+    {
+      "at": 38.34,
+      "kind": "shot",
+      "note": "add-tab",
+      "file": "02-add-tab.png"
+    },
+    {
+      "at": 39.7,
+      "kind": "shot",
+      "note": "style-tab",
+      "file": "03-style-tab.png"
+    },
+    {
+      "at": 41.88,
+      "kind": "shot",
+      "note": "back-in-room",
+      "file": "04-back-in-room.png"
+    },
+    {
+      "at": 66.28,
+      "kind": "end",
+      "note": "scenario completed",
+      "errors": 0
+    }
+  ]
+}

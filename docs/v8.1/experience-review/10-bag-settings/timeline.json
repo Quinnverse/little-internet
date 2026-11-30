@@ -1,0 +1,62 @@
+{
+  "id": "10-bag-settings",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "recordedAt": "2026-11-30T11:05:57.700Z",
+  "durationSec": 49.916666666666664,
+  "completed": true,
+  "errors": [],
+  "ffmpegH264": false,
+  "events": [
+    {
+      "at": 33.05,
+      "kind": "action",
+      "note": "open the bag",
+      "x": 761,
+      "y": 853
+    },
+    {
+      "at": 36.49,
+      "kind": "shot",
+      "note": "bag",
+      "file": "01-bag.png"
+    },
+    {
+      "at": 36.5,
+      "kind": "action",
+      "note": "escape"
+    },
+    {
+      "at": 44.33,
+      "kind": "action",
+      "note": "open settings",
+      "x": 579,
+      "y": 722
+    },
+    {
+      "at": 47.1,
+      "kind": "shot",
+      "note": "settings",
+      "file": "02-settings.png"
+    },
+    {
+      "at": 48.32,
+      "kind": "shot",
+      "note": "settings-changed",
+      "file": "03-settings-changed.png"
+    },
+    {
+      "at": 48.33,
+      "kind": "action",
+      "note": "escape"
+    },
+    {
+      "at": 76.97,
+      "kind": "end",
+      "note": "scenario completed",
+      "errors": 0
+    }
+  ]
+}
