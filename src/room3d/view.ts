@@ -206,6 +206,8 @@ export class RoomView {
   private get want() { return this.cam.want }
   private vAz = 0
   private baseRadius = 7.2
+  /** Where the overview looks; a phone lifts it, so the room sits in the hand rather than at the top of the screen. */
+  private baseTgt = TARGET.clone()
   private basePol = 1.19
   private pointers = new Map<number, { x: number; y: number }>()
   private pinch = 0
@@ -495,7 +497,9 @@ export class RoomView {
    */
   private choose(id: string) {
     const sequence = ++this.pickSequence
+    let patience = 0
     const open = () => {
+      window.clearTimeout(patience)
       if (!this.disposed && sequence === this.pickSequence) {
         ++this.pickSequence
         this.pendingPick = null
@@ -510,6 +514,11 @@ export class RoomView {
       return
     }
     this.pendingPick = id
+    // A walk is scenery, not a gate. If the room never reports an arrival — a route that stalls, a frame that never
+    // lands — the screen still opens on its own, a beat later. Nobody taps a diary twice to read their own diary.
+    patience = window.setTimeout(() => {
+      if (!this.disposed && this.pendingPick === id && sequence === this.pickSequence) open()
+    }, 2400)
     const approach = () => {
       if (sequence !== this.pickSequence) return
       if (!this.useSpot(spot, id, this.findRoot(id) ?? null, open, true)) open()
@@ -1115,7 +1124,7 @@ export class RoomView {
   resetView() {
     this.camera.fov=HOME_FOV
     this.camera.updateProjectionMatrix()
-    this.cam.toOverview({ az: Math.PI / 4, pol: this.basePol, radius: this.baseRadius, tgt: TARGET.clone() }, this._inspect ? 'free' : 'overview')
+    this.cam.toOverview({ az: Math.PI / 4, pol: this.basePol, radius: this.baseRadius, tgt: this.baseTgt.clone() }, this._inspect ? 'free' : 'overview')
     this.dirty = true
   }
 
@@ -1649,11 +1658,13 @@ export class RoomView {
     if (asp < 0.8) {
       // A phone is much taller than it is wide, so a full-room fit leaves sky above and floor below. Come in a
       // little closer — the outer wall corners may touch the edges, which reads as a window, not a crop.
-      this.baseRadius = Math.min(12.3, Math.max(10.4, 4.9 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)))
-      this.basePol = 0.98
+      this.baseRadius = Math.min(11.4, Math.max(9.6, 4.9 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)))
+      this.basePol = 0.74
+      this.baseTgt = new THREE.Vector3(TARGET.x, 2.35, TARGET.z)
     } else {
       this.baseRadius = Math.max(7.2, 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp))
       this.basePol = 1.30
+      this.baseTgt = TARGET.clone()
     }
     this.cam.rebase({ radius: this.baseRadius, pol: this.basePol })
     this.camera.updateProjectionMatrix()

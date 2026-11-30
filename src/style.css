@@ -1703,3 +1703,9 @@ button.mail-row { cursor: pointer; }
 .sheet.skin-paper .field input, .sheet.skin-paper .field textarea { min-height: 34px; }
 /* While a panel is open the quest card steps aside: it is the room's voice, and the room is behind the panel. */
 body:has(.sheet) .guide, body:has(.sheet) .guide-ring, body:has(.sheet) .guide-arrow { opacity: 0; pointer-events: none; }
+
+/* One marker at a time on a phone. The rest are still there as objects — a fingertip on the desk opens the desk. */
+@media (max-width: 700px) {
+  .home .scene .hotspot:not([data-guide-on]) { opacity: 0; pointer-events: none; }
+  .home .scene .hotspot[data-guide-on] { opacity: 1; pointer-events: auto; }
+}
