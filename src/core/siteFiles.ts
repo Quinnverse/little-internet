@@ -197,6 +197,7 @@ ${ringNav}<p><a href="${prefix}feed.xml">${h(T('rss'))}</a> · ${h(T('madeWith')
 
   function page(p: SitePage): string {
     const prefix = p.id === indexPage.id ? '' : '../'
+    // The markup keeps the design's order. On a free page phones reflow by CSS `order` (see siteCss), in reading order.
     const widgets = pageWidgets(d, p.id)
       .map((w) => widget(w, prefix))
       .join('\n')
@@ -387,6 +388,20 @@ ${ringNav}<p><a href="${prefix}feed.xml">${h(T('rss'))}</a> · ${h(T('madeWith')
       }
       case 'divider':
         return `<div class="divider dv-${c.pattern}" role="separator"></div>`
+      case 'creation': {
+        // Built only from the public projection (pub.posts / pub.assets / pub.gifts). A private entry is not in there,
+        // and publicDesign has already dropped this widget; the lookups below are a second lock.
+        const post = c.postId ? posts.get(c.postId) : undefined
+        if (!post || (post.kind === 'gift' && !pub.gifts.some((g) => g.postId === post.id))) return ''
+        const cover = c.showImage && post.imageIds[0] ? findAsset(post.imageIds[0]) : undefined
+        const img = cover ? `<img src="${h(assetSrc(prefix, cover))}" alt="" loading="lazy">` : ''
+        return (
+          `${head(c.heading)}<a class="creation" href="${prefix}posts/${post.slug}.html">${img}` +
+          `<span class="entry-title">${h(post.title || post.createdAt.slice(0, 10))}</span>` +
+          `<time datetime="${post.createdAt}">${post.createdAt.slice(0, 10)}</time></a>` +
+          (c.caption ? `<p class="creation-caption">${h(c.caption)}</p>` : '')
+        )
+      }
       case 'construction':
         return `<div class="construction">${spriteSvg('construction', 'px px-cone')}<span>${h(c.text)}</span>${spriteSvg('construction', 'px px-cone')}</div>`
     }

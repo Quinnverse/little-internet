@@ -12,8 +12,11 @@ import { color, httpUrl, id, isoDate, line, text } from './validators.ts'
  *
  * Widgets never copy diary text. They point at content by id (postIds, the welcome recording, links,
  * memory objects) and the generator resolves those ids against the PUBLIC projection only.
- * Layout is a responsive column grid (span 1–4, mobile full/half/hidden); there is no free absolute
- * positioning, so nothing can overflow a phone screen.
+ * Layout is a responsive column grid (span 1–4, mobile full/half/hidden). A page may instead be a
+ * FREE canvas (SitePage.free): on screens wider than 640px its widgets are placed with canvasX/canvasY,
+ * widthPct/heightPx, angle and layer. Phones never get absolute positioning: they always reflow the
+ * same widgets into the two-column grid, in reading order (top to bottom, then left to right), so
+ * nothing can overflow a phone screen.
  */
 
 export const DESIGN_VERSION = 1
@@ -72,6 +75,7 @@ export const WIDGET_TYPES = [
   'sticker',
   'divider',
   'construction',
+  'creation',
 ] as const
 export type WidgetType = (typeof WIDGET_TYPES)[number]
 
@@ -125,17 +129,30 @@ export const WidgetContentSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('divider'), pattern: z.enum(DIVIDERS) }),
   z.object({ type: z.literal('construction'), text: line(80) }),
+  /**
+   * Shows one of the owner's entries (a photo, a collection piece, a gift…) as a card that links to its page.
+   * It only points at the entry by id: the card is built from the PUBLIC projection, so a widget whose entry is
+   * private (or a gift that may not be shared) is dropped from everything visitors can reach.
+   * `postId` is unset until the owner picks an entry.
+   */
+  z.object({ type: z.literal('creation'), heading, postId: id.optional(), caption: line(200).optional(), showImage: z.boolean() }),
 ])
 export type WidgetContent = z.infer<typeof WidgetContentSchema>
 
 export const WidgetLayoutSchema = z.object({
-  /** Columns this widget spans on wide screens (clamped to the page's column count). */
+  /** Stacking order on wide screens (0 = back, 20 = front). */
   layer: z.number().int().min(0).max(20).optional(),
-  canvasX:z.number().min(0).max(98).optional(),canvasY:z.number().min(0).max(5000).optional(),
-  widthPct:z.number().min(8).max(100).optional(),heightPx:z.number().min(60).max(1800).optional(),
-  angle:z.number().min(-180).max(180).optional(),group:z.string().max(30).optional(),
+  /** Free-canvas box (only used when the page is free): left edge in % of the canvas, top in px, size, rotation in degrees. */
+  canvasX: z.number().min(0).max(98).optional(),
+  canvasY: z.number().min(0).max(5000).optional(),
+  widthPct: z.number().min(8).max(100).optional(),
+  heightPx: z.number().min(60).max(1800).optional(),
+  angle: z.number().min(-180).max(180).optional(),
+  /** Widgets of one group move together in the editor. */
+  group: z.string().max(30).optional(),
   offsetX: z.number().int().min(-80).max(80).optional(),
   offsetY: z.number().int().min(-80).max(80).optional(),
+  /** Columns this widget spans on wide screens (clamped to the page's column count). */
   span: z.number().int().min(1).max(4),
   /** On phones the page has two columns: full width, half width, or hidden. */
   mobile: z.enum(['full', 'half', 'hide']),
@@ -163,7 +180,8 @@ export const SiteWidgetSchema = z.object({
 export type SiteWidget = z.infer<typeof SiteWidgetSchema>
 
 export const SitePageSchema = z.object({
-  free:z.boolean().optional(),
+  /** Free canvas: wide screens place widgets by canvas position. Phones still reflow into the grid. */
+  free: z.boolean().optional(),
   id,
   slug: z.string().regex(PAGE_SLUG_PATTERN),
   title: line(40),
@@ -266,6 +284,65 @@ export function designAssetRefs(d: SiteDesign): string[] {
   return out
 }
 
+// ------------------------------------------------------------------ free canvas geometry
+
+export const FREE_DEFAULTS = { widthPct: 48, heightPx: 220, rowStep: 180, minWidthPct: 8, maxLayer: 20, minCanvasHeight: 640, bottomMargin: 40 } as const
+
+const finite = (n: number | undefined, fallback: number) => (typeof n === 'number' && Number.isFinite(n) ? n : fallback)
+export const clampNumber = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+/** Where a widget of a free page sits, after clamping so that it always lies inside the canvas. */
+export type FreeBox = { x: number; y: number; w: number; h: number; angle: number; layer: number }
+
+/**
+ * The box of one widget on a free page. Missing fields get defaults (`index` is the widget's place in
+ * the page order: unplaced widgets stack down the page). x + w never exceeds 100, every number is
+ * bounded and rounded to 2 decimals, so it is safe to put in CSS.
+ */
+export function freeBox(l: SiteWidget['layout'], index: number): FreeBox {
+  const w = round2(clampNumber(finite(l.widthPct, FREE_DEFAULTS.widthPct), FREE_DEFAULTS.minWidthPct, 100))
+  const x = round2(clampNumber(finite(l.canvasX, 0), 0, 100 - w))
+  const y = round2(clampNumber(finite(l.canvasY, index * FREE_DEFAULTS.rowStep), 0, 5000))
+  const h = round2(clampNumber(finite(l.heightPx, FREE_DEFAULTS.heightPx), 60, 1800))
+  const angle = round2(clampNumber(finite(l.angle, 0), -180, 180))
+  const layer = Math.round(clampNumber(finite(l.layer, 0), 0, FREE_DEFAULTS.maxLayer))
+  return { x, y, w, h, angle, layer }
+}
+
+/** Boxes of every widget of a page, by widget id (index = place in the page order). */
+export function freeBoxes(d: SiteDesign, pageId: string): Map<string, FreeBox> {
+  return new Map(pageWidgets(d, pageId).map((w, i) => [w.id, freeBox(w.layout, i)]))
+}
+
+/**
+ * Widgets of a free page in reading order: top to bottom, then left to right. The generated page
+ * lists them in this order, so the phone reflow (and screen readers) follow what the owner sees.
+ */
+export function freeReadingOrder(d: SiteDesign, pageId: string): SiteWidget[] {
+  const boxes = freeBoxes(d, pageId)
+  return pageWidgets(d, pageId).sort((a, b) => {
+    const A = boxes.get(a.id)!
+    const B = boxes.get(b.id)!
+    return A.y - B.y || A.x - B.x || a.order - b.order
+  })
+}
+
+/** Height of the canvas of a free page: it grows to hold the lowest widget shown on wide screens. */
+export function freeCanvasHeight(d: SiteDesign, pageId: string): number {
+  const boxes = freeBoxes(d, pageId)
+  let bottom = 0
+  for (const w of pageWidgets(d, pageId)) {
+    if (w.layout.desktop === 'hide') continue
+    const b = boxes.get(w.id)!
+    bottom = Math.max(bottom, b.y + b.h)
+  }
+  return Math.ceil(Math.max(FREE_DEFAULTS.minCanvasHeight, bottom + FREE_DEFAULTS.bottomMargin))
+}
+
+/** CSS stacking value of a widget on a free page: layer first, then page order, so ties are stable. */
+export const freeZIndex = (layer: number, index: number) => layer * 128 + Math.min(index, 127)
+
 /** Structural problems that zod cannot express. `assetIds`/`postIds` are what exists in the project. */
 export function designIssues(d: SiteDesign, known: { assetIds: Set<string>; postIds: Set<string> }): string[] {
   const issues: string[] = []
@@ -284,6 +361,9 @@ export function designIssues(d: SiteDesign, known: { assetIds: Set<string>; post
     if (!pages.has(w.pageId)) issues.push(`widget ${w.id} is on a missing page`)
     if (w.content.type === 'diary') {
       for (const pid of w.content.postIds) if (!known.postIds.has(pid)) issues.push(`widget ${w.id} points to a missing entry`)
+    }
+    if (w.content.type === 'creation' && w.content.postId !== undefined && !known.postIds.has(w.content.postId)) {
+      issues.push(`widget ${w.id} points to a missing entry`)
     }
   }
   return issues
@@ -324,6 +404,39 @@ export function normalizeDesign(d: SiteDesign): SiteDesign {
 
 export type PublicContext = {
   publicPostIds: Set<string>
+  /**
+   * Gift records are public only when the sender allowed sharing. When these are given, a component that shows
+   * a gift is kept only if the gift is in `shareableGiftPostIds` (belt and braces: `publicPostIds` already leaves
+   * other gifts out).
+   */
+  giftPostIds?: Set<string>
+  shareableGiftPostIds?: Set<string>
+}
+
+/** True when an entry may be shown to visitors under this context. */
+export function postIsPublic(id: string, ctx: PublicContext): boolean {
+  if (!ctx.publicPostIds.has(id)) return false
+  if (ctx.giftPostIds?.has(id) && !ctx.shareableGiftPostIds?.has(id)) return false
+  return true
+}
+
+/**
+ * Removes every component that points at a deleted entry: the entry leaves a diary component's list, and a
+ * creation component that showed it is removed altogether (the design never keeps a dangling reference).
+ */
+export function forgetPostInDesign(d: SiteDesign, postId: string): SiteDesign {
+  return {
+    ...d,
+    widgets: renumber(
+      d.widgets
+        .filter((w) => !(w.content.type === 'creation' && w.content.postId === postId))
+        .map((w) =>
+          w.content.type === 'diary' && w.content.postIds.includes(postId)
+            ? { ...w, content: { ...w.content, postIds: w.content.postIds.filter((x) => x !== postId) } }
+            : w,
+        ),
+    ),
+  }
 }
 
 /**
@@ -333,6 +446,8 @@ export type PublicContext = {
 export function publicDesign(d: SiteDesign, ctx: PublicContext): SiteDesign {
   const widgets = d.widgets
     .filter((w) => !w.hidden)
+    // A creation card for an entry that is not public (or has none yet) never leaves the owner's device.
+    .filter((w) => w.content.type !== 'creation' || (w.content.postId !== undefined && postIsPublic(w.content.postId, ctx)))
     .map((w) => {
       const c = w.content
       if (c.type === 'diary') return { ...w, content: { ...c, postIds: c.postIds.filter((x) => ctx.publicPostIds.has(x)) } }
@@ -498,6 +613,7 @@ type Strings = {
   button: string
   construction: string
   note: string
+  creation: string
 }
 
 export const STARTER_STRINGS: Record<'en' | 'zh', Strings> = {
@@ -521,6 +637,7 @@ export const STARTER_STRINGS: Record<'en' | 'zh', Strings> = {
     button: 'Link to me!',
     construction: 'This page is under construction',
     note: 'Notes',
+    creation: 'Something I made',
   },
   zh: {
     home: '首页',
@@ -542,6 +659,7 @@ export const STARTER_STRINGS: Record<'en' | 'zh', Strings> = {
     button: '链接到我！',
     construction: '本页施工中',
     note: '便签',
+    creation: '我做的东西',
   },
 }
 
@@ -591,6 +709,8 @@ export function newWidgetContent(type: WidgetType, lang: 'en' | 'zh'): WidgetCon
       return { type, pattern: 'stars' }
     case 'construction':
       return { type, text: s.construction }
+    case 'creation':
+      return { type, heading: s.creation, showImage: true }
   }
 }
 

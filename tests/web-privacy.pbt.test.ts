@@ -53,6 +53,7 @@ describe('Web Atelier privacy (Task A/B)', () => {
         for (const w of d.widgets) {
           expect(w.hidden).toBe(false)
           if (w.content.type === 'diary') for (const id of w.content.postIds) expect(publicIds.has(id)).toBe(true)
+          if (w.content.type === 'creation') expect(w.content.postId !== undefined && publicIds.has(w.content.postId)).toBe(true)
         }
         for (const a of d.assets) expect(assetIds.has(a.id)).toBe(true)
         // A private entry's photo is never shipped unless a public entry or the design uses it.
