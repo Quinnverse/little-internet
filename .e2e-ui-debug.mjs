@@ -1,0 +1,12 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] })
+const c = await b.newContext({ viewport: { width: 1440, height: 900 } })
+const p = await c.newPage()
+p.on('console', m => console.log('CONSOLE', m.type(), m.text().slice(0,200)))
+p.on('pageerror', e => console.log('ERR', String(e).slice(0,300)))
+await p.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' })
+await p.waitForTimeout(4000)
+console.log('TITLE', await p.title())
+console.log('BODY', (await p.locator('body').innerText()).slice(0,500))
+await p.screenshot({ path: '.e2e-ui/debug.png' })
+await b.close()

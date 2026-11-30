@@ -1,0 +1,185 @@
+{
+  "now": 21640.899999976158,
+  "events": [
+    {
+      "name": "camera-start",
+      "t": 12067.799999982119
+    },
+    {
+      "name": "engine-file",
+      "t": 12111.09999999404,
+      "detail": {
+        "file": "vision_wasm_internal.js",
+        "ms": 43,
+        "bytes": 336624
+      }
+    },
+    {
+      "name": "model-download",
+      "t": 12175.699999988079,
+      "detail": {
+        "file": "hand_landmarker.task",
+        "ms": 107,
+        "bytes": 7819105
+      }
+    },
+    {
+      "name": "engine-file",
+      "t": 12228,
+      "detail": {
+        "file": "vision_wasm_internal.wasm",
+        "ms": 159,
+        "bytes": 14665716
+      }
+    },
+    {
+      "name": "engine-ready",
+      "t": 12228.199999988079,
+      "detail": {
+        "ms": 160
+      }
+    },
+    {
+      "name": "tracker-build-start",
+      "t": 12228.59999999404
+    },
+    {
+      "name": "tracker-inputs-ready",
+      "t": 12228.59999999404,
+      "detail": {
+        "ms": 0
+      }
+    },
+    {
+      "name": "tracker-graph-ready",
+      "t": 12544.5,
+      "detail": {
+        "delegate": "GPU",
+        "ms": 316
+      }
+    },
+    {
+      "name": "tracker-warm",
+      "t": 20755.59999999404,
+      "detail": {
+        "firstMs": 8100,
+        "secondMs": 111
+      }
+    },
+    {
+      "name": "tracker-built",
+      "t": 20755.59999999404,
+      "detail": {
+        "delegate": "GPU",
+        "totalMs": 8527
+      }
+    },
+    {
+      "name": "tracker-acquired",
+      "t": 20755.69999998808,
+      "detail": {
+        "reused": "none",
+        "ms": 8527,
+        "poolSize": 1
+      }
+    },
+    {
+      "name": "camera-permission",
+      "t": 20767.899999976158,
+      "detail": {
+        "sinceStartMs": 8700
+      }
+    },
+    {
+      "name": "camera-playing",
+      "t": 20809.399999976158,
+      "detail": {
+        "sinceStartMs": 8742
+      }
+    },
+    {
+      "name": "camera-assets-ready",
+      "t": 20809.79999998212,
+      "detail": {
+        "sinceStartMs": 8742
+      }
+    },
+    {
+      "name": "tracker-kind",
+      "t": 20810,
+      "detail": {
+        "kind": "main"
+      }
+    },
+    {
+      "name": "camera-on",
+      "t": 20810.09999999404,
+      "detail": {
+        "sinceStartMs": 8742,
+        "delegate": "GPU"
+      }
+    },
+    {
+      "name": "first-inference",
+      "t": 21112.79999998212,
+      "detail": {
+        "sinceStartMs": 9044,
+        "inferMs": 301.2
+      }
+    },
+    {
+      "name": "first-hand",
+      "t": 21112.79999998212,
+      "detail": {
+        "sinceStartMs": 9044,
+        "hands": 1
+      }
+    }
+  ],
+  "series": {
+    "infer-ms": {
+      "n": 3,
+      "min": 243.59999999403954,
+      "p50": 266.90000000596046,
+      "p95": 297.7699999898672,
+      "max": 301.19999998807907,
+      "mean": 270.566666662693
+    },
+    "tick-ms": {
+      "n": 3,
+      "min": 243.69999998807907,
+      "p50": 267,
+      "p95": 301.2,
+      "max": 305,
+      "mean": 271.89999999602634
+    },
+    "frame-interval-ms": {
+      "n": 2,
+      "min": 245.19999998807907,
+      "p50": 275.8999999910593,
+      "p95": 303.5299999937415,
+      "max": 306.59999999403954,
+      "mean": 275.8999999910593
+    }
+  },
+  "raw": {
+    "infer-ms": [
+      301.19999998807907,
+      243.59999999403954,
+      266.90000000596046
+    ],
+    "tick-ms": [
+      305,
+      243.69999998807907,
+      267
+    ],
+    "frame-interval-ms": [
+      306.59999999403954,
+      245.19999998807907
+    ]
+  },
+  "counters": {
+    "ticks": 3,
+    "video-frames-unanalysed": 13
+  }
+}

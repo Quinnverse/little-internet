@@ -1,0 +1,27 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] })
+const c = await b.newContext({ viewport: { width: 1440, height: 900 } })
+const p = await c.newPage()
+await p.goto('http://localhost:5173/')
+await p.locator('.arrival-card').waitFor(); await p.waitForTimeout(700)
+await p.locator('.arrival-link').first().click({ noWaitAfter: true })
+await p.locator('.setup').waitFor({ timeout: 15000 })
+await p.getByRole('button', { name: 'Try a demo home' }).click()
+await p.getByRole('button', { name: 'The Book Nook' }).click()
+await p.locator('.home .scene canvas').waitFor({ timeout: 20000 })
+await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Skip tour/}).first().click({noWaitAfter:true}).catch(()=>{})
+await p.waitForTimeout(400)
+for (const id of ['diary','computer','voice','pet','window','door','shelf','records','wall','calendar']) {
+  const h = p.locator(`button.hotspot[data-id="${id}"]`)
+  if (!(await h.count())) { console.log(id,'MISSING'); continue }
+  await h.first().click({ timeout: 3000 }).catch(e=>console.log(id,'CLICKFAIL'))
+  await p.waitForTimeout(700)
+  const info = await p.evaluate(()=>{ const s=[...document.querySelectorAll('.sheet')].pop(); return s? {cls:s.className, head:s.querySelector('.sheet-head')?.innerText?.slice(0,60)} : null })
+  console.log(id, JSON.stringify(info))
+  const box = await p.locator('.sheet').last().boundingBox().catch(()=>null)
+  if (box) console.log('  box', Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height))
+  await p.locator('.sheet-head button[aria-label="Close"]').last().click({timeout:2000}).catch(()=>{})
+  await p.waitForTimeout(400)
+}
+await b.close()

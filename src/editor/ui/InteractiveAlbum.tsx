@@ -51,7 +51,7 @@ export function InteractiveAlbum({ ctx, photos, onSelect, onClose }: Interactive
     }
   }
 
-  const handleDragStart = (photo: PhotoPost, e: MouseEvent | TouchEvent) => {
+  const handleDragStart = (_photo: PhotoPost, e: MouseEvent | TouchEvent) => {
     if (touchMode && e instanceof TouchEvent) {
       setDragging(true)
       setDragStart({ x: e.touches[0].clientX, y: e.touches[0].clientY })

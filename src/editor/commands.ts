@@ -231,6 +231,9 @@ export const deletePost =
       room: { ...p.room, memory: p.room.memory.filter((m) => m.postId !== id) },
     })
 
+/** The album's swipe-to-delete name for the same operation (one undoable change). */
+export const removePost = deletePost
+
 // ------------------------------------------------------------------ gifts
 
 export type NewGift = {

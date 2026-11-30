@@ -179,6 +179,8 @@ export class CameraController {
   /** Eased sideways turn that clears a view of something in the way. */
   private shift = 0
   private shiftGoal = 0
+  /** How far the shot has stepped aside to clear furniture, in radians. Read-only for anything that projects into the frame. */
+  get shiftAngle(): number { return this.shift }
   /** The camera is still gliding round an obstacle. */
   get shifting(): boolean {
     return this.shift !== this.shiftGoal

@@ -1,0 +1,77 @@
+{
+  "base": "http://localhost:5173/",
+  "fakeCameraFile": "docs/v8.1/evidence/gestures/hand.y4m",
+  "results": [
+    {
+      "name": "camera off by default (no stream attached)",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "no \"ModuleFactory not set\" anywhere on screen",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "no \"Hand tracking could not start\" on screen",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "a real hand photo is detected through the whole pipeline",
+      "ok": true,
+      "extra": "1 hand(s) tracked"
+    },
+    {
+      "name": "exactly one hand is counted",
+      "ok": true,
+      "extra": "count=1"
+    },
+    {
+      "name": "preview uses a mirrored transform (scaleX(-1))",
+      "ok": true,
+      "extra": "matrix(-1, 0, 0, 1, 0, 0)"
+    },
+    {
+      "name": "a camera track is live while on",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "the tracker reports which delegate it used",
+      "ok": true,
+      "extra": "{\"delegate\":\"GPU\",\"ms\":316}"
+    },
+    {
+      "name": "engine files were checked before the graph was built",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "Stop releases the camera track",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "starting the camera a second time still detects the hand",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "camera works again after closing and reopening the object panel",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "after a reload the camera starts again and sees the hand",
+      "ok": true,
+      "extra": ""
+    },
+    {
+      "name": "no uncaught page errors during the whole probe",
+      "ok": true,
+      "extra": ""
+    }
+  ],
+  "errors": []
+}
