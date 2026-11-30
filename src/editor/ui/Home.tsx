@@ -10,7 +10,6 @@ import {ListeningRoom} from './ListeningRoom.tsx'
 import {NightWindow} from './NightWindow.tsx'
 import { FogGlass } from '../../gesture/FogGlass.tsx' // gesture: fog glass
 import { HeartKeepsake } from '../../gesture/HeartKeepsake.tsx' // gesture: heart keepsake
-import {GiftRitual} from './GiftRitual.tsx'
 import {MomentPlayer, MomentStudio} from './MomentStudio.tsx'
 import type { Moment } from '../../core/schema.ts'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
@@ -101,7 +100,6 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   const wt = worldTimeOf(ctx.project.privateHome?.period, ctx.project.room.light, clock)
   const [quietTitle, setQuietTitle] = useState(false)
   const [showHint, setShowHint] = useState(true)
-  const [giftInvite, setGiftInvite] = useState(false)
   const [momentInvite, setMomentInvite] = useState<string | null>(null)
   // If today is a day someone prepared, the room says so once, quietly, and never again until tomorrow.
   const todayMoment = useMemo(() => (ctx.project.privateHome?.moments ?? []).find((m) => m.day === new Date().toISOString().slice(0, 10)), [ctx.project.privateHome?.moments])
@@ -111,11 +109,6 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
     return () => clearTimeout(t)
   }, [todayMoment])
   const zhUI = lang === 'zh'
-  useEffect(() => {
-    if (window.location.hash === '#gift') setPanel({ kind: 'gift' })
-    const t = window.setTimeout(() => setGiftInvite(true), 16000)
-    return () => window.clearTimeout(t)
-  }, [])
   useEffect(() => {
     const id = window.setInterval(() => setClock(new Date()), 20000)
     const a = window.setTimeout(() => setQuietTitle(true), 9000)
@@ -516,6 +509,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         }}>♡ {lang==='zh'?'递给 Boo 一颗心':'Give Boo a heart'}</button>}
         {caught&&<button class="btn" onClick={()=>{setCaught(false);setHeartLetter(true);open({kind:'people'})}}>♥ {lang==='zh'?'写一封爱心信':'Make a heart letter'}</button>}
       </div>}
+      {momentInvite && !panel && <button class="moment-invite" onClick={() => { const m = ctx.project.privateHome?.moments?.find((x) => x.id === momentInvite); try { localStorage.setItem('li-moment-seen:' + momentInvite, '1') } catch {} setMomentInvite(null); if (m) setPanel({ kind: 'moment-play', moment: m }) }}><span class="gi-k">today</span><b>{lang==='zh'?'有人为今天准备了一点东西':'Someone prepared something for today'}</b><span class="gi-a">{lang==='zh'?'去看看':'see it'} →</span></button>}
       {!!unread&&!panel&&!decorating&&!immersed&&<button class="letter-at-door" onClick={()=>onPick('pet')}>✉ {lang==='zh'?'接过 Boo 的信':'Take the letter from Boo'}</button>}
       {tour>=0 && !panel && !immersed && !perceive && tourList[tour] && <aside class="boo-tour" role="region" aria-label="Boo">
         <div class="bt-who"><span class="bt-dots">{tourList.map((_,i)=><i class={i<=tour?'on':''}/>)}</span><span class="bt-name">Boo</span></div>
@@ -630,7 +624,6 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       <ListeningRoom ctx={ctx} open={panel?.kind==='records'} close={close} playing={v=>{if(view)view.recordPlaying=v}}/>
       {panel?.kind==='wall'&&<MemoryWall ctx={ctx} close={close} openLetter={letter=>{view?.focus('window');setPanel({kind:'sky',letter})}}/>}
       {panel?.kind==='sky'&&<NightWindow ctx={ctx} close={close} letter={panel.letter} onSendHeart={()=>{setHeartLetter(true);setPanel({kind:'people'})}}/>}
-      {panel?.kind==='gift'&&<GiftRitual ctx={ctx} close={close} lang={lang} onKeep={()=>{ctx.apply(p=>({...p,posts:[{id:randomId(),slug:'a-little-light',title:'A little light',body:'',createdAt:new Date().toISOString(),visibility:'private',imageIds:[],kind:'gift',tags:['gift'],fields:{},starred:false}],privateHome:{...p.privateHome,lampsOn:true}}))}}/>}
       {panel?.kind==='desktop'&&<Sheet title="Little Internet OS" skin="device" onClose={close}><div class="crt-bezel"><div class="crt-status"><span>Little Internet OS</span><time>{new Date().toLocaleDateString(lang)}</time></div><div class="crt-desktop" style={ctx.project.assets.some(a=>a.id===ctx.project.privateHome?.paper)?{backgroundImage:'url('+assetUrl(ctx.project.assets.find(a=>a.id===ctx.project.privateHome?.paper)!)+')',backgroundSize:'cover'}:{}}>
         <button onClick={()=>{setPanel(null);setPreviewing(ctx.project.web.published?'published':'draft')}}><Icon name="computer"/>{lang==='zh'?'我的网站':'My Website'}</button>
         <button onClick={()=>{setPanel(null);setAtelier(true)}}><Icon name="palette"/>{lang==='zh'?'网站工坊':'Website Atelier'}</button>
@@ -653,12 +646,10 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       {panel?.kind==='moment'&&<MomentStudio ctx={ctx} edit={panel.edit} close={close} onPlay={m=>setPanel({kind:'moment-play',moment:m})}/>}
       {panel?.kind==='moment-play'&&<MomentPlayer moment={panel.moment} ctx={ctx} close={close} onKeep={()=>{ctx.toast(lang==='zh'?'已经留在日历上了':'Kept on your calendar')}}/>}
       {immersed&&view&&<div class="photo-tools"><select aria-label="Photo aspect ratio" value={aspect} onChange={e=>setAspect(+e.currentTarget.value)}><option value="1">1∶1</option><option value="1.5">3∶2</option><option value={16/9}>16∶9</option></select><button onClick={()=>{const a=document.createElement('a');a.download='little-internet-home.jpg';a.href=view.capturePhoto(aspect);a.click()}}>{lang==='zh'?'保存照片':'Download photo'}</button><button onClick={keepRoomPhoto}>{lang==='zh'?'收入相册':'Keep in album'}</button></div>}
-      {momentInvite && !panel && <button class="gift-invite moment-invite" onClick={() => { const m = ctx.project.privateHome?.moments?.find((x) => x.id === momentInvite); try { localStorage.setItem('li-moment-seen:' + momentInvite, '1') } catch {} setMomentInvite(null); if (m) setPanel({ kind: 'moment-play', moment: m }) }}><span class="gi-k">today</span><b>{lang==='zh'?'有人为今天准备了一点东西':'Someone prepared something for today'}</b><span class="gi-a">{lang==='zh'?'去看看':'see it'} →</span></button>}
       {!panel&&<WelcomeBack ctx={ctx}/>}
       <GrowthHome ctx={ctx} hidden={!!panel}/>{/* growth */}
       {panel?.kind==='garden'&&<GrowthSheet ctx={ctx} close={close}/>}{/* growth */}
       {panel?.kind==='mirror'&&<LazyMirror ctx={ctx} onClose={close}/>}
-      {giftInvite&&!panel&&<button class="gift-invite" onClick={()=>{setGiftInvite(false);setPanel({kind:'gift'})}}><span class="gi-k">{lang==='zh'?'来自这间屋子':'from the house'}</span><b>{lang==='zh'?'屋子在门口放了点东西':'The house left something at the door'}</b><span class="gi-a">{lang==='zh'?'拆开':'open'} →</span></button>}
       {previewing && <Preview direct onDecorate={()=>{setPreviewing(false);setAtelier(true)}} project={ctx.project} design={previewing} onClose={() => setPreviewing(false)} />}
       {atelier && (
         <WebAtelier
