@@ -145,6 +145,8 @@ export class OutdoorView {
   private camTarget = new THREE.Vector3()
   /** Trees that fade out when they would block the view of the avatar. */
   private trees: { x: number; z: number; rad: number; mats: THREE.MeshStandardMaterial[]; op: number }[] = []
+  /** Warm light that travels with the owner; brighter after dark so the doll never becomes a silhouette. */
+  private selfLight!: THREE.PointLight
   private pointers = new Map<number, { x: number; y: number }>()
   private down: { x: number; y: number; t: number; az: number; pitch: number } | null = null
   /** How far above the avatar the camera sits, in radians. Low by default so the street, not the roof, is in view. */
@@ -193,6 +195,11 @@ export class OutdoorView {
     if (opts.person) this.self.setPerson(opts.person)
     this.self.speed = 3.3
     this.scene.add(this.self.group)
+    // A soft light that travels with the owner: at night the character stays readable and the ground under them
+    // gets a warm halo, the way a stage light follows an actor without being visible itself.
+    this.selfLight = new THREE.PointLight('#ffcf9e', this.sky.night ? 1.15 : 0.22, 3.6, 1.8)
+    this.selfLight.position.set(0, 1.0, 0)
+    this.self.group.add(this.selfLight)
     const start = resolveMove(opts.place, opts.at.x, opts.at.z)
     this.self.place(start.x, start.z)
     this.self.face(opts.at.h)
@@ -439,18 +446,53 @@ export class OutdoorView {
     return m
   }
 
-  private tree(x: number, z: number, scale = 1, seed = 1) {
+  private tree(x: number, z: number, scale = 1, seed = 1, kind: 'round' | 'pine' | 'young' = 'round') {
     const g = new THREE.Group()
     const night = this.sky.night
     const r = rng(seed * 977 + Math.floor(x * 13 + z * 7))
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.26 * scale, 1.6 * scale, 8), new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 1, transparent: true }))
-    trunk.position.y = 0.8 * scale
-    g.add(trunk)
     const leaves = night ? PALETTE.leafNight : PALETTE.leaf
-    for (let i = 0; i < 3; i++) {
-      const blob = new THREE.Mesh(new THREE.IcosahedronGeometry((1.1 - i * 0.18) * scale, 1), new THREE.MeshStandardMaterial({ color: leaves[(i + Math.floor(r() * 3)) % 3]!, roughness: 0.95, flatShading: true, emissive: night ? '#2c5a46' : '#000000', emissiveIntensity: night ? 0.55 : 0, transparent: true }))
-      blob.position.set((r() - 0.5) * 0.4 * scale, (1.9 + i * 0.75) * scale, (r() - 0.5) * 0.4 * scale)
-      g.add(blob)
+    const leafMat = (i: number, shade = 0) =>
+      new THREE.MeshStandardMaterial({
+        color: leaves[(i + Math.floor(r() * 3)) % 3]!,
+        roughness: 0.95,
+        flatShading: true,
+        emissive: night ? '#2c5a46' : '#000000',
+        // A shade pass keeps a clump from reading as one flat green wall.
+        emissiveIntensity: (night ? 0.55 : 0) + shade,
+        transparent: true,
+      })
+
+    if (kind === 'pine') {
+      // A conifer: a slim trunk and three stacked skirts, taller than the round trees so the belt has a skyline.
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * scale, 0.2 * scale, 2.5 * scale, 7), new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 1, transparent: true }))
+      trunk.position.y = 1.25 * scale
+      g.add(trunk)
+      for (let i = 0; i < 3; i++) {
+        const w = (1.15 - i * 0.26) * scale
+        const skirt = new THREE.Mesh(new THREE.ConeGeometry(w, 1.5 * scale, 8), leafMat(i + 1, 0.02))
+        skirt.position.y = (1.7 + i * 0.78) * scale
+        skirt.rotation.y = r() * Math.PI
+        g.add(skirt)
+      }
+    } else if (kind === 'young') {
+      // A young tree: shorter trunk, one or two small blobs, reads as undergrowth next to the big ones.
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * scale, 0.11 * scale, 0.9 * scale, 6), new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 1, transparent: true }))
+      trunk.position.y = 0.45 * scale
+      g.add(trunk)
+      for (let i = 0; i < 2; i++) {
+        const blob = new THREE.Mesh(new THREE.IcosahedronGeometry((0.55 - i * 0.1) * scale, 1), leafMat(i, 0.01))
+        blob.position.set((r() - 0.5) * 0.25 * scale, (1.05 + i * 0.42) * scale, (r() - 0.5) * 0.25 * scale)
+        g.add(blob)
+      }
+    } else {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.26 * scale, 1.6 * scale, 8), new THREE.MeshStandardMaterial({ color: PALETTE.trunk, roughness: 1, transparent: true }))
+      trunk.position.y = 0.8 * scale
+      g.add(trunk)
+      for (let i = 0; i < 3; i++) {
+        const blob = new THREE.Mesh(new THREE.IcosahedronGeometry((1.1 - i * 0.18) * scale, 1), leafMat(i))
+        blob.position.set((r() - 0.5) * 0.4 * scale, (1.9 + i * 0.75) * scale, (r() - 0.5) * 0.4 * scale)
+        g.add(blob)
+      }
     }
     g.position.set(x, 0, z)
     g.rotation.y = r() * Math.PI * 2
@@ -494,9 +536,9 @@ export class OutdoorView {
     bulb.position.y = tall + 0.1
     post.add(pole, bulb)
     post.position.set(x, 0, z)
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: PALETTE.lantern, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: '#ffc98c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
     glow.position.set(x, tall + 0.1, z)
-    glow.scale.setScalar(4.2)
+    glow.scale.setScalar(2.3)
     const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), new THREE.MeshBasicMaterial({ map: this.glow, color: PALETTE.lantern, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
     pool.rotation.x = -Math.PI / 2
     pool.position.set(x, 0.03, z)
@@ -515,9 +557,9 @@ export class OutdoorView {
 
   private paintLantern(l: { glow: THREE.Sprite; pool: THREE.Mesh; bulb: THREE.Mesh; on: boolean }, on: boolean) {
     l.on = on
-    ;(l.bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = on ? 2.2 : 0.12
-    ;(l.glow.material as THREE.SpriteMaterial).opacity = on ? 0.95 : 0
-    ;(l.pool.material as THREE.MeshBasicMaterial).opacity = on ? 0.55 : 0
+    ;(l.bulb.material as THREE.MeshStandardMaterial).emissiveIntensity = on ? 1.0 : 0.1
+    ;(l.glow.material as THREE.SpriteMaterial).opacity = on ? 0.55 : 0
+    ;(l.pool.material as THREE.MeshBasicMaterial).opacity = on ? 0.4 : 0
   }
 
   private water(x: number, z: number, r: number) {
@@ -546,17 +588,37 @@ export class OutdoorView {
   private paths(def: PlaceDef) {
     const night = this.sky.night
     const col = night ? PALETTE.pathNight : PALETTE.path
+    const pebbleMat = new THREE.MeshStandardMaterial({ color: night ? '#8d8177' : '#c6b493', roughness: 1, flatShading: true })
     for (const p of def.portals) {
       if (p.to === 'home') continue
       const len = Math.hypot(p.x, p.z)
-      const n = Math.floor(len / 1.5)
-      for (let i = 2; i < n; i++) {
+      if (len < 1) continue
+      const n = Math.floor(len / 1.05)
+      // Sideways offset and a perpendicular sway, so the way curves like a worn path rather than a ruler line.
+      const side = Math.sign(Math.sin(p.x * 3.7 + p.z * 1.9)) || 1
+      const nx = p.x / len, nz = p.z / len
+      for (let i = 1; i < n; i++) {
         const t = i / n
-        const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 0.05, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 1 }))
-        const jitter = Math.sin(i * 12.9) * 0.18
-        stone.position.set(p.x * t + jitter, 0.0, p.z * t + jitter * 0.6)
-        stone.scale.x = 1 + Math.sin(i * 3.1) * 0.15
+        const sway = Math.sin(t * Math.PI) * 1.5 * side
+        const x = p.x * t - nz * sway
+        const z = p.z * t + nx * sway
+        const s = rng(i * 7919 + Math.floor(len))
+        const rad = 0.38 + s() * 0.2
+        const stone = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.04, 0.045 + s() * 0.03, 9), new THREE.MeshStandardMaterial({ color: s() < 0.3 ? (night ? '#94887c' : '#e3cfae') : col, roughness: 1, flatShading: true }))
+        stone.position.set(x + (s() - 0.5) * 0.16, 0, z + (s() - 0.5) * 0.16)
+        stone.rotation.y = s() * Math.PI
+        stone.scale.set(1 + s() * 0.18, 1, 0.85 + s() * 0.3)
         this.scene.add(stone)
+        // A couple of loose pebbles at the edge of every third stone: the path looks walked on.
+        if (i % 3 === 0) {
+          for (let k = 0; k < 3; k++) {
+            const pr = 0.05 + s() * 0.06
+            const pebble = new THREE.Mesh(new THREE.DodecahedronGeometry(pr, 0), pebbleMat)
+            pebble.position.set(x + (s() - 0.5) * 0.9, pr * 0.5, z + (s() - 0.5) * 0.9)
+            pebble.rotation.set(s() * 3, s() * 3, s() * 3)
+            this.scene.add(pebble)
+          }
+        }
       }
     }
   }
@@ -565,18 +627,18 @@ export class OutdoorView {
     const g = new THREE.Group()
     const light = new THREE.MeshStandardMaterial({ color: '#f1d9a8', emissive: '#ffbf72', emissiveIntensity: this.sky.night ? 1.4 : 0.5, roughness: 0.6 })
     for (const sx of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.0, 0.18), light)
-      post.position.set(sx * 1.3, 1.5, 0)
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.13, 2.2, 0.13), light)
+      post.position.set(sx * 1.02, 1.1, 0)
       g.add(post)
     }
-    const top = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.095, 8, 24, Math.PI), light)
-    top.position.y = 3.1
+    const top = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.065, 8, 24, Math.PI), light)
+    top.position.y = 2.2
     g.add(top)
-    const shimmer = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ map: this.glow, color: '#ffd9a0', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))
-    shimmer.position.y = 3.1
+    const shimmer = new THREE.Mesh(new THREE.CircleGeometry(0.92, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ map: this.glow, color: '#ffd9a0', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))
+    shimmer.position.y = 2.2
     g.add(shimmer)
-    const tag = textSprite(zh ? p.label.zh : p.label.en, { size: 34, k: 0.5 })
-    tag.position.y = 4.05
+    const tag = textSprite(zh ? p.label.zh : p.label.en, { size: 34, k: 0.36 })
+    tag.position.y = 2.78
     g.add(tag)
     this.archTags.push({ sp: tag, x: p.x, z: p.z })
     // Face the middle of the place, so you walk through it toward the edge.
@@ -592,13 +654,26 @@ export class OutdoorView {
 
     // Trees and bushes live at the small obstacles, plus a ring beyond the edge so the clearing is enclosed.
     for (const o of def.obstacles) if (o.r <= 1) this.tree(o.x, o.z, 0.9 + r() * 0.5, 1)
+    // The belt around the clearing is planted in clumps of two or three of different ages, so the tree line has
+    // a skyline and depth instead of a row of identical lollipops at one height.
     const ring = Math.floor((def.radius * 2.2) / 2.4)
     for (let i = 0; i < ring; i++) {
       const a = (i / ring) * Math.PI * 2 + r() * 0.1
       const d = def.radius + 1.6 + r() * 5
-      const x = Math.cos(a) * d, z = Math.sin(a) * d
-      if (def.portals.some((p) => Math.hypot(p.x - x, p.z - z) < 4.2)) continue
-      this.tree(x, z, 1.1 + r() * 0.9, 2)
+      if (def.portals.some((p) => Math.hypot(p.x - Math.cos(a) * d, p.z - Math.sin(a) * d) < 4.2)) continue
+      const pick = r()
+      const kind = pick < 0.26 ? 'pine' : pick < 0.52 ? 'young' : 'round'
+      const scale = kind === 'pine' ? 1.25 + r() * 0.55 : kind === 'young' ? 0.75 + r() * 0.35 : 1.05 + r() * 0.75
+      this.tree(Math.cos(a) * d, Math.sin(a) * d, scale, 2, kind)
+      // One or two companions, pulled in toward the place and offset along the arc.
+      const extra = 1 + (r() < 0.55 ? 1 : 0)
+      for (let k = 0; k < extra; k++) {
+        const aa = a + (r() - 0.5) * 0.24
+        const dd = d + (r() - 0.5) * 3.4
+        const x = Math.cos(aa) * dd, z = Math.sin(aa) * dd
+        if (def.portals.some((p) => Math.hypot(p.x - x, p.z - z) < 4.0)) continue
+        this.tree(x, z, (kind === 'pine' ? 1.0 : 0.75) + r() * 0.55, 3 + k, r() < 0.3 ? 'young' : kind)
+      }
     }
 
     for (const p of def.portals) {
