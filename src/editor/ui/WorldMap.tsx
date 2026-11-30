@@ -120,30 +120,6 @@ export function WorldMap(props: { here: PlaceId; onGo: (to: PlaceId) => void; on
               return <path key={a + b} d={`M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`} class="li-route" />
             })}
 
-            {/* cottage at home */}
-            <g transform="translate(200 278)" class="li-house">
-              <path d="M-15 2h30v-14h-30z" fill="#d9a06a" />
-              <path d="M-18-12 0-25 18-12z" fill="#9a5337" />
-              <rect x="-4.5" y="-8" width="9" height="10" fill="#ffe1a8" />
-              <rect x="-2" y="-28" width="4" height="6" fill="#8a4a34" />
-            </g>
-
-            {/* garden lanterns */}
-            <g transform="translate(62 118)" class="li-lanterns">
-              {[[-22, 6], [0, -10], [22, 6], [0, 22]].map(([x, y], i) => (
-                <g key={i} transform={`translate(${x} ${y})`}>
-                  <circle cx="0" cy="0" r="8" fill="#ffc36e" opacity=".28" />
-                  <rect x="-3" y="-4.5" width="6" height="9" rx="1.5" fill="#ffcf8a" />
-                </g>
-              ))}
-            </g>
-
-            {/* lawn: bunting + mown stripes */}
-            <g transform="translate(336 148)" class="li-lawn">
-              {[-18, -6, 6, 18].map((x, i) => <path key={i} d={`M${x} 0l6 9-6 0z`} fill={i % 2 ? '#e07a5f' : '#f2c14e'} opacity=".85" />)}
-              {[4, 14, 24].map((y) => <path key={y} d={`M-52 ${y}h104`} stroke="#b9cd8f" stroke-width="2" opacity=".45" />)}
-            </g>
-
             {/* trees */}
             {trees.map(([x, y], i) => (
               <g key={i} transform={`translate(${x} ${y})`} class="li-tree">
@@ -175,27 +151,34 @@ export function WorldMap(props: { here: PlaceId; onGo: (to: PlaceId) => void; on
                 aria-current={here ? 'location' : undefined}
                 title={zh ? d.blurb.zh : d.blurb.en}
               >
+                <svg viewBox="0 0 56 38" width="52" height="36" aria-hidden="true">
+                  <ellipse cx="28" cy="33" rx="22" ry="3" fill="#67472c" opacity=".18"/>
+                  {id==='home' && <g><path fill="#b57650" d="M12 17h32v15H12z"/><path fill="#844b42" d="M7 18 28 3l21 15z"/><path fill="#fee6ac" d="M17 20h6v6h-6zm13 1h7v11h-7z"/></g>}
+                  {id==='yard' && <g stroke="#875f40" stroke-width="3"><path fill="none" d="M12 32V18a16 16 0 0132 0v14"/><path stroke="#708352" d="m12 23 7-8-6-1m30 6-6-7 5-3"/></g>}
+                  {id==='garden' && <g><path d="M16 33V6h22v6" stroke="#735741" stroke-width="3" fill="none"/><path fill="#c58646" d="m30 14 8-6 8 6-2 11H32z"/><path fill="#ffe6a4" d="M34 15h8v8h-8z"/></g>}
+                  {id==='lawn' && <g stroke="#865e43" stroke-width="2"><path d="M8 32V9l40 3v20" fill="none"/><path fill="#c78661" d="m10 10 5 9 5-8m4 0 5 9 6-8m1 0 5 9 5-8"/></g>}
+                  {id==='plaza' && <g><path fill="#b0654b" d="m7 16 21-13 21 13z"/><path stroke="#82654d" stroke-width="3" d="M14 16v16m28-16v16M9 32h38"/><path fill="#f7ce8a" d="M25 17h6v7h-6z"/></g>}
+                  {id==='hill' && <g><path fill="#879178" d="m4 32 17-19 8 5 9-8 14 22z"/><path fill="#ffe5a5" d="m26 0 2 5 5 1-4 3 1 5-4-3-5 3 2-5-4-3 5-1z"/></g>}
+                </svg>
                 <b>{zh ? d.name.zh : d.name.en}</b>
-                <span>
-                  {here
-                    ? (zh ? '你在这里' : 'you are here')
-                    : d.presence
-                      ? bad
-                        ? (zh ? '人数未知' : 'count n/a')
-                        : n === undefined
-                          ? '·'
-                          : n === 0
-                            ? (zh ? '现在没人' : 'nobody now')
-                            : zh ? `${n} 人` : `${n} here`
-                      : zh ? '只有你' : 'private'}
-                </span>
+                {(() => {
+                  // No technical placeholders on the map: if the count is unknown, the sign simply does not mention it.
+                  const sub = here
+                    ? zh ? '你在这里' : 'you are here'
+                    : !d.presence
+                      ? zh ? '只有你' : 'private'
+                      : bad || n === undefined
+                        ? null
+                        : n === 0
+                          ? zh ? '现在没人' : 'nobody now'
+                          : zh ? `${n} 人` : `${n} here`
+                  return sub ? <span>{sub}</span> : null
+                })()}
               </button>
             )
           })}
         </div>
-        <p class="muted small worldmap-note">{bad
-          ? (zh ? '人数暂时读不到（服务器没有回应）。' : 'Counts are unavailable: the server did not answer.')
-          : (zh ? '人数是此刻真实打开的连接数，不是访客总数。' : 'A count is the connections open right now, not a visitor total.')}</p>
+
       </div>
     </div>
   )

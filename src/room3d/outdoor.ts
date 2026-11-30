@@ -146,7 +146,10 @@ export class OutdoorView {
   /** Trees that fade out when they would block the view of the avatar. */
   private trees: { x: number; z: number; rad: number; mats: THREE.MeshStandardMaterial[]; op: number }[] = []
   private pointers = new Map<number, { x: number; y: number }>()
-  private down: { x: number; y: number; t: number; az: number } | null = null
+  private down: { x: number; y: number; t: number; az: number; pitch: number } | null = null
+  /** How far above the avatar the camera sits, in radians. Low by default so the street, not the roof, is in view. */
+  private pitch = 0.30
+  private lastTap = 0
   private pinch = 0
   private sitting = false
   private wavingUntil = 0
@@ -173,7 +176,7 @@ export class OutdoorView {
 
     // Sky, fog, light.
     this.scene.background = new THREE.Color(sky.low)
-    this.scene.fog = new THREE.Fog(sky.fog, 46, 130)
+    this.scene.fog = new THREE.Fog(sky.fog, 34, 104)
     this.scene.add(this.skyDome(sky))
     this.scene.add(new THREE.HemisphereLight(sky.night ? '#8a96c0' : '#ffffff', sky.night ? '#2e2a2a' : '#9a8a70', sky.hemiI))
     this.sunLight = new THREE.DirectionalLight(sky.sun, sky.sunI)
@@ -182,6 +185,7 @@ export class OutdoorView {
 
     this.ground = this.buildGround(opts.place, sky.night)
     this.scene.add(this.ground)
+    this.addHills(opts.place, sky)
     this.build(opts.place, sky.night)
 
     // The player.
@@ -392,6 +396,26 @@ export class OutdoorView {
     return g
   }
 
+  /** A soft ring of hills past the clearing, tinted with the fog colour so the ground never ends at a hard line. */
+  private addHills(def: PlaceDef, sky: (typeof SKY)[Period]) {
+    const r = rng(def.id.length * 37 + 11)
+    const top = new THREE.Color(sky.fog).lerp(new THREE.Color('#ffffff'), 0.08)
+    const low = new THREE.Color(sky.fog).lerp(new THREE.Color('#000000'), 0.12)
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + r() * 0.2
+      const dist = def.radius + 22 + r() * 26
+      const rad = 9 + r() * 12
+      const h = 3.2 + r() * 4.5
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(rad, h, 10),
+        new THREE.MeshStandardMaterial({ color: top.clone().lerp(low, 0.25), roughness: 1, fog: true }),
+      )
+      cone.position.set(Math.cos(a) * dist, h / 2 - 0.5, Math.sin(a) * dist)
+      cone.rotation.y = r() * Math.PI
+      this.scene.add(cone)
+    }
+  }
+
   private buildGround(def: PlaceDef, night: boolean) {
     const c = night ? PALETTE.grassNight : PALETTE.grass
     const geo = new THREE.CircleGeometry(def.radius + 60, 72)
@@ -541,18 +565,18 @@ export class OutdoorView {
     const g = new THREE.Group()
     const light = new THREE.MeshStandardMaterial({ color: '#f1d9a8', emissive: '#ffbf72', emissiveIntensity: this.sky.night ? 1.4 : 0.5, roughness: 0.6 })
     for (const sx of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.1, 0.28), light)
-      post.position.set(sx * 1.3, 1.55, 0)
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.0, 0.18), light)
+      post.position.set(sx * 1.3, 1.5, 0)
       g.add(post)
     }
-    const top = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.14, 8, 24, Math.PI), light)
+    const top = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.095, 8, 24, Math.PI), light)
     top.position.y = 3.1
     g.add(top)
     const shimmer = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ map: this.glow, color: '#ffd9a0', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))
     shimmer.position.y = 3.1
     g.add(shimmer)
-    const tag = textSprite(zh ? p.label.zh : p.label.en, { size: 36, k: 0.85 })
-    tag.position.y = 4.5
+    const tag = textSprite(zh ? p.label.zh : p.label.en, { size: 34, k: 0.5 })
+    tag.position.y = 4.05
     g.add(tag)
     this.archTags.push({ sp: tag, x: p.x, z: p.z })
     // Face the middle of the place, so you walk through it toward the edge.
@@ -708,6 +732,8 @@ export class OutdoorView {
       this.goal = null
       this.standUp()
       e.preventDefault()
+    } else if (k === 'r') {
+      this.resetCamera()
     } else if (k === 'e') {
       if (this.sitting) this.standUp()
       else if (!this.sit()) this.toggleNearLantern()
@@ -722,7 +748,7 @@ export class OutdoorView {
   private onDown = (e: PointerEvent) => {
     this.renderer.domElement.setPointerCapture(e.pointerId)
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-    if (this.pointers.size === 1) this.down = { x: e.clientX, y: e.clientY, t: performance.now(), az: this.az }
+    if (this.pointers.size === 1) this.down = { x: e.clientX, y: e.clientY, t: performance.now(), az: this.az, pitch: this.pitch }
     if (this.pointers.size === 2) {
       const [a, b] = [...this.pointers.values()]
       this.pinch = Math.hypot(a!.x - b!.x, a!.y - b!.y)
@@ -752,7 +778,20 @@ export class OutdoorView {
     if (this.pointers.size === 0) this.pinch = 0
     if (!d) return
     const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y)
-    if (moved < 8 && performance.now() - d.t < 600) this.tap(e.clientX, e.clientY)
+    if (moved < 8 && performance.now() - d.t < 600) {
+      // A second tap in the same place puts the camera back behind the shoulders.
+      const now = performance.now()
+      if (now - this.lastTap < 300) this.resetCamera()
+      this.lastTap = now
+      this.tap(e.clientX, e.clientY)
+    }
+  }
+
+  /** Back behind the avatar, at the height a person would film a friend from. */
+  resetCamera() {
+    this.pitch = 0.30
+    this.wantDist = 11
+    this.az = this.self.facing + Math.PI
   }
 
   private tap(cx: number, cy: number) {
@@ -967,7 +1006,7 @@ export class OutdoorView {
     // --- camera: follow, with a little lag so it feels like a camera and not a rail
     this.dist += (this.wantDist - this.dist) * Math.min(1, dt * 6)
     this.camTarget.lerp(new THREE.Vector3(p.x, 1.4, p.z), Math.min(1, dt * 5))
-    const pitch = 0.66
+    const pitch = this.pitch
     const h = Math.cos(pitch) * this.dist, v = Math.sin(pitch) * this.dist
     this.camera.position.set(this.camTarget.x + Math.sin(this.az) * h, this.camTarget.y + v, this.camTarget.z + Math.cos(this.az) * h)
     this.camera.lookAt(this.camTarget)

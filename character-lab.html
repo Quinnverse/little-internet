@@ -1,0 +1,111 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#2b2420;font-family:Georgia,serif;color:#f2e5cf}
+.grid{display:grid;grid-template-columns:repeat(4,300px);gap:10px;padding:14px}
+figure{margin:0;background:#332b26;border-radius:10px;overflow:hidden}
+figcaption{font-size:12px;padding:5px 8px;letter-spacing:.04em;color:#e5cfae}
+</style></head><body><div class="grid" id="grid"></div>
+<script type="module">
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { buildDoll } from '/src/room3d/doll.ts'
+
+const grid = document.getElementById('grid')
+const loader = new GLTFLoader()
+const anims = await loader.loadAsync('/people/animations.glb').then(g=>g.animations)
+const glbCache = {}
+async function glb(n){ return glbCache[n] ??= loader.loadAsync(`/people/${n}.glb`).then(g=>g.scene) }
+
+function frame(label, w, h){
+  const fig = document.createElement('figure')
+  const cap = document.createElement('figcaption'); cap.textContent = label
+  fig.append(cap)
+  const canvasWrap = document.createElement('div')
+  fig.append(canvasWrap)
+  grid.append(fig)
+  const r = new THREE.WebGLRenderer({ antialias:true, alpha:false })
+  r.setSize(w,h); r.setPixelRatio(2); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap
+  canvasWrap.append(r.domElement)
+  return r
+}
+
+function roomScene(){
+  const s = new THREE.Scene()
+  s.background = new THREE.Color('#3a3029')
+  s.fog = new THREE.Fog('#3a3029', 6, 14)
+  s.add(new THREE.HemisphereLight('#ffe9c4', '#4a3728', 1.15))
+  const key = new THREE.DirectionalLight('#ffe3b3', 2.2); key.position.set(-2.4,4,2.6); key.castShadow = true
+  key.shadow.mapSize.set(1024,1024); s.add(key)
+  const rim = new THREE.DirectionalLight('#ffb877', 0.8); rim.position.set(2.5,1.6,-3); s.add(rim)
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.MeshStandardMaterial({color:'#7a5433', roughness:.85}))
+  floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor)
+  return s
+}
+
+function shot(el, camPos, lookAt, label, dollOrObj, mode){
+  const r = el.renderer
+  const cam = new THREE.PerspectiveCamera(28, el.w/el.h, 0.1, 60)
+  cam.position.set(...camPos); cam.lookAt(...lookAt)
+  r.render(el.scene, cam)
+}
+
+// Keep still renders after releasing each WebGL context. Browsers evict older
+// canvases when a contact sheet exceeds their concurrent context budget.
+function capture(renderer, scene, camera){
+  renderer.render(scene, camera)
+  const still=document.createElement('canvas')
+  still.width=renderer.domElement.width; still.height=renderer.domElement.height
+  still.style.cssText=renderer.domElement.style.cssText
+  still.getContext('2d').drawImage(renderer.domElement,0,0)
+  renderer.domElement.replaceWith(still)
+  renderer.dispose();renderer.forceContextLoss()
+}
+async function placeKaykit(s, id, tune){
+  const base = await glb(id)
+  const m = clone(base)
+  const mixer = new THREE.AnimationMixer(m)
+  const idle = anims.find(a=>/idle/i.test(a.name)); if (idle) mixer.clipAction(idle).play()
+  mixer.update(.4)
+  if (tune?.head) m.traverse(o=>{ if(o.isBone&&o.name==='head') o.scale.setScalar(tune.head) })
+  m.updateMatrixWorld(true)
+  let bb = new THREE.Box3().setFromObject(m); m.scale.multiplyScalar(1.18/(bb.max.y-bb.min.y)); m.updateMatrixWorld(true)
+  bb = new THREE.Box3().setFromObject(m); m.position.y -= bb.min.y
+  s.add(m)
+  return m
+}
+
+function addSofa(s){
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.42,0.7), new THREE.MeshStandardMaterial({color:'#c8b49a', roughness:.9}))
+  body.position.set(1.1,0.21,-0.1); body.castShadow = body.receiveShadow = true; s.add(body)
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.5,0.18), new THREE.MeshStandardMaterial({color:'#bda98f', roughness:.9}))
+  back.position.set(1.1,0.62,-0.42); back.castShadow = true; s.add(back)
+}
+
+// ---------- scheme A/B: KayKit, stock and head-shrunk, 4 views each
+for (const [id, tune, name] of [['rogue', null, 'A · KayKit rogue'], ['hooded', {head:0.8}, 'B · KayKit head .80']]) {
+  const scen = roomScene()
+  const obj = await placeKaykit(scen, id, tune)
+  addSofa(scen)
+  for (const [label, yaw] of [['front',0],['3/4',0.6],['side',Math.PI/2],['back',Math.PI]]) {
+    const r = frame(`${name} · ${label}`, 300, 420)
+    obj.rotation.y = yaw
+    const cam = new THREE.PerspectiveCamera(28, 300/420, .1, 60)
+    cam.position.set(-0.15, 0.85, 2.15); cam.lookAt(0, 0.62, 0)
+    capture(r, scen, cam)
+  }
+  scen.remove(obj)
+}
+
+// ---------- scheme C: the procedural doll, three looks, 4 views
+for (const look of ['moss','clay','lilac']) {
+  for (const [label, yaw] of [['front',0.18],['3/4',0.7],['side',Math.PI/2+0.1],['back',Math.PI]]) {
+    const r = frame(`C · doll ${look} · ${label}`, 300, 420)
+    const s = roomScene(); addSofa(s)
+    const d = buildDoll(look); d.root.rotation.y = yaw; s.add(d.root)
+    const cam = new THREE.PerspectiveCamera(28, 300/420, .1, 60)
+    cam.position.set(-0.15, 0.82, 2.1); cam.lookAt(0, 0.6, 0)
+    capture(r, s, cam)
+  }
+}
+window.__ready = true
+</script></body></html>

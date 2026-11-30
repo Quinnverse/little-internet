@@ -494,23 +494,35 @@ export class RoomView {
    * never locks the player out of their own diary.
    */
   private choose(id: string) {
-    // Answer the tap immediately. Walking over to the desk and sitting down is a flourish on top of the answer, not
-    // a gate in front of it: a room where a tap does nothing for four seconds reads as broken.
-    this.opts.onPick(id)
-    const spot = HOTSPOT_SPOTS[id]
-    const s = this.seating
-    if (spot && s && this.avatar?.group.visible && this.mode === 'home' && !this.decorMode) {
-      if (s.active && s.spot?.key === spot.key) return
-      const go = () => {
-        this.useSpot(spot, id, this.findRoot(id) ?? null, () => {}, true)
+    const sequence = ++this.pickSequence
+    const open = () => {
+      if (!this.disposed && sequence === this.pickSequence) {
+        ++this.pickSequence
+        this.pendingPick = null
+        this.opts.onPick(id)
       }
-      // Sitting or lying somewhere else: get up first.
-      if (s.busy && s.spot?.key !== spot.key) s.release(go)
-      else go()
     }
+    const spot = HOTSPOT_SPOTS[id]
+    const seating = this.seating
+    if (!spot || !seating || !this.avatar?.group.visible || this.mode !== 'home' || this.decorMode ||
+        this.opts.reduceMotion || this.pendingPick === id || (seating.active && seating.spot?.key === spot.key)) {
+      open()
+      return
+    }
+    this.pendingPick = id
+    const approach = () => {
+      if (sequence !== this.pickSequence) return
+      if (!this.useSpot(spot, id, this.findRoot(id) ?? null, open, true)) open()
+    }
+    if (seating.busy && seating.spot?.key !== spot.key) seating.release(approach)
+    else approach()
   }
+  private pickSequence = 0
+  private pendingPick: string | null = null
   /** Tap on the floor or anything that moves the owner: stand up first, then go. */
   private afterStanding(then:()=>void){
+    ++this.pickSequence
+    this.pendingPick = null
     this.route=[]
     if(this.seating?.busy)this.seating.release(then);else then()
   }
@@ -1074,6 +1086,15 @@ export class RoomView {
   }
   enterDoorway() {
     // The door is at x=0, z=4.5. Look from just inside it toward the lit desk.
+    if (this.opts.container.clientWidth < this.opts.container.clientHeight * .8) {
+      this.camera.fov = HOME_FOV
+      this.resize()
+      const width = this.data?.house === 'villa' ? 8.5 : 6
+      const horizontalExtent = (width + 6) * Math.SQRT1_2
+      const distance = horizontalExtent / (2 * Math.tan(THREE.MathUtils.degToRad(HOME_FOV / 2)) * this.camera.aspect)
+      this.jump(-Math.PI / 4, .98, distance * 1.1, new THREE.Vector3(width / 2, 1.15, 3))
+      return
+    }
     this.camera.fov=62
     this.camera.updateProjectionMatrix()
     const target=new THREE.Vector3(2.85,1.13,1.0)

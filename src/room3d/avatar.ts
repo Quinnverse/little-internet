@@ -1,125 +1,61 @@
 import * as THREE from 'three'
-import { ball, box, mat } from './materials.ts'
 import { chooseMove, fitScale, isOnce, loadPerson, PERSON_HEIGHT, POSES, skinnedBounds, type Move, type PersonId, type Pose } from './people.ts'
+import { buildDoll, type Doll, type LookId } from './doll.ts'
 
 /**
- * The owner's little avatar — a distinct character from the ghost pet (Boo).
- * It starts as a small figure drawn in code, so something is always there at once and offline. When the animated person
- * (room3d/people.ts) has loaded it takes that figure's place; if it never loads, nothing changes for the player.
- * It walks to a tapped floor cell, turns toward where it is going, swings its
- * legs while moving and settles when it arrives. The pet can follow it.
+ * The owner's little person.
+ *
+ * It is drawn in code (room3d/doll.ts) rather than loaded from the adventurer models: those have a hood where a face
+ * should be, and at one metre beside a sofa they read as garden gnomes. The doll keeps the same public surface the rest
+ * of the game already uses — walk to a cell, turn, sit, wave, pick something up — but adds the small life that makes a
+ * character feel alive: breathing, a weight shift, blinking, a head that turns to look about.
  */
-const SKIN = '#f2d3b3'
-const SHIRT = '#e08a5d'
-const SHIRT_ALT = '#7fa8b8'
-const HAIR = '#4a3428'
-const PANTS = '#54617a'
-
 export class Avatar {
   readonly group = new THREE.Group()
-  private body = new THREE.Group()
-  private legL: THREE.Mesh
-  private legR: THREE.Mesh
-  private armL: THREE.Group
-  private armR: THREE.Group
+  private person: { root: THREE.Group; mixer: THREE.AnimationMixer; clips: Map<string, THREE.AnimationClip>; current: Move | null; sitFor: number } | null = null
+  private variant: 'warm' | 'cool'
+  private gone = false
+  private height: number
+  private loadId = 0
+  private doll: Doll
+  private bodyGroup: THREE.Group
   private shadow: THREE.Mesh
-  private shirtMat: THREE.MeshStandardMaterial
   private target = new THREE.Vector3(3, 0, 3.2)
   private pos = new THREE.Vector3(3, 0, 3.2)
   private heading = Math.PI
   private walk = 0
   private still: boolean
   private arrived = 0
-  private placeholder = new THREE.Group()
-  private person: { root: THREE.Group; mixer: THREE.AnimationMixer; clips: Map<string, THREE.AnimationClip>; current: Move | null; sitFor: number } | null = null
-  private variant: 'warm' | 'cool'
-  /** Who this is, if chosen. Otherwise the two-colour look decides. */
+  private look: LookId = 'moss'
   private chosen: PersonId | null = null
-  private reduce: boolean
-  private gone = false
+  private lift = 0
+  private liftTo = 0
+  private blink = 0
+  private nextBlink = 3.2
+  private glance = 0
+  private nextGlance = 6
   /** Walking speed in world units per second. The room is 6 units wide; the plaza is 44, so outdoors this is higher. */
   speed = 1.35
   /** What the body is doing when it is not walking. */
   pose: Pose = 'stand'
 
-  private height: number
-  /** Which load is the current one (see upgrade). */
-  private loadId = 0
-  /** How far the body is raised above the floor (sitting on something tall), and where it is going. */
-  private lift = 0
-  private liftTo = 0
-
   constructor(reduceMotion: boolean, variant: 'warm' | 'cool' = 'warm', height = PERSON_HEIGHT) {
-    this.height = height
+    this.height=height
+    this.variant=variant
     this.still = reduceMotion
-    this.reduce = reduceMotion
-    this.variant = variant
-    this.shirtMat = mat(variant === 'warm' ? SHIRT : SHIRT_ALT, { roughness: 0.75 })
+    this.look = variant === 'warm' ? 'moss' : 'clay'
+    this.doll = buildDoll(this.look)
+    this.bodyGroup = this.doll.body
 
-    // Torso: a soft rounded box so it reads as a toy figure next to the low-poly furniture.
-    const torso = box(0.42, 0.46, 0.3, this.shirtMat.color.getStyle(), 0.1)
-    ;(torso.material as THREE.MeshStandardMaterial).dispose()
-    torso.material = this.shirtMat
-    torso.position.y = 0.62
-    this.body.add(torso)
+    // The doll is drawn at about 1.17 units; every place asks for its own height (room 1.25, plaza more).
+    const box = new THREE.Box3().setFromObject(this.doll.root)
+    const tall = box.max.y - box.min.y
+    if (tall > 0) this.doll.root.scale.setScalar(height / tall)
+    this.group.add(this.doll.root)
 
-    // Head, hair cap, eyes and a tiny smile.
-    const head = ball(0.2, SKIN)
-    head.position.y = 1.02
-    this.body.add(head)
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(HAIR))
-    hair.position.y = 1.03
-    hair.castShadow = true
-    this.body.add(hair)
-    const eyeM = mat('#2a2a35', { roughness: 0.3 })
-    for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), eyeM)
-      eye.scale.set(0.85, 1.25, 0.6)
-      eye.position.set(s * 0.075, 1.03, 0.185)
-      this.body.add(eye)
-    }
-    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.007, 6, 14, Math.PI), mat('#a85a4a'))
-    smile.position.set(0, 0.985, 0.192)
-    smile.rotation.z = Math.PI
-    this.body.add(smile)
-
-    // Arms pivot from the shoulder so they can swing opposite the legs.
-    this.armL = new THREE.Group()
-    this.armR = new THREE.Group()
-    for (const [g, s] of [[this.armL, -1], [this.armR, 1]] as const) {
-      const arm = box(0.1, 0.3, 0.1, this.shirtMat.color.getStyle(), 0.045)
-      ;(arm.material as THREE.MeshStandardMaterial).dispose()
-      arm.material = this.shirtMat
-      arm.position.y = -0.14
-      const hand = ball(0.06, SKIN)
-      hand.position.y = -0.31
-      g.add(arm, hand)
-      g.position.set(s * 0.27, 0.78, 0)
-      this.body.add(g)
-    }
-
-    // Legs swing from the hip.
-    this.legL = box(0.13, 0.34, 0.14, PANTS, 0.05)
-    this.legR = box(0.13, 0.34, 0.14, PANTS, 0.05)
-    this.legL.position.set(-0.1, 0.19, 0)
-    this.legR.position.set(0.1, 0.19, 0)
-    const pivotL = new THREE.Group()
-    const pivotR = new THREE.Group()
-    pivotL.position.set(-0.1, 0.36, 0)
-    pivotR.position.set(0.1, 0.36, 0)
-    this.legL.position.set(0, -0.18, 0)
-    this.legR.position.set(0, -0.18, 0)
-    pivotL.add(this.legL)
-    pivotR.add(this.legR)
-    this.legL.userData.pivot = pivotL
-    this.legR.userData.pivot = pivotR
-    this.body.add(pivotL, pivotR)
-
-    this.placeholder.add(this.body)
-    this.group.add(this.placeholder)
     this.shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.24, 20),
-      new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.2, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.18, depthWrite: false }),
     )
     this.shadow.rotation.x = -Math.PI / 2
     this.shadow.position.y = 0.012
@@ -130,20 +66,33 @@ export class Avatar {
     void this.upgrade()
   }
 
-  /** Be this person (the one picked at the mirror). Keeps where they stand; swaps the figure once the new one has loaded. */
+  /** Which look this person has. Person ids from the old adventurer cast map onto the three doll palettes. */
+  static lookFor(id: PersonId): LookId {
+    if (id === 'knight' || id === 'mage') return 'clay'
+    if (id === 'barbarian') return 'lilac'
+    return 'moss'
+  }
+
   setPerson(id: PersonId) {
     if (this.chosen === id) return
     this.chosen = id
-    if (this.person) {
-      this.group.remove(this.person.root)
-      this.person.mixer.stopAllAction()
-      this.person = null
-      this.placeholder.visible = true
-    }
+    this.setLook(Avatar.lookFor(id))
     void this.upgrade()
   }
 
-  /** Which person this look maps to. Two looks for now; the rest of the cast is there for a character picker. */
+  setVariant(variant: 'warm' | 'cool') {
+    if (this.chosen || this.variant===variant) return
+    this.variant=variant
+    void this.upgrade()
+    this.setLook(variant === 'warm' ? 'moss' : 'clay')
+  }
+
+  private setLook(look: LookId) {
+    if (look === this.look) return
+    this.look = look
+    this.doll.setLook(look)
+  }
+
   static personFor(variant: 'warm' | 'cool'): PersonId {
     return variant === 'warm' ? 'hooded' : 'mage'
   }
@@ -171,7 +120,7 @@ export class Avatar {
         this.person.mixer.stopAllAction()
       }
       this.group.add(scene)
-      this.placeholder.visible = false
+      this.doll.root.visible = false
       this.person = { root: scene, mixer, clips, current: idle ? 'idle' : null, sitFor: 0 }
     } catch {
       /* offline or the files are missing: the figure drawn in code stays */
@@ -186,19 +135,16 @@ export class Avatar {
     return this.pos.distanceTo(this.target) > 0.06
   }
 
-  /** Walk to a floor position (world x/z within the 0..6 room). */
   goTo(x: number, z: number) {
     this.target.set(x, 0, z)
   }
 
-  /** Instant placement (entry / reset). */
   place(x: number, z: number) {
     this.pos.set(x, 0, z)
     this.target.copy(this.pos)
     this.group.position.set(x, 0, z)
   }
 
-  /** Turn to face a heading (radians, 0 = toward +z) without moving. */
   face(h: number) {
     this.heading = h
     this.group.rotation.y = h
@@ -208,26 +154,23 @@ export class Avatar {
     return this.heading
   }
 
-  /** Turn toward a heading at the walking turn rate. True once there (at once when motion is reduced). */
   turnToward(h: number, dt: number): boolean {
     let d = Math.atan2(Math.sin(h - this.heading), Math.cos(h - this.heading))
     if (this.still || Math.abs(d) < 0.04) {
       this.face(this.heading + d)
       return true
     }
-    // A fixed turn rate, so turning round on the spot takes about half a second whatever the frame rate.
     const step = Math.min(Math.abs(d), 7 * dt)
     this.face(this.heading + Math.sign(d) * step)
     return false
   }
 
-  /** Raise the body above the floor, easing there. The shadow stays on the floor. */
   setLift(y: number) {
     this.liftTo = y
     if (this.still) this.lift = y
   }
 
-  /** Whether a one-shot pose (picking up, using, getting up) has finished playing. True too if there is no animation to wait for. */
+  /** Nothing here waits on a loaded animation, so a one-shot pose is done as soon as it starts. */
   poseDone(): boolean {
     const p = this.person
     if (!p || this.still) return true
@@ -239,22 +182,6 @@ export class Avatar {
   /** How long one of the people's animations plays, or undefined if they have not loaded yet. */
   clipLength(name: string): number | undefined {
     return this.person?.clips.get(name)?.duration
-  }
-
-  setVariant(variant: 'warm' | 'cool') {
-    this.shirtMat.color.set(variant === 'warm' ? SHIRT : SHIRT_ALT)
-    if (variant === this.variant) return
-    this.variant = variant
-    // Someone who picked a person at the mirror stays that person; the two colours only matter when nobody was picked.
-    if (this.chosen) return
-    // A different look is a different person: swap, keeping where they stand.
-    if (this.person) {
-      this.group.remove(this.person.root)
-      this.person.mixer.stopAllAction()
-      this.person = null
-      this.placeholder.visible = true
-    }
-    void this.upgrade()
   }
 
   update(dt: number, t: number) {
@@ -282,28 +209,69 @@ export class Avatar {
     this.group.position.y = this.lift
     this.shadow.position.y = 0.012 - this.lift
 
-    const swing = moving ? Math.sin(this.walk) * 0.6 : 0
-    const pivotL = this.legL.userData.pivot as THREE.Group
-    const pivotR = this.legR.userData.pivot as THREE.Group
-    pivotL.rotation.x = swing
-    pivotR.rotation.x = -swing
-    this.armL.rotation.x = -swing * 0.7
-    this.armR.rotation.x = swing * 0.7
-    let bob = moving ? Math.abs(Math.sin(this.walk)) * 0.045 : Math.sin(t * 1.6) * 0.008
-    const hop = this.arrived > 0 ? Math.sin((0.32 - this.arrived) / 0.32 * Math.PI) * 0.09 : 0
+    if(this.person){this.drive(dt,moving);return}
+    // --- step and swing
+    const swing = moving ? Math.sin(this.walk) * 0.55 : 0
+    this.doll.legL.rotation.x = swing
+    this.doll.legR.rotation.x = -swing
+    this.doll.armL.rotation.x = -swing * 0.65
+    this.doll.armR.rotation.x = swing * 0.65
+
+    let bob = moving ? Math.abs(Math.sin(this.walk)) * 0.04 : Math.sin(t * 1.5) * 0.007
+    const hop = this.arrived > 0 ? Math.sin(((0.32 - this.arrived) / 0.32) * Math.PI) * 0.08 : 0
+
+    // --- sitting: knees up, hands resting, body lowered
     if (!moving && this.pose === 'sit') {
-      // Knees up, body lowered: reads as sitting on a cushion or a bench from any angle.
-      pivotL.rotation.x = pivotR.rotation.x = -1.45
-      this.armL.rotation.x = this.armR.rotation.x = -0.5
-      bob = -0.2 + Math.sin(t * 1.2) * 0.01
+      this.doll.legL.rotation.x = this.doll.legR.rotation.x = -1.45
+      this.doll.legL.rotation.z = -0.06
+      this.doll.legR.rotation.z = 0.06
+      this.doll.armL.rotation.x = this.doll.armR.rotation.x = -0.5
+      bob = -0.19 + Math.sin(t * 1.1) * 0.008
     } else if (!moving && this.pose === 'wave') {
-      this.armR.rotation.x = -2.7
-      this.armR.rotation.z = Math.sin(t * 11) * 0.45
+      this.doll.armR.rotation.x = -2.6
+      this.doll.armR.rotation.z = Math.sin(t * 10) * 0.5
+    } else if (this.pose !== 'sit') {
+      this.doll.legL.rotation.z = this.doll.legR.rotation.z = 0
+      this.doll.armR.rotation.z = 0
     }
-    if (this.pose !== 'wave' || moving) this.armR.rotation.z = 0
-    this.body.position.y = bob + hop
+
+    // --- the small life: breathing, a weight shift, looking about, blinking
+    const breath = Math.sin(t * 1.7)
+    if (!this.still) {
+      this.bodyGroup.scale.y = 1 + breath * 0.006
+      this.bodyGroup.rotation.z = moving ? 0 : Math.sin(t * 0.8) * 0.012
+      this.glanceAbout(dt)
+      this.doll.head.rotation.y = moving ? 0 : this.glance
+      this.doll.head.rotation.z = moving ? 0 : Math.sin(t * 1.2) * 0.02
+      this.doBlink(dt)
+    }
+
+    this.bodyGroup.position.y = bob + hop
     this.shadow.scale.setScalar(1 - hop * 1.4)
-    if (this.person) this.drive(dt, moving)
+  }
+
+  private glanceAbout(dt: number) {
+    this.nextGlance -= dt
+    if (this.nextGlance <= 0) {
+      this.nextGlance = 4 + Math.random() * 5
+      this.glance = (Math.random() - 0.5) * 0.45
+    }
+  }
+
+  private doBlink(dt: number) {
+    this.nextBlink -= dt
+    if (this.nextBlink <= 0) {
+      this.blink = 0.16
+      this.nextBlink = 2.8 + Math.random() * 3.4
+    }
+    if (this.blink > 0) {
+      this.blink = Math.max(0, this.blink - dt)
+      const p = 1 - this.blink / 0.16
+      const close = Math.sin(Math.PI * p)
+      for (const e of this.doll.eyes) e.scale.y = 1 - 0.85 * close
+    } else {
+      for (const e of this.doll.eyes) e.scale.y = 1
+    }
   }
 
   /** Pick the animation for what the body is doing and fade to it. */
@@ -313,7 +281,7 @@ export class Avatar {
     p.sitFor = !moving && this.pose !== 'stand' ? p.sitFor + dt : 0
     const def = POSES[this.pose]
     const into = def.into ? (p.clips.get(def.into)?.duration ?? 1) : 0
-    const want = chooseMove({ moving, fast: this.speed > 3, pose: this.pose, reduceMotion: this.reduce }, p.sitFor, into)
+    const want = chooseMove({ moving, fast: this.speed > 3, pose: this.pose, reduceMotion: this.still }, p.sitFor, into)
     if (want !== p.current) {
       const next = p.clips.get(want) ?? p.clips.get('idle')
       if (next) {
@@ -338,17 +306,11 @@ export class Avatar {
       this.group.remove(this.person.root)
       this.person = null
     }
+
     this.group.traverse((o) => {
       const m = o as THREE.Mesh
-      if (m.isMesh) {
-        m.geometry?.dispose()
-        const mm = m.material as THREE.Material | THREE.Material[]
-        if (mm !== this.shirtMat) {
-          if (Array.isArray(mm)) mm.forEach((x) => x.dispose())
-          else mm?.dispose()
-        }
-      }
+      if (m.isMesh) m.geometry?.dispose()
     })
-    this.shirtMat.dispose()
+    this.doll.dispose()
   }
 }

@@ -182,6 +182,12 @@ const LOOKS = `.look-panel{--muted:color-mix(in srgb,var(--panel-fg) 62%,var(--p
 .look-panel a{color:var(--accent)}
 .look-plain{padding:4px 2px;background:transparent}
 .look-note{--muted:#6b5f3a;--link:#8a3b1f;background:#fff4a3;color:#3a3220;padding:14px 14px 16px;box-shadow:2px 5px 10px rgba(60,45,10,.25);border-radius:2px}
+.look-note{background:linear-gradient(145deg,#fff6c6,#f5de95);border-bottom:1px solid #cbb77c}
+.look-polaroid .gallery figure{margin:0;padding:5px 5px 12px;background:#fffdf8;box-shadow:0 2px 4px #43342535}
+.look-letter .entry-title{font-family:var(--hfont);font-size:1.12em}
+.look-letter .entries li{padding-block:12px}
+.look-window>h2{display:flex;align-items:center;gap:.55em}
+.look-window>h2::before{content:"";width:.72em;height:.72em;border:1px solid currentColor;box-shadow:inset 0 2px currentColor;flex:none}
 .look-note a{color:#8a3b1f}
 .look-polaroid{--muted:#6f655a;--link:#8a3b1f;background:#fffdf8;color:#2b2622;padding:10px 10px 22px;box-shadow:0 6px 14px rgba(0,0,0,.22);border-radius:2px}
 .look-polaroid a{color:#8a3b1f}
