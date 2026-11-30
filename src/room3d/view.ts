@@ -1628,8 +1628,15 @@ export class RoomView {
     this.camera.aspect = w / h
     // Portrait screens stand farther back (and look more from above) to fit the whole room.
     const asp = w / h
-    this.baseRadius = Math.max(7.2, 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp))
-    this.basePol = asp < 0.8 ? 1.02 : 1.30
+    // Portrait phones get their own framing, not a shrunken desktop one: the room must fill the narrow width and
+    // the owner must stay on screen, so the camera comes in closer, sits lower and looks up a little.
+    if (asp < 0.8) {
+      this.baseRadius = Math.min(13.6, Math.max(11, 4.9 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)))
+      this.basePol = 1.16
+    } else {
+      this.baseRadius = Math.max(7.2, 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp))
+      this.basePol = 1.30
+    }
     this.cam.rebase({ radius: this.baseRadius, pol: this.basePol })
     this.camera.updateProjectionMatrix()
     this.dirty = true
