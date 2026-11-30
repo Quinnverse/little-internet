@@ -136,10 +136,16 @@ export function buildExterior(house: House, wall: WallId): Exterior {
   doorPivot.add(knob)
   g.add(doorPivot)
 
-  // Porch and step.
+  // Porch, step, threshold and the number by the door.
   const porch = box(2.6, 0.14, 1.3, villa ? '#d8d4cb' : '#a98258', 0.04)
   porch.position.set(0, 0.07, 0.6)
   g.add(porch)
+  const threshold = box(DOOR_W + 0.1, 0.06, 0.26, villa ? '#c9c4b8' : '#8a6a4a', 0.02)
+  threshold.position.set(0, 0.16, 0.06)
+  g.add(threshold)
+  const number = box(0.14, 0.2, 0.02, '#2f2a26', 0.006)
+  number.position.set(-hw - 0.22, 1.55, 0.06)
+  g.add(number)
 
   // Doorbell and sconce.
   const plate = box(0.16, 0.26, 0.04, '#3d4a55', 0.015)
@@ -173,6 +179,22 @@ export function buildExterior(house: House, wall: WallId): Exterior {
     const bar2 = box(0.82, 0.04, 0.03, '#e8d9bb', 0.005)
     bar2.position.set(x, 1.55, 0.09)
     g.add(bar1, bar2)
+    // Sill, shutters and their slats: the window stops being a lit rectangle and becomes a window.
+    const sill = box(1.16, 0.07, 0.2, villa ? '#e9e4d8' : '#d9c5a0', 0.02)
+    sill.position.set(x, 1.03, 0.09)
+    g.add(sill)
+    const shutter = villa ? '#7fa3a1' : '#6f7f5c'
+    for (const side of [-1, 1]) {
+      const panel = box(0.24, 0.9, 0.03, shutter, 0.01)
+      panel.position.set(x + side * 0.65, 1.55, 0.075)
+      g.add(panel)
+      for (let k = 0; k < 4; k++) {
+        const slat = box(0.19, 0.035, 0.012, villa ? '#6b908e' : '#5c6b4c', 0.004)
+        slat.position.set(x + side * 0.65, 1.27 + k * 0.18, 0.093)
+        slat.rotation.x = 0.12
+        g.add(slat)
+      }
+    }
     const boxPlanter = box(1.0, 0.18, 0.22, '#a98258', 0.03)
     boxPlanter.position.set(x, 0.95, 0.18)
     g.add(boxPlanter)

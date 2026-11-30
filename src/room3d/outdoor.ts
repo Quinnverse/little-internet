@@ -531,14 +531,14 @@ export class OutdoorView {
     const post = new THREE.Group()
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, tall, 8), new THREE.MeshStandardMaterial({ color: '#3a2e2a', roughness: 0.9 }))
     pole.position.y = tall / 2
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), new THREE.MeshStandardMaterial({ color: '#ffe2b0', emissive: PALETTE.lantern, emissiveIntensity: 0.15, roughness: 0.6 }))
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), new THREE.MeshStandardMaterial({ color: '#ffe2b0', emissive: PALETTE.lantern, emissiveIntensity: 0.15, roughness: 0.6 }))
     bulb.scale.y = 1.25
     bulb.position.y = tall + 0.1
     post.add(pole, bulb)
     post.position.set(x, 0, z)
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: '#ffc98c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
     glow.position.set(x, tall + 0.1, z)
-    glow.scale.setScalar(2.3)
+    glow.scale.setScalar(1.5)
     const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), new THREE.MeshBasicMaterial({ map: this.glow, color: PALETTE.lantern, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))
     pool.rotation.x = -Math.PI / 2
     pool.position.set(x, 0.03, z)
@@ -637,8 +637,8 @@ export class OutdoorView {
     const shimmer = new THREE.Mesh(new THREE.CircleGeometry(0.92, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ map: this.glow, color: '#ffd9a0', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))
     shimmer.position.y = 2.2
     g.add(shimmer)
-    const tag = textSprite(zh ? p.label.zh : p.label.en, { size: 34, k: 0.36 })
-    tag.position.y = 2.78
+    const tag = textSprite(zh ? p.label.zh : p.label.en, { size: 34, k: 0.3 })
+    tag.position.y = 3.42
     g.add(tag)
     this.archTags.push({ sp: tag, x: p.x, z: p.z })
     // Face the middle of the place, so you walk through it toward the edge.

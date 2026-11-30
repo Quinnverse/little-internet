@@ -4,74 +4,74 @@
     "width": 390,
     "height": 844
   },
-  "recordedAt": "2026-11-30T12:45:06.465Z",
-  "durationSec": 30.375,
+  "recordedAt": "2026-11-30T12:53:40.806Z",
+  "durationSec": 30.75,
   "completed": true,
   "errors": [],
   "ffmpegH264": false,
   "events": [
     {
-      "at": 2.48,
+      "at": 2.55,
       "kind": "shot",
       "note": "phone-arrival",
       "file": "01-phone-arrival.png"
     },
     {
-      "at": 3.4,
+      "at": 3.49,
       "kind": "action",
       "note": "tap the doorplate",
       "x": 195,
       "y": 679
     },
     {
-      "at": 4.24,
+      "at": 4.34,
       "kind": "action",
       "note": "type: name",
       "text": "Moon"
     },
     {
-      "at": 16.04,
+      "at": 16.5,
       "kind": "shot",
       "note": "phone-room",
       "file": "02-phone-room.png"
     },
     {
-      "at": 18.59,
+      "at": 19.08,
       "kind": "action",
       "note": "tap the diary",
       "x": 53,
       "y": 428
     },
     {
-      "at": 23.68,
+      "at": 24.31,
       "kind": "pass",
       "note": "diary panel visible on a phone"
     },
     {
-      "at": 24.49,
+      "at": 25.08,
       "kind": "shot",
       "note": "phone-panel",
       "file": "03-phone-panel.png"
     },
     {
-      "at": 24.78,
+      "at": 25.37,
       "kind": "action",
       "note": "close panel"
     },
     {
-      "at": 25.95,
+      "at": 26.46,
       "kind": "shot",
       "note": "phone-dock",
       "file": "04-phone-dock.png"
     },
     {
-      "at": 29.55,
+      "at": 30.05,
       "kind": "shot",
       "note": "phone-map",
       "file": "05-phone-map.png"
     },
     {
-      "at": 35.62,
+      "at": 35.65,
       "kind": "end",
       "note": "scenario completed",
       "errors": 0
