@@ -150,11 +150,18 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   useEffect(()=>{if(view)view.inspect=inspect && !decorating},[inspect,view,decorating])
   const [immersed,setImmersed]=useState(false)
   const [tour,setTour]=useState(-1)
+  const [tourList,setTourList]=useState(TOUR)
+  // Only walk to what this room actually has: the screen comes and goes with the furniture.
+  const startTour=()=>{
+    let list=TOUR
+    try{const here=TOUR.filter((s)=>document.querySelector(`.hotspot[data-id="${s.id}"]`));if(here.length>=3)list=here}catch{}
+    setTourList(list);setTour(0)
+  }
   const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1')}catch{}}
   // The visit is not a card with a Next button: Boo walks the room and waits for your hand at each thing.
   useEffect(()=>{
     if(!view||tour<0)return
-    const s=TOUR[tour]; if(!s)return
+    const s=tourList[tour]; if(!s)return
     const t=window.setTimeout(()=>{view.focus(s.id);view.say(lang==='zh'?s.zh:s.en,9000)},420)
     return()=>window.clearTimeout(t)
   },[tour,view,lang])
@@ -162,7 +169,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   useEffect(()=>{
     let seen=false; try{seen=!!localStorage.getItem('boo-tour:'+ctx.project.site.slug)}catch{}
     if(seen||flatMode)return
-    const t=window.setTimeout(()=>setTour(0),1500)
+    const t=window.setTimeout(()=>startTour(),1500)
     return()=>window.clearTimeout(t)
   },[])
   const [toolsOpen,setToolsOpen]=useState(false)
@@ -299,7 +306,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
 
   const onPick = (id: string) => {
     // On the first walk, the thing you tapped answers before anything opens.
-    const stop = tour >= 0 ? TOUR[tour] : null
+    const stop = tour >= 0 ? tourList[tour] : null
     if (stop) {
       if (id !== stop.id) {
         view?.say(lang === 'zh' ? '先看这个——' + stop.doZh : stop.doEn)
@@ -310,7 +317,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       if (stop.act === 'boo') view?.pet.nudge()
       if (stop.sfx) sfx(stop.sfx)
       view?.say(lang === 'zh' ? stop.praiseZh : stop.praiseEn, 4200)
-      const last = tour + 1 >= TOUR.length
+      const last = tour + 1 >= tourList.length
       window.setTimeout(() => (last ? finishTour() : setTour(tour + 1)), last ? 3000 : 2400)
       if (stop.quiet) return
     }
@@ -510,10 +517,10 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         {caught&&<button class="btn" onClick={()=>{setCaught(false);setHeartLetter(true);open({kind:'people'})}}>♥ {lang==='zh'?'写一封爱心信':'Make a heart letter'}</button>}
       </div>}
       {!!unread&&!panel&&!decorating&&!immersed&&<button class="letter-at-door" onClick={()=>onPick('pet')}>✉ {lang==='zh'?'接过 Boo 的信':'Take the letter from Boo'}</button>}
-      {tour>=0 && !panel && !immersed && !perceive && TOUR[tour] && <aside class="boo-tour" role="region" aria-label="Boo">
-        <div class="bt-who"><span class="bt-dots">{TOUR.map((_,i)=><i class={i<=tour?'on':''}/>)}</span><span class="bt-name">Boo</span></div>
-        <p class="bt-line">{lang==='zh'?TOUR[tour].zh:TOUR[tour].en}</p>
-        <p class="bt-do">{lang==='zh'?TOUR[tour].doZh:TOUR[tour].doEn}</p>
+      {tour>=0 && !panel && !immersed && !perceive && tourList[tour] && <aside class="boo-tour" role="region" aria-label="Boo">
+        <div class="bt-who"><span class="bt-dots">{tourList.map((_,i)=><i class={i<=tour?'on':''}/>)}</span><span class="bt-name">Boo</span></div>
+        <p class="bt-line">{lang==='zh'?tourList[tour].zh:tourList[tour].en}</p>
+        <p class="bt-do">{lang==='zh'?tourList[tour].doZh:tourList[tour].doEn}</p>
         <button class="bt-skip" onClick={finishTour}>{lang==='zh'?'我自己逛':'I’ll look around'}</button>
       </aside>}
       <header class="hud-top">
@@ -524,7 +531,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         </div>
         <div class="hud-actions">
           <button class="round" aria-expanded={toolsOpen} aria-label={lang==='zh'?'家园菜单':'Home menu'} onClick={()=>setToolsOpen(!toolsOpen)}>☰</button>
-          {toolsOpen&&<><button class="chip" onClick={()=>{setTour(0);setToolsOpen(false)}}>{lang==='zh'?'跟 Boo 逛逛':'Tour with Boo'}</button>
+          {toolsOpen&&<><button class="chip" onClick={()=>{startTour();setToolsOpen(false)}}>{lang==='zh'?'跟 Boo 逛逛':'Tour with Boo'}</button>
           <button class="chip" onClick={()=>{setDirectory(true);setToolsOpen(false)}}>{lang==='zh'?'全部功能':'All features'}</button>
           <button class="chip" onClick={()=>view?.showResident()}>{lang==='zh'?'找到小人':'Find resident'}</button>
           {!flatMode && <button class="chip" aria-pressed={inspect} onClick={()=>setInspect(!inspect)}>{lang==='zh'?'观察家具':'Inspect furniture'}</button>}
