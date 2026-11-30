@@ -45,16 +45,16 @@ function poke(el: HTMLElement) {
 }
 
 /**
- * The quest card. One job at a time, a ring around the thing it means, and an arrow when that thing
- * is off screen — the phone camera crops the room, so the arrow is what keeps people unstuck.
+ * The quest card. One job at a time. It does not draw a ring around the thing it means, and it does not park an
+ * arrow on the edge of the screen: it tells the room which object the job is about, and that object breathes. A
+ * breath is the same gesture a person makes when they nod at something, and it never sits between you and the room.
  */
 export function Guide() {
   const lang = useLang()
   const [tick, setTick] = useState(0)
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<{ zh: string; en: string } | null>(null)
-  const ringRef = useRef<HTMLDivElement | null>(null)
-  const arrowRef = useRef<HTMLButtonElement | null>(null)
+  const cardRef = useRef<HTMLDivElement | null>(null)
   const lastStamp = useRef(0)
 
   useEffect(() => guide.subscribe(() => setTick((n) => n + 1)), [])
@@ -92,51 +92,32 @@ export function Guide() {
     return () => window.clearTimeout(t)
   }, [tick])
 
-  // Follow the target every frame; the room moves the hotspots, not the DOM order.
+  // The card does not point at anything. It tells the room which object the job is about; that object breathes.
+  // A second job: when the object is out of frame (a phone crops the room), the breath cannot be seen, so the
+  // card's own "take me" button starts breathing instead — the one thing on the screen that can still help.
   useEffect(() => {
     let raf = 0
     let marked: HTMLElement | null = null
     const loop = () => {
       raf = requestAnimationFrame(loop)
-      const ring = ringRef.current
-      const arrow = arrowRef.current
-      if (!ring || !arrow) return
       const el = step && !step.go ? findTarget(step.target) : null
-      // On a phone every marker at once is a swarm of dots over a small room. The card says one thing, so the room
-      // shows one marker; the rest of the furniture is still tappable on the object itself.
       if (marked && marked !== el) marked.removeAttribute('data-guide-on')
+      if (el && el !== marked) el.setAttribute('data-guide-on', '')
+      marked = el
+      const card = cardRef.current
+      if (!card) return
+      let far = false
       if (el) {
-        el.setAttribute('data-guide-on', '')
-        marked = el
+        const r = el.getBoundingClientRect()
+        const margin = 46
+        far =
+          r.width === 0 ||
+          r.left + r.width / 2 < margin ||
+          r.left + r.width / 2 > window.innerWidth - margin ||
+          r.top + r.height / 2 < margin + 60 ||
+          r.top + r.height / 2 > window.innerHeight - margin - 70
       }
-      if (!el) {
-        ring.style.opacity = '0'
-        arrow.style.opacity = '0'
-        return
-      }
-      const r = el.getBoundingClientRect()
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      const cx = r.left + r.width / 2
-      const cy = r.top + r.height / 2
-      const margin = 46
-      const on = cx > margin && cx < vw - margin && cy > margin + 60 && cy < vh - margin - 70 && r.width > 0
-      ring.style.opacity = on ? '1' : '0'
-      ring.style.width = `${Math.max(56, Math.min(96, r.width + 26))}px`
-      ring.style.height = `${Math.max(56, Math.min(96, r.height + 26))}px`
-      ring.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`
-      if (on) {
-        arrow.style.opacity = '0'
-        return
-      }
-      // Off screen (or behind the camera): park an arrow on the nearest edge, pointing at it.
-      arrow.style.opacity = '1'
-      const ax = Math.max(margin, Math.min(vw - margin, cx))
-      const ay = Math.max(margin + 52, Math.min(vh - margin - 78, cy))
-      const ang = Math.atan2(cy - ay, cx - ax) * (180 / Math.PI)
-      arrow.style.transform = `translate3d(${ax}px, ${ay}px, 0) translate(-50%, -50%)`
-      const glyph = arrow.firstElementChild as HTMLElement | null
-      if (glyph) glyph.style.transform = `rotate(${ang}deg)`
+      if (far !== card.hasAttribute('data-far')) card.toggleAttribute('data-far', far)
     }
     raf = requestAnimationFrame(loop)
     return () => {
@@ -173,7 +154,7 @@ export function Guide() {
 
   return (
     <>
-      <div class="guide" data-guide="card" role="status" aria-live="polite">
+      <div class="guide" data-guide="card" role="status" aria-live="polite" ref={cardRef}>
         <button type="button" class={`guide-head${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}>
           <span class="guide-count">
             <i class="guide-day">{t(`第 ${day.n} 天`, `DAY ${day.n}`)}</i> <b>{count + 1}</b>
@@ -233,25 +214,6 @@ export function Guide() {
           </ol>
         )}
       </div>
-
-      <div class="guide-ring" ref={ringRef} aria-hidden="true">
-        <span class="guide-ring-tag">{t('点这里', 'tap here')}</span>
-      </div>
-      <button
-        type="button"
-        class="guide-arrow"
-        ref={arrowRef}
-        aria-label={t(`去找：${step.zh}`, `go to: ${step.en}`)}
-        onClick={() => {
-          const el = findTarget(step.target)
-          if (el) poke(el)
-        }}
-      >
-        <span class="guide-arrow-glyph" aria-hidden="true">
-          ➤
-        </span>
-        <span class="guide-arrow-txt">{t(step.zh, step.en)}</span>
-      </button>
 
       {toast && (
         <div class="guide-toast" role="status">
