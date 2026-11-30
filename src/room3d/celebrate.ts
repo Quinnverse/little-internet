@@ -39,11 +39,35 @@ export function buildChristmasTree(night: boolean): Prop {
   // A star that is a star, not a ball.
   const starMat = new THREE.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffcf6a', emissiveIntensity: night ? 1.5 : 0.8, roughness: 0.3 })
   const star = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.55, 4), starMat)
-  star.position.y = 4.5
+  star.position.y = 4.44
   const star2 = star.clone()
   star2.rotation.y = Math.PI / 4
-  star2.position.y = 4.42
+  star2.position.y = 4.36
   group.add(star, star2)
+  // Tinsel: one thin gold ring where each skirt begins, so the tree reads as decorated even when the bulbs are dim.
+  const tinsel = new THREE.MeshStandardMaterial({ color: '#e8c179', roughness: 0.35, metalness: 0.35, emissive: '#6b4a1c', emissiveIntensity: night ? 0.5 : 0.2 })
+  for (let i = 0; i < 4; i++) {
+    const r = (1.85 - i * 0.38) * 0.72
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 6, 24), tinsel)
+    ring.rotation.x = Math.PI / 2
+    ring.position.y = 1.18 + i * 0.82 - 0.28
+    group.add(ring)
+  }
+  // Three parcels at the foot, because a tree with nothing under it is a tree in a shop window.
+  const paper = ['#b9503f', '#3f6f8f', '#d8a94b']
+  const ribbon = new THREE.MeshStandardMaterial({ color: '#f6e6c8', roughness: 0.6 })
+  for (let i = 0; i < 3; i++) {
+    const w = 0.34 + i * 0.05
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, 0.26 + i * 0.04, w * 0.86), new THREE.MeshStandardMaterial({ color: paper[i], roughness: 0.85, flatShading: true }))
+    const a = i * 2.1 + 0.6
+    box.position.set(Math.cos(a) * 1.15, 0.13 + i * 0.02, Math.sin(a) * 1.15)
+    box.rotation.y = a
+    const band = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, 0.055, w * 0.2), ribbon)
+    band.position.copy(box.position)
+    band.position.y += 0.05
+    band.rotation.y = a
+    group.add(box, band)
+  }
   const light = new THREE.PointLight('#ffc27a', night ? 2.1 : 0.8, 9, 1.8)
   light.position.y = 2.6
   group.add(light)
