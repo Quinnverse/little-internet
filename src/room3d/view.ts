@@ -800,8 +800,8 @@ export class RoomView {
         if (!m.userData.baseEmissive) m.userData.baseEmissive = { c: m.emissive.clone(), i: m.emissiveIntensity }
         const b = m.userData.baseEmissive as { c: THREE.Color; i: number }
         if (on) {
-          m.emissive.set('#ffd9a0')
-          m.emissiveIntensity = Math.max(b.i, 0.28)
+          m.emissive.set('#ffcf9a')
+          m.emissiveIntensity = Math.max(b.i, 0.1)
         } else {
           m.emissive.copy(b.c)
           m.emissiveIntensity = b.i

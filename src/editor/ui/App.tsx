@@ -55,8 +55,13 @@ export function App() {
   // The task card can ask to change place (its door job). One listener, so the card never grows its own router.
   useEffect(() => {
     const onGo = (e: Event) => {
-      const place = (e as CustomEvent<{ place: 'yard' }>).detail?.place
-      if (place === 'yard') go('yard')
+      const place = (e as CustomEvent<{ place?: 'yard' | 'home' | 'map' }>).detail?.place
+      if (!place) return
+      if (place === 'map') {
+        void loadOutdoor().then(() => setMapOpen(true))
+        return
+      }
+      go(place)
     }
     window.addEventListener('li-guide-go', onGo)
     return () => window.removeEventListener('li-guide-go', onGo)

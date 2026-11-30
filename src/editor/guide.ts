@@ -26,7 +26,7 @@ export interface GuideStep {
   /** Where the target lives, so the card can say "in your room" / "in the yard". */
   where: 'room' | 'yard'
   /** Some jobs are a door, not a marker: pressing it moves the whole view instead of opening a panel. */
-  go?: 'yard'
+  go?: 'yard' | 'home' | 'map'
   /** What Boo says in the room when this job becomes current. The card explains; the ghost invites. */
   sayZh?: string
   sayEn?: string
@@ -215,6 +215,13 @@ export const guide = {
   openNextDay(): void {
     const cur = currentDay()
     if (!finishedIn(cur)) return
+    saved = { ...saved, closed: { ...saved.closed, [cur.n]: true } }
+    persist()
+    emit()
+  },
+  /** Put today's card away without finishing it. The list is an offer, not a lock. */
+  dismissToday(): void {
+    const cur = currentDay()
     saved = { ...saved, closed: { ...saved.closed, [cur.n]: true } }
     persist()
     emit()

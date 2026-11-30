@@ -1814,6 +1814,15 @@ body:has(.sheet) .guide, body:has(.sheet) .guide-ring, body:has(.sheet) .guide-a
 /* Finishing a day is a beat, not a row: the spark and the headline share the top line,
    then the promise for tomorrow, then one clear button across the card. */
 .guide-done { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'spark text' 'go go'; gap: 8px 10px; align-items: center; }
+/* The finished-day card is an announcement, not a wall: it must be dismissible with one tap. */
+.guide-done { position: relative; padding-right: 30px; }
+.guide-x {
+  position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid rgba(120, 90, 55, .28); background: rgba(255, 250, 240, .9);
+  color: #8a6a48; font-size: 14px; line-height: 1; cursor: pointer; padding: 0;
+}
+.guide-x:hover { background: #fdf3e0; color: #6d4a28; }
+.guide-x:active { transform: translateY(1px); }
 .guide-done .guide-spark { grid-area: spark; align-self: start; margin-top: 2px; animation: gkPop .32s ease both; }
 .guide-done-txt { grid-area: text; }
 .guide-done .guide-go { grid-area: go; justify-self: stretch; text-align: center; margin: 4px 0 0; }

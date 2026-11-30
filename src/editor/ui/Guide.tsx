@@ -3,7 +3,7 @@ import { GUIDE_DAYS, guide, type GuideStep } from '../guide.ts'
 import { useLang } from '../i18n.ts'
 
 /** Ask the app to change place — the same thing the menu's "Step outside" does. */
-function askGo(place: 'yard') {
+function askGo(place: 'yard' | 'home' | 'map') {
   window.dispatchEvent(new CustomEvent('li-guide-go', { detail: { place } }))
 }
 
@@ -150,6 +150,9 @@ export function Guide() {
   if (!step) {
     return (
       <div class="guide guide-done" role="status">
+        <button type="button" class="guide-x" aria-label={t('收起', 'Put away')} title={t('收起', 'Put away')} onClick={() => guide.dismissToday()}>
+          ×
+        </button>
         <span class="guide-spark">✦</span>
         <div class="guide-done-txt">
           <b>{allDone ? t('今天的小事都做完了', 'Nothing left on the list today') : t('这一天做完了', 'That is the day done')}</b>
@@ -189,6 +192,8 @@ export function Guide() {
             onClick={() => {
               if (step.go) return askGo(step.go)
               const el = findTarget(step.target)
+              // The job lives in the room and we are not in it: take the player home instead of doing nothing.
+              if (!el && step.where === 'room') return askGo('home')
               if (el) poke(el)
               else setOpen(true)
             }}
