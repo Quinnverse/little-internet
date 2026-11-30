@@ -73,12 +73,20 @@ export function Guide() {
   // Follow the target every frame; the room moves the hotspots, not the DOM order.
   useEffect(() => {
     let raf = 0
+    let marked: HTMLElement | null = null
     const loop = () => {
       raf = requestAnimationFrame(loop)
       const ring = ringRef.current
       const arrow = arrowRef.current
       if (!ring || !arrow) return
       const el = step ? findTarget(step.target) : null
+      // On a phone every marker at once is a swarm of dots over a small room. The card says one thing, so the room
+      // shows one marker; the rest of the furniture is still tappable on the object itself.
+      if (marked && marked !== el) marked.removeAttribute('data-guide-on')
+      if (el) {
+        el.setAttribute('data-guide-on', '')
+        marked = el
+      }
       if (!el) {
         ring.style.opacity = '0'
         arrow.style.opacity = '0'
@@ -109,7 +117,10 @@ export function Guide() {
       if (glyph) glyph.style.transform = `rotate(${ang}deg)`
     }
     raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      cancelAnimationFrame(raf)
+      marked?.removeAttribute('data-guide-on')
+    }
   }, [step?.id, tick])
 
   const t = (zh: string, en: string) => (lang === 'zh' ? zh : en)
