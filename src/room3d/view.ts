@@ -800,36 +800,48 @@ export class RoomView {
     cam.lookAt(this.tgt)
     cam.updateMatrixWorld()
     cam.updateProjectionMatrix()
+    // Pass one: where would each marker sit, and is it visible at all?
+    const placed: { el: HTMLElement; x: number; y: number; tip: boolean; flip: boolean }[] = []
     for (const hot of this.hots) {
       const p = hot.anchor().project(cam)
       let show = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05
       if (hot.wall !== undefined) show = show && (this.shell.walls[hot.wall]?.alpha ?? 1) > 0.6
       if (this.decorMode && !hot.id.startsWith('memory:')) show = false
       if (hot.el.style.display !== (show ? '' : 'none')) hot.el.style.display = show ? '' : 'none'
-      if (show) {
-        // The camera breathes, so a marker recomputed from it would move a pixel every frame: the target would never
-        // hold still under the pointer and every tap would feel like chasing something. Places the eye cannot tell
-        // apart (2 px) keep the previous position, so a hotspot only moves when the camera really moved.
-        const px = ((p.x + 1) / 2) * w
-        const py = ((1 - p.y) / 2) * h
-        const last = hot as unknown as { lastX?: number; lastY?: number; lastShift?: number; lastFlip?: boolean }
-        const dx = last.lastX === undefined ? Infinity : Math.abs(px - last.lastX)
-        const dy = last.lastY === undefined ? Infinity : Math.abs(py - last.lastY)
-        const half = Math.min(80, hot.el.dataset.tip ? 0 : 70)
-        const shift = half ? (px < half + 6 ? Math.round(half + 6 - px) : px > w - half - 6 ? Math.round(w - half - 6 - px) : 0) : 0
-        if (dx < 2 && dy < 2 && shift === last.lastShift) continue
-        last.lastX = px
-        last.lastY = py
-        last.lastShift = shift
-        hot.el.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px) translate(-50%, -50%)`
-        // Keep the name tag inside the screen: shift it away from the edge it would cross.
-        hot.el.style.setProperty('--tip-shift', `${shift}px`)
-        const flip = px < 150
-        if (hot.el.dataset.tip === 'left' && flip !== last.lastFlip) {
-          last.lastFlip = flip
-          hot.el.toggleAttribute('data-flip', flip)
+      if (show) placed.push({ el: hot.el, x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h, tip: !!hot.el.dataset.tip, flip: false })
+    }
+
+    // Pass two: markers that land on top of each other fan out. On a phone the room is small and the desk,
+    // the notebook and the window project within a few pixels of one another, which makes them impossible to aim at.
+    const minGap = w < 700 ? 44 : 52
+    for (let pass = 0; pass < 4; pass++) {
+      for (let i = 0; i < placed.length; i++) {
+        for (let j = i + 1; j < placed.length; j++) {
+          const a = placed[i]!, b = placed[j]!
+          let dx = b.x - a.x, dy = b.y - a.y
+          let d = Math.hypot(dx, dy)
+          if (d >= minGap) continue
+          if (d < 0.01) { dx = 1; dy = 0; d = 1 } // perfectly stacked: split them sideways
+          const push = (minGap - d) / 2
+          const ux = dx / d, uy = dy / d
+          a.x -= ux * push; a.y -= uy * push
+          b.x += ux * push; b.y += uy * push
         }
       }
+      for (const p of placed) {
+        p.x = Math.max(26, Math.min(w - 26, p.x))
+        p.y = Math.max(26, Math.min(h - 26, p.y))
+      }
+    }
+
+    // Pass three: write the positions, and keep the name tag inside the screen.
+    for (const p of placed) {
+      const half = Math.min(80, p.tip ? 0 : 70)
+      const shift = half ? (p.x < half + 6 ? Math.round(half + 6 - p.x) : p.x > w - half - 6 ? Math.round(w - half - 6 - p.x) : 0) : 0
+      p.el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)`
+      p.el.style.setProperty('--tip-shift', `${shift}px`)
+      const flip = p.x < 150
+      if (p.el.dataset.tip === 'left' && flip !== p.flip) p.el.toggleAttribute('data-flip', flip)
     }
   }
 
@@ -1187,7 +1199,11 @@ export class RoomView {
   // ---------------------------------------------------------------- input
 
   private onDown = (e: PointerEvent) => {
-    this.renderer.domElement.setPointerCapture?.(e.pointerId)
+    // Capturing a pointer that the browser no longer knows about throws, and a throw here would leave the press
+    // unregistered — no drag, and no tap either. The capture is an optimisation; losing it must not cost the tap.
+    try {
+      this.renderer.domElement.setPointerCapture?.(e.pointerId)
+    } catch {}
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (this.pointers.size === 1) {
       this.downAt = { x: e.clientX, y: e.clientY, t: performance.now() }
@@ -1631,8 +1647,10 @@ export class RoomView {
     // Portrait phones get their own framing, not a shrunken desktop one: the room must fill the narrow width and
     // the owner must stay on screen, so the camera comes in closer, sits lower and looks up a little.
     if (asp < 0.8) {
-      this.baseRadius = Math.min(13.6, Math.max(11, 4.9 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)))
-      this.basePol = 1.16
+      // A phone is much taller than it is wide, so a full-room fit leaves sky above and floor below. Come in a
+      // little closer — the outer wall corners may touch the edges, which reads as a window, not a crop.
+      this.baseRadius = Math.min(12.3, Math.max(10.4, 4.9 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)))
+      this.basePol = 0.98
     } else {
       this.baseRadius = Math.max(7.2, 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp))
       this.basePol = 1.30

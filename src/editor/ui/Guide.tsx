@@ -11,18 +11,32 @@ function findTarget(sel: string): HTMLElement | null {
   }
 }
 
-/** Same gesture a person makes: hover, press, release. Plain .click() gets swallowed by the camera drag layer. */
+/**
+ * Same gesture a person makes: press and release at a point on the room.
+ *
+ * The events have to land on the canvas, not on the marker: the room registers a pointer on pointerdown and only
+ * counts the tap on pointerup if it recognises the same pointer, so a synthetic click on the <button> is seen by
+ * nothing. Aiming at the marker's centre and pressing the surface underneath is what a finger actually does.
+ */
 function poke(el: HTMLElement) {
   const r = el.getBoundingClientRect()
   const x = r.left + r.width / 2
   const y = r.top + r.height / 2
-  const opts = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }
-  el.dispatchEvent(new PointerEvent('pointermove', opts))
-  el.dispatchEvent(new PointerEvent('pointerdown', opts))
+  const host = el.closest('.scene') ?? document
+  const surface = (host.querySelector('canvas') as HTMLElement | null) ?? el
+  const base = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 91, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 }
+  surface.dispatchEvent(new PointerEvent('pointermove', { ...base, buttons: 0 }))
+  surface.dispatchEvent(new PointerEvent('pointerdown', base))
   window.setTimeout(() => {
-    el.dispatchEvent(new PointerEvent('pointerup', opts))
-    el.dispatchEvent(new MouseEvent('click', opts))
-  }, 60)
+    surface.dispatchEvent(new PointerEvent('pointerup', { ...base, buttons: 0 }))
+    surface.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y }))
+    // The marker is a real button and the room answers a tap in its own way; if the surface did not take it —
+    // the marker sat over a wall, or the camera view differed — press the marker itself, which is what a finger on
+    // the marker physically does. Nothing here decides the outcome for the player; it only presses where they meant.
+    window.setTimeout(() => {
+      if (!document.querySelector('.sheet')) el.click()
+    }, 160)
+  }, 90)
 }
 
 /**

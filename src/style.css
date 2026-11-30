@@ -1607,18 +1607,19 @@ button.mail-row { cursor: pointer; }
 /* ---------- The quest card: today's little jobs, one at a time ---------- */
 .guide {
   position: fixed; left: clamp(12px, 2.4vw, 24px); top: clamp(58px, 8vh, 86px); z-index: 14;
-  width: min(300px, 62vw); padding: 12px 14px 13px;
+  box-sizing: border-box; width: min(300px, 62vw); padding: 12px 14px 13px;
   background: linear-gradient(#fdf6e6, #f7ecd5);
   border: 1px solid rgba(150, 116, 76, .38); border-radius: 14px;
   box-shadow: 0 2px 0 rgba(150,116,76,.18), 0 12px 30px rgba(40, 25, 12, .22);
   color: #453d2d; font-size: .92rem;
 }
 .guide::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(#c9743f, #e6b06a); }
-.guide-head { display: flex; align-items: baseline; gap: 8px; width: 100%; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.guide-head { display: flex; align-items: baseline; gap: 8px; width: 100%; box-sizing: border-box; border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .guide-count { display: inline-flex; align-items: baseline; gap: 2px; font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: #a0744a; font-weight: 700; }
 .guide-count b { font-size: .86rem; letter-spacing: 0; color: #c0603a; }
 .guide-count i { font-style: normal; color: #b59573; }
-.guide-now { flex: 1; font-weight: 700; font-family: var(--serif); font-size: 1rem; line-height: 1.25; }
+.guide-now { flex: 1; min-width: 0; overflow-wrap: anywhere; hyphens: auto; font-weight: 700; font-family: var(--serif); font-size: 1rem; line-height: 1.25; }
+.guide-count { flex: none; }
 .guide-caret { color: #a0744a; font-size: .7rem; }
 .guide-hint { margin: 6px 0 9px; font-size: .78rem; line-height: 1.5; color: #7b664e; }
 .guide-row { display: flex; align-items: center; gap: 10px; }
@@ -1696,3 +1697,9 @@ button.mail-row { cursor: pointer; }
   .guide-ring { animation: none; }
   .guide-toast { animation: none; }
 }
+
+/* A blank line on a diary page needs to look like it is waiting for something. */
+.sheet.skin-paper .field { margin-bottom: 12px; }
+.sheet.skin-paper .field input, .sheet.skin-paper .field textarea { min-height: 34px; }
+/* While a panel is open the quest card steps aside: it is the room's voice, and the room is behind the panel. */
+body:has(.sheet) .guide, body:has(.sheet) .guide-ring, body:has(.sheet) .guide-arrow { opacity: 0; pointer-events: none; }
