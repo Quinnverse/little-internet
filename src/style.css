@@ -1636,7 +1636,9 @@ button.mail-row { cursor: pointer; }
 .guide-list li.is-done span:nth-child(2) { text-decoration: line-through; text-decoration-color: rgba(139,161,115,.6); }
 .guide-mark { width: 14px; text-align: center; font-weight: 700; }
 .guide-mini { margin-left: auto; border: 0; background: rgba(192,96,58,.12); color: #b05f31; border-radius: 999px; padding: 1px 8px; font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
-.guide-done { display: flex; gap: 10px; align-items: center; }
+.guide-done { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.guide-done .guide-go { margin-left: auto; }
+.guide-day { font-style: normal; color: #8a6a45; letter-spacing: .12em; }
 .guide-done-txt { display: grid; }
 .guide-done-txt b { font-family: var(--serif); font-size: .95rem; }
 .guide-done-txt span { font-size: .74rem; color: #7b664e; }
@@ -1709,3 +1711,95 @@ body:has(.sheet) .guide, body:has(.sheet) .guide-ring, body:has(.sheet) .guide-a
   .home .scene .hotspot:not([data-guide-on]) { opacity: 0; pointer-events: none; }
   .home .scene .hotspot[data-guide-on] { opacity: 1; pointer-events: auto; }
 }
+
+/* =====================================================================================
+   Game feel: buttons you can feel, bubbles that talk back.
+   Benchmarked against the interfaces people already know from cozy games — Animal Crossing's
+   dialogue box and name tab, Stardew's chunky buttons with a hard bottom edge, Spiritfarer's
+   lifted dock tile, Unpacking's paper panels. Only the interface grammar is borrowed; every
+   colour, texture and word is this game's own.
+   ===================================================================================== */
+
+:root {
+  --gk-edge: rgba(74, 46, 28, 0.34);
+  --gk-rise: 0 2px 0 var(--gk-edge), 0 6px 14px rgba(40, 24, 12, 0.18);
+}
+
+/* A button is a small object on a table: it has thickness, and pressing it moves it. */
+.btn, .chip, .tag-chip, .guide-go, .dock-main, .sheet-head .icon-btn, .mirror-chip {
+  box-shadow: 0 2px 0 var(--gk-edge);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+.btn:active, .chip:active, .tag-chip:active, .guide-go:active, .dock-main:active, .mirror-chip:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--gk-edge);
+}
+.round {
+  box-shadow: 0 2px 0 var(--gk-edge), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.round:active { transform: translateY(2px); box-shadow: 0 0 0 var(--gk-edge), inset 0 1px 0 rgba(255,255,255,.6); }
+.dock-btn { transition: transform 0.1s ease, background 0.15s ease; }
+.dock-btn:active { transform: translateY(1px); }
+/* The place you are in, lifted a little out of the dock — the Spiritfarer / ACNH toolbar trick. */
+.dock-btn.is-on {
+  background: linear-gradient(#fff6e6, #f6e3c4);
+  box-shadow: inset 0 0 0 1px rgba(192, 96, 58, 0.34), 0 2px 0 rgba(150, 116, 76, 0.28);
+  color: #8a4128;
+}
+
+/* Speech bubbles get a tail, so a line reads as something said to you, not a card in a list. */
+.boo-turn { position: relative; border-radius: 18px 18px 18px 6px; }
+.boo-turn:not(.boo-me)::after {
+  content: '';
+  position: absolute; left: -6px; bottom: 10px;
+  width: 12px; height: 12px; border-radius: 3px;
+  background: var(--card); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.boo-me { border-radius: 18px 18px 6px 18px; }
+.boo-me::after {
+  content: '';
+  position: absolute; right: -5px; bottom: 10px;
+  width: 12px; height: 12px; border-radius: 3px;
+  background: var(--accent-soft); border-right: 1px solid transparent; transform: rotate(45deg);
+}
+
+/* The panel header is a little wooden name plate with the close button pressed into it. */
+.sheet-head { position: relative; }
+.sheet-head h2, .sheet-head .sheet-title { letter-spacing: 0.01em; }
+.sheet-head .icon-btn { border-radius: 999px; }
+
+/* A finished job lands with a small pop, like a stamp on paper. */
+@keyframes gkPop { 0% { transform: translate(-50%, 6px) scale(.9); opacity: 0 } 60% { transform: translate(-50%, 0) scale(1.03); opacity: 1 } 100% { transform: translate(-50%, 0) scale(1) } }
+.guide-toast { animation: gkPop 0.3s cubic-bezier(.2,.9,.3,1.2); }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .chip, .tag-chip, .guide-go, .round, .dock-btn, .guide-toast { transition: none !important; animation: none !important; }
+}
+
+/* The quest card is the one thing that must stay above everything, including the map:
+   the day-complete card appears over the map you just used, and its button must be tappable. */
+.guide { z-index: 80; }
+@media (prefers-reduced-motion: reduce) { .guide-toast, .gk-pop { animation: none !important; } }
+
+/* Menus are cards, not night-mode glass. Even after dark the dock menu stays warm paper,
+   so the same hand reads the same surface at noon and at 23:17. */
+.home:has(.scene.is-night) .tray,
+.home .tray {
+  background: linear-gradient(#fdf9ee, #f4e7d0);
+  border: 1px solid #d8c3a0;
+  box-shadow: 0 16px 34px rgba(24, 14, 8, 0.42), inset 0 1px 0 #fff;
+}
+.home:has(.scene.is-night) .tray-item,
+.home .tray-item {
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(168, 132, 92, 0.22);
+  box-shadow: inset 0 -2px 0 rgba(168, 132, 92, 0.16);
+}
+.home .tray-item:hover, .home .tray-item:focus-visible {
+  background: #fffdf7;
+  border-color: #c9a778;
+  transform: translateY(-1px);
+}
+.home .tray-item:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(90, 62, 34, 0.22); }
+@media (prefers-reduced-motion: reduce) { .home .tray-item { transition: none; } }

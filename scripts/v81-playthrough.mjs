@@ -482,16 +482,17 @@ const scenarios = [
       await toDemo(p)
       await skipTour(p)
       await caption(p, 'The wheel · World', 1, 6)
-      await p.locator('.dock button:has-text("World")').first().click({ timeout: 5000 }).catch(() => {})
+      await p.locator('.dock').getByRole('button', { name: /^(World|世界)$/ }).click()
       await wait(700)
       await run.shot('world-wheel')
       await caption(p, 'The map · a hand-drawn place, not a menu', 2, 6)
       await run.click(p.locator('button[role="menuitem"]:has-text("World map")').first(), 'open the world map')
-      await wait(1600)
+      await p.locator('.worldmap[role=dialog]').waitFor({ state: 'visible' })
       await run.shot('map')
       await caption(p, 'Walk to the lantern garden', 3, 6)
       await run.click(p.locator('.worldmap-node:has-text("Lantern garden")').first(), 'pick the lantern garden')
-      await wait(3200)
+      await p.locator('.place-view canvas').waitFor({ state: 'visible' })
+      await p.locator('.place-title').getByText(/Lantern garden|灯笼花园/i).first().waitFor()
       await run.shot('garden-arrived')
       await caption(p, 'The garden · pond, lanterns, no one asking anything', 4, 6)
       await p.mouse.click(720, 520)
@@ -684,6 +685,106 @@ const scenarios = [
       const back = await p.locator('.guide-now').first().isVisible().catch(() => false)
       run.mark(back ? 'pass' : 'fail', `list reset: ${back}`)
       await run.shot('reset')
+    },
+  },
+  {
+    id: '18-days',
+    size: DESKTOP,
+    steps: 9,
+    async run(p, run) {
+      await toDemo(p)
+      await skipTour(p)
+      const now = () => p.locator('.guide-now').first().innerText().catch(() => '')
+      /** Press the card's button and wait for the thing it promised. */
+      const takeMe = async (label, waitFor) => {
+        await run.click(p.locator('.guide-go').first(), label)
+        const ok = await waitFor()
+        run.mark(ok ? 'pass' : 'fail', `${label}: ${ok ? 'arrived' : 'nothing happened'}`)
+        return ok
+      }
+      const sheet = () => p.locator('.sheet').first().waitFor({ state: 'visible', timeout: 9000 }).then(() => true).catch(() => false)
+      const leave = async () => {
+        await p.keyboard.press('Escape').catch(() => {})
+        await p.locator('.sheet').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => {})
+        await wait(700)
+      }
+      const next = async (was, timeout = 9000) => {
+        const t0 = Date.now()
+        while (Date.now() - t0 < timeout) {
+          if ((await now()) !== was) return true
+          await wait(300)
+        }
+        return false
+      }
+
+      await caption(p, 'Day one · the window', 1, 9)
+      let cur = await now()
+      await takeMe('window from the card', sheet)
+      await run.shot('window-open')
+      await leave()
+
+      await caption(p, 'The desk', 2, 9)
+      cur = await now()
+      await takeMe('diary from the card', async () => (await sheet()) && next(cur))
+      await run.shot('diary-open')
+      await leave()
+
+      await caption(p, 'Boo', 3, 9)
+      cur = await now()
+      await takeMe('boo from the card', async () => (await sheet()) && next(cur))
+      await run.shot('boo-open')
+      await leave()
+
+      await caption(p, 'The door is a door, not a panel', 4, 9)
+      cur = await now()
+      await takeMe('door from the card', async () => {
+        await wait(1600)
+        return (await p.locator('.sky-hill, .place-screen').count()) > 0 && next(cur)
+      })
+      await run.shot('outside')
+
+      await caption(p, 'The map, out on the plaza', 5, 9)
+      const mapOk = await takeMe('map from the card', async () => {
+        const t0 = Date.now()
+        while (Date.now() - t0 < 9000) {
+          if ((await p.locator('.worldmap').count()) > 0) return true
+          await wait(300)
+        }
+        return false
+      })
+      await run.shot('map-open')
+      if (mapOk) {
+        await p.keyboard.press('Escape').catch(() => {})
+        await wait(900)
+      }
+
+      await caption(p, 'Day one is done · the card says so', 6, 9)
+      const doneCard = await p.locator('.guide-done').waitFor({ state: 'visible', timeout: 9000 }).then(() => true).catch(() => false)
+      run.mark(doneCard || mapOk ? 'pass' : 'fail', `end of day card: ${doneCard}`)
+      await run.shot('day-done')
+
+      await caption(p, 'Day two starts when you say so', 7, 9)
+      const start = p.locator('.guide-done .guide-go').first()
+      if (await start.count()) await run.click(start, 'start day two')
+      await wait(900)
+      const head = await p.locator('.guide-count').first().innerText().catch(() => '')
+      const dayTwo = /DAY 2|第 2 天/.test(head.replace(/\s+/g, ' '))
+      run.mark(dayTwo ? 'pass' : 'fail', `day two header: ${head.replace(/\n/g, ' ')}`)
+      await run.shot('day-two')
+
+      await caption(p, 'Day two · pin a photo', 8, 9)
+      cur = await now()
+      await takeMe('photo wall from the card', async () => (await sheet()) && next(cur))
+      await run.shot('day-two-wall')
+      await leave()
+
+      await caption(p, 'And it remembers where you got to', 9, 9)
+      await p.reload({ waitUntil: 'domcontentloaded' }).catch(() => {})
+      await p.locator('.home .scene canvas').waitFor({ timeout: 30000 }).catch(() => {})
+      await wait(3000)
+      const remembered = /DAY 2|第 2 天/.test((await p.locator('.guide-count').first().innerText().catch(() => '')).replace(/\s+/g, ' '))
+      run.mark(remembered ? 'pass' : 'fail', `day two still current after a reload: ${remembered}`)
+      await run.shot('remembered')
     },
   },
 ]

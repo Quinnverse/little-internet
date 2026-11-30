@@ -257,6 +257,9 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       case 'light': return guide.complete('window')
       case 'entry': return guide.complete('diary')
       case 'pet': case 'people': return guide.complete('pet')
+      case 'wall': return guide.complete('wall')
+      case 'records': return guide.complete('records')
+      case 'calendar': return guide.complete('calendar')
     }
   }, [panel?.kind])
 
