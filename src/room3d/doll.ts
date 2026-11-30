@@ -56,8 +56,8 @@ export type Doll = {
   armR: THREE.Group
   legL: THREE.Group
   legR: THREE.Group
-  /** Skin-coloured caps that drop over the eyes for a blink. */
-  eyelids: THREE.Object3D[]
+  /** The eye groups; Avatar squashes them for a blink. */
+  eyes: THREE.Object3D[]
   setLook: (look: LookId) => void
   dispose: () => void
 }
@@ -91,9 +91,9 @@ export function buildDoll(look: LookId): Doll {
     sock: mat(p.sock, { roughness: 0.95 }),
     shoe: mat(p.shoe, { roughness: 0.85 }),
     accent: mat(p.accent, { roughness: 0.8 }),
-    eye: mat(p.eye, { roughness: 0.35 }),
+    eye: mat(p.eye, { roughness: 0.95, metalness: 0 }),
     white: mat('#fffaf2', { roughness: 0.45 }),
-    blush: new THREE.MeshBasicMaterial({ color: p.blush, transparent: true, opacity: 0.24, depthWrite: false }),
+    blush: new THREE.MeshBasicMaterial({ color: p.blush, transparent: true, opacity: 0.18, depthWrite: false }),
     mouth: mat('#b3715f'),
     shine: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
   }
@@ -200,8 +200,8 @@ export function buildDoll(look: LookId): Doll {
   backHair.scale.set(1, 0.96, 0.75)
   backHair.position.set(0, 0.0, -0.055)
   const fringe = mesh(new THREE.SphereGeometry(0.105, 18, 12), M.hair)
-  fringe.scale.set(1.24, 0.4, 0.52)
-  fringe.position.set(0.022, 0.098, 0.098)
+  fringe.scale.set(1.18, 0.34, 0.5)
+  fringe.position.set(0.02, 0.104, 0.099)
   fringe.rotation.z = -0.17
   const fringeSide = mesh(new THREE.SphereGeometry(0.07, 14, 10), M.hair)
   fringeSide.scale.set(0.85, 0.38, 0.45)
@@ -220,24 +220,21 @@ export function buildDoll(look: LookId): Doll {
   head.add(cap, backHair, fringe, fringeSide, bun, ...strands)
 
   // ---------------------------------------------------------------- face
-  const eyelids: THREE.Object3D[] = []
+  const eyes: THREE.Object3D[] = []
   for (const side of [-1, 1]) {
     const socket = new THREE.Group()
-    socket.position.set(side * 0.056, -0.014, 0.128)
+    socket.position.set(side * 0.055, -0.018, 0.129)
     // One calm dark eye with a single catchlight: two highlights read as four pupils at this size.
-    const eye = mesh(new THREE.SphereGeometry(0.026, 16, 12), M.eye, false)
-    eye.scale.set(0.82, 1.05, 0.3)
-    eye.position.z = 0.005
-    const shine = mesh(new THREE.SphereGeometry(0.0075, 8, 6), M.shine, false)
-    shine.position.set(0.008, 0.012, 0.014)
-    // The lid sits above the eye and drops when blinking: it is a skin cap, not a black line.
-    const lid = mesh(new THREE.SphereGeometry(0.036, 14, 10), M.skin, false)
-    lid.scale.set(0.92, 0.5, 0.42)
-    lid.position.set(0, 0.05, 0.002)
-    lid.userData.restY = 0.05
-    socket.add(eye, shine, lid)
+    const eye = mesh(new THREE.SphereGeometry(0.031, 18, 14), M.eye, false)
+    eye.scale.set(0.92, 1.12, 0.26)
+    eye.position.z = 0.004
+    const shine = mesh(new THREE.SphereGeometry(0.0085, 8, 6), M.shine, false)
+    shine.position.set(0.01, 0.014, 0.016)
+    const shine2 = mesh(new THREE.SphereGeometry(0.0035, 8, 6), M.shine, false)
+    shine2.position.set(-0.009, -0.007, 0.016)
+    socket.add(eye, shine, shine2)
     head.add(socket)
-    eyelids.push(lid)
+    eyes.push(socket)
   }
 
   for (const side of [-1, 1]) {
@@ -258,8 +255,8 @@ export function buildDoll(look: LookId): Doll {
   head.add(mouth)
 
   for (const side of [-1, 1]) {
-    const cheek = mesh(new THREE.CircleGeometry(0.021, 16), M.blush, false)
-    cheek.position.set(side * 0.09, -0.043, 0.132)
+    const cheek = mesh(new THREE.CircleGeometry(0.019, 16), M.blush, false)
+    cheek.position.set(side * 0.088, -0.048, 0.132)
     cheek.rotation.y = side * 0.3
     head.add(cheek)
   }
@@ -293,5 +290,5 @@ export function buildDoll(look: LookId): Doll {
     for (const m of allMats) m.dispose()
   }
 
-  return { root, body, head, armL: arms[0]!, armR: arms[1]!, legL: legs[0]!, legR: legs[1]!, eyelids, setLook, dispose }
+  return { root, body, head, armL: arms[0]!, armR: arms[1]!, legL: legs[0]!, legR: legs[1]!, eyes, setLook, dispose }
 }
