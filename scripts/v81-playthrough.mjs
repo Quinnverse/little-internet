@@ -142,6 +142,13 @@ class Run {
     await h.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {})
     return this.click(h, label)
   }
+  /** Waits for a panel to really be on screen. A click that produced no panel is a failure, not a pass. */
+  async sheet(label = 'panel opened', timeout = 8000) {
+    const ok = await this.page.locator('.sheet').first().waitFor({ state: 'visible', timeout }).then(() => true).catch(() => false)
+    this.mark(ok ? 'pass' : 'fail', label)
+    await wait(500)
+    return ok
+  }
   async tray(name, item, label = item) {
     await this.page.locator(`.dock button:has-text("${name}")`).first().click({ timeout: 5000 }).catch(() => {})
     await wait(600)
@@ -553,6 +560,7 @@ const scenarios = [
       await skipTour(p)
       await caption(p, 'Panels on a phone · a sheet from the bottom', 2, 8)
       await run.hotspot('diary', 'tap the diary')
+      await run.sheet('diary panel visible on a phone', 9000)
       await run.shot('phone-panel')
       await run.close()
       await caption(p, 'The dock', 3, 8)

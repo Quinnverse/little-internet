@@ -4,50 +4,50 @@
     "width": 1440,
     "height": 900
   },
-  "recordedAt": "2026-11-30T11:03:25.691Z",
-  "durationSec": 57.416666666666664,
+  "recordedAt": "2026-11-30T12:37:15.208Z",
+  "durationSec": 71,
   "completed": true,
   "errors": [],
   "ffmpegH264": false,
   "events": [
     {
-      "at": 33.33,
+      "at": 28.52,
       "kind": "action",
       "note": "step outside",
       "x": 579,
       "y": 554
     },
     {
-      "at": 38.23,
+      "at": 33.59,
       "kind": "shot",
       "note": "yard",
       "file": "01-yard.png"
     },
     {
-      "at": 42.38,
+      "at": 43.91,
       "kind": "shot",
       "note": "walking",
       "file": "02-walking.png"
     },
     {
-      "at": 52.09,
+      "at": 64.52,
       "kind": "action",
       "note": "orbit outdoors"
     },
     {
-      "at": 53.85,
+      "at": 68.01,
       "kind": "shot",
       "note": "orbit-outdoor",
       "file": "03-orbit-outdoor.png"
     },
     {
-      "at": 55.72,
+      "at": 70.23,
       "kind": "shot",
       "note": "plaza-view",
       "file": "04-plaza-view.png"
     },
     {
-      "at": 88.37,
+      "at": 105.25,
       "kind": "end",
       "note": "scenario completed",
       "errors": 0

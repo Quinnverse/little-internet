@@ -1,16 +1,16 @@
 # 08-outdoor
 
-1440×900 · 57.4s · 2026-11-30T11:03:25.692Z
+1440×900 · 71.0s · 2026-11-30T12:37:15.208Z
 
 | video time | step | what happened |
 |---|---|---|
-| 0:33 | action | step outside @579,554 |
-| 0:38 | shot | yard |
-| 0:42 | shot | walking |
-| 0:52 | action | orbit outdoors |
-| 0:53 | shot | orbit-outdoor |
-| 0:55 | shot | plaza-view |
-| 1:28 | end | scenario completed |
+| 0:28 | action | step outside @579,554 |
+| 0:33 | shot | yard |
+| 0:43 | shot | walking |
+| 1:04 | action | orbit outdoors |
+| 1:08 | shot | orbit-outdoor |
+| 1:10 | shot | plaza-view |
+| 1:45 | end | scenario completed |
 
 ## Errors
 
