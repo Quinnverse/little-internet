@@ -4,6 +4,7 @@ import { LetterSchema } from './letter.ts'
 import { designFromLegacy, designIssues, WebStateSchema, type WebState } from './design.ts'
 import { defaultRoom, migrateRoomInput, RoomSchema, roomIssues, type Room } from './room.ts'
 import { httpUrl, id, isoDate, line, text } from './validators.ts'
+import { GrowthSchema } from '../growth/schema.ts' // growth
 
 export { ID_PATTERN, ISO_UTC_PATTERN, isCanonicalHttpUrl, isSafeLine, isSafeText } from './validators.ts'
 
@@ -196,7 +197,9 @@ const ProjectShape = {
     // the letter that opens it, the photo behind it, and the word the fireworks spell.
     moments:z.array(MomentSchema).max(120).optional(),
     /** Fireflies caught in the jar, and later other keepsakes from play. */
-    keeps:z.array(KeepSchema).max(300).optional()
+    keeps:z.array(KeepSchema).max(300).optional(),
+    /** growth: the private garden (plants, kept finds, last visit). Never leaves the owner's device except in their own backup. */
+    growth:GrowthSchema.optional()
   }).optional(),
   schemaVersion: z.literal(SCHEMA_VERSION),
   site: SiteSettingsSchema,
