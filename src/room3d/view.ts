@@ -740,7 +740,9 @@ export class RoomView {
       el.dataset.id = id
       if (TIP_SIDE[id]) el.dataset.tip = TIP_SIDE[id]!
       el.setAttribute('aria-label', this.opts.label(id))
-      el.innerHTML = `<span class="hot-dot">${this.opts.icon?.(id) ?? ''}</span><span class="hot-tip"></span>`
+      // No dot. The button is an invisible patch of tolerance over the thing itself: it makes a fingertip
+      // land where the eye aimed, and says nothing at all on screen.
+      el.innerHTML = `<span class="hot-tip"></span>`
       ;(el.querySelector('.hot-tip') as HTMLElement).textContent = this.opts.label(id)
       // A marker is a button, so a drag starting on one never reaches the canvas and the room refuses to turn.
       // The marker hands the pointer to the camera, and swallows the click once the player was actually turning.
@@ -807,7 +809,7 @@ export class RoomView {
   private hover(id: string | null) {
     if (this.lastHover === id) return
     this.lastHover = id
-    for (const h of this.hots) h.el.classList.toggle('is-hover', h.id === id)
+    for (const h of this.hots) h.el.classList.toggle('is-near', h.id === id)
     this.setGlow(id)
     this.opts.onHover?.(id)
     this.dirty = true
@@ -818,33 +820,60 @@ export class RoomView {
   }
 
   private setGlow(id: string | null) {
-    const paint = (root: THREE.Object3D, on: boolean) =>
+    if (this.nearId === id) return
+    this.nearId = id
+    this.paintAnswer()
+  }
+
+  /**
+   * Which objects are answering right now: the one under the pointer, and — more quietly — the one the card is
+   * talking about. There is no ring and no dot over either of them; they warm up and breathe instead, the way a
+   * thing does when it notices you are looking at it.
+   */
+  private paintAnswer() {
+    for (const l of this.litMats) {
+      l.m.emissive.copy(l.c)
+      l.m.emissiveIntensity = l.i
+    }
+    this.litMats = []
+    const want: [string, number][] = []
+    if (this.nearId) want.push([this.nearId, 1])
+    if (this.guideAsk && this.guideAsk !== this.nearId) want.push([this.guideAsk, 0.6])
+    for (const [id, k] of want) {
+      const root = this.findRoot(id)
+      if (!root) continue
       root.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
-        if (!m || !('emissive' in m)) return
+        if (!m || Array.isArray(m) || !('emissive' in m)) return
         if (!m.userData.baseEmissive) m.userData.baseEmissive = { c: m.emissive.clone(), i: m.emissiveIntensity }
         const b = m.userData.baseEmissive as { c: THREE.Color; i: number }
-        if (on) {
-          m.emissive.set('#ffcf9a')
-          m.emissiveIntensity = Math.max(b.i, 0.1)
-        } else {
-          m.emissive.copy(b.c)
-          m.emissiveIntensity = b.i
-        }
+        m.emissive.set('#ffd3a2')
+        this.litMats.push({ m, c: b.c, i: b.i, k })
       })
-    if (this.glowing) {
-      const old = this.findRoot(this.glowing)
-      if (old) paint(old, false)
-      this.glowing = null
     }
-    if (!id || id === 'door' || id === 'window') return
-    const root = this.findRoot(id)
-    if (root) {
-      paint(root, true)
-      this.glowing = id
-    }
+    this.dirty = true
   }
-  private glowing: string | null = null
+
+  /** A slow tide rather than a pulse: the thing is breathing, not blinking for attention. */
+  private breatheAnswer(now: number) {
+    if (!this.litMats.length) return
+    const tide = this.opts.reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.0017)
+    for (const l of this.litMats) l.m.emissiveIntensity = Math.max(l.i, 0.02) + l.k * (0.028 + 0.07 * tide)
+  }
+
+  /** The card put a job on an object; read it off the DOM rather than plumbing a second channel through the app. */
+  private syncGuideAsk() {
+    if (!this.hots.length) return
+    let ask: string | null = null
+    for (const h of this.hots) if (h.el.hasAttribute('data-guide-on')) { ask = h.id; break }
+    if (ask === this.guideAsk) return
+    this.guideAsk = ask
+    this.paintAnswer()
+  }
+
+  private nearId: string | null = null
+  private guideAsk: string | null = null
+  private litMats: { m: THREE.MeshStandardMaterial; c: THREE.Color; i: number; k: number }[] = []
 
   /**
    * Let Boo say one short line where it stands. The bubble follows the ghost like a thought balloon, so the room
@@ -933,9 +962,11 @@ export class RoomView {
       if (show) placed.push({ el: hot.el, x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h, tip: !!hot.el.dataset.tip, flip: false })
     }
 
-    // Pass two: markers that land on top of each other fan out. On a phone the room is small and the desk,
-    // the notebook and the window project within a few pixels of one another, which makes them impossible to aim at.
-    const minGap = w < 700 ? 44 : 52
+    // Pass two: two things that land on the very same pixel (a notebook and the desk it lies on) cannot both be
+    // aimed at, so they part by a few pixels — just enough to stop one swallowing the other. Nothing on screen
+    // moves: these are invisible patches of tolerance, and they belong on their objects, not fanned out like
+    // buttons in a toolbar.
+    const minGap = w < 700 ? 26 : 30
     for (let pass = 0; pass < 4; pass++) {
       for (let i = 0; i < placed.length; i++) {
         for (let j = i + 1; j < placed.length; j++) {
@@ -1900,6 +1931,8 @@ export class RoomView {
       this.slowFrames = 0
     }
     const t = this.elapsed
+    this.syncGuideAsk()
+    this.breatheAnswer(now)
     this.stringLights?.update(now,!!this.opts.reduceMotion)
     const animated = !this.opts.reduceMotion
     // The curtains are the only thing in the frame that moves on its own, so they get the clock.

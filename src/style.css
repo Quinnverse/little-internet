@@ -131,41 +131,33 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .room-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; outline: none; }
 .room-canvas:active { cursor: grabbing; }
 
-.hotspot { position: absolute; left: 0; top: 0; z-index: 3; padding: 5px; border: 0; background: transparent; will-change: transform; }
-.hot-dot {
-  position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
-  background: radial-gradient(120% 120% at 30% 22%, #fffaf0 0%, #ffedc9 58%, #f6cf92 100%);
-  color: #8a4a1c; border: 1px solid rgba(120, 70, 30, .28);
-  box-shadow: 0 5px 12px rgba(60, 30, 10, .28), 0 0 0 1px rgba(255,255,255,.45) inset, 0 0 18px rgba(255, 196, 120, .35);
-  transition: transform 0.15s ease, box-shadow .2s ease;
+/* Nothing is drawn over the furniture any more: no dot, no halo, no arrow. Each object owns an invisible patch of
+   tolerance so a fingertip lands where the eye aimed, and the object itself answers when you come close — it warms
+   up and breathes, and the cursor turns into a hand. The name arrives with the breath, like the thing introducing
+   itself, instead of a signpost standing in the room forever. */
+.hotspot {
+  position: absolute; left: 0; top: 0; z-index: 3;
+  width: 58px; height: 58px; padding: 0; border: 0; background: transparent;
+  cursor: pointer; will-change: transform;
 }
-.hot-dot::after {
-  content: ''; position: absolute; inset: -4px; border-radius: 50%;
-  border: 1.5px solid rgba(255, 210, 150, 0.75); opacity: 0;
-  animation: hot-pulse 2.8s ease-out infinite;
-}
-@keyframes hot-pulse { 0% { transform: scale(0.82); opacity: 0.85; } 70%, 100% { transform: scale(1.55); opacity: 0; } }
-.hotspot:hover .hot-dot, .hotspot:focus-visible .hot-dot { transform: scale(1.12); box-shadow: 0 8px 20px rgba(60, 30, 10, .32), 0 0 26px rgba(255, 200, 120, .55); }
-.hotspot-small .hot-dot { width: 16px; height: 16px; background: radial-gradient(120% 120% at 30% 22%, #fff6df, #ffdda3); }
-.hotspot-small .hot-dot::after { animation-duration: 3.4s; }
+.hotspot-small { width: 42px; height: 42px; z-index: 4; }
 .hot-tip {
-  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px;
-  padding: 4px 10px 5px; border-radius: 8px;
-  background: rgba(48, 30, 18, .94); color: #fff1d8;
-  border: 1px solid rgba(255, 214, 160, .26);
-  box-shadow: 0 8px 20px rgba(30, 16, 6, .35);
-  font: 600 12px/1.25 var(--sans); letter-spacing: .01em; white-space: nowrap; pointer-events: none;
-  opacity: 0; transition: opacity 0.15s ease, transform .15s ease;
+  position: absolute; left: 50%; top: calc(50% + 9px); transform: translate(-50%, -3px);
+  padding: 3px 9px 4px; border-radius: 9px;
+  background: rgba(255, 249, 238, .93); color: #6a4527;
+  border: 1px solid rgba(176, 130, 86, .3);
+  box-shadow: 0 3px 10px rgba(58, 32, 14, .18);
+  font: 600 11.5px/1.25 var(--sans); letter-spacing: .02em; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .24s ease, transform .24s ease;
 }
-.hotspot[data-tip='left'] .hot-tip { top: 50%; left: auto; right: 100%; transform: translateY(-50%); margin: 0 -2px 0 0; }
-.hotspot[data-tip='top'] .hot-tip { top: auto; bottom: 100%; margin: 0 0 -2px; }
-.hotspot:hover .hot-tip, .hotspot:focus-visible .hot-tip { opacity: 1; }
-/* Quiet by default: no markers or names floating over furniture. They appear when the pointer is on the object,
-   when it has keyboard focus, in decorate mode, or when the owner asks for hints (Hints button / Settings). */
-.hotspot { opacity: 1; pointer-events: auto; transition: opacity 0.18s ease; }
-.hotspot.is-hover, .hotspot:focus-visible, .home.assist .hotspot { opacity: 1; }
-.hotspot.is-hover .hot-tip, .home.assist .hotspot:not(.hotspot-small) .hot-tip { opacity: 1; }
-.hotspot:focus-visible { pointer-events: auto; }
+.hotspot[data-tip='left'] .hot-tip { left: auto; right: calc(50% + 9px); top: 50%; transform: translate(3px, -50%); }
+.hotspot[data-tip='top'] .hot-tip { top: auto; bottom: calc(50% + 9px); transform: translate(-50%, 3px); }
+.hotspot.is-near .hot-tip,
+.hotspot:focus-visible .hot-tip,
+.home.assist .hotspot:not(.hotspot-small) .hot-tip { opacity: 1; transform: translate(-50%, 0); }
+.hotspot.is-near[data-tip='left'] .hot-tip { transform: translate(0, -50%); }
+.hotspot.is-near[data-tip='top'] .hot-tip { transform: translate(-50%, 0); }
+.hotspot:focus-visible { outline: none; }
 
 .hud-top {
   position: absolute; z-index: 5; top: 0; left: 0; right: 0; pointer-events: none;
@@ -187,7 +179,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .lang-text { font-weight: 800; font-size: 0.8rem; }
 .round:has(.lang-text) { width: auto; min-width: 44px; padding: 0 12px; gap: 4px; display: inline-flex; align-items: center; justify-content: center; }
 .hot-tip { translate: var(--tip-shift, 0px) 0; }
-.hotspot[data-tip='left'][data-flip] .hot-tip { right: auto; left: 100%; margin: 0 0 0 -2px; }
+.hotspot[data-tip='left'][data-flip] .hot-tip { right: auto; left: calc(50% + 9px); }
 @media (max-width: 899px) { .hot-tip { font-size: 11px; padding: 2px 8px; } }
 .hud-hint {
   position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(96px + var(--safe-bottom)); margin: 0; text-align: center;
@@ -405,7 +397,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .sheet, .toast, .deco, .scene { animation: none; transition: none; }
-  .hot-dot::after, .rec-dot { animation: none; }
+  .rec-dot { animation: none; }
 }
 
 /* ---------------------------------------------------------------- Web Atelier */
@@ -1831,3 +1823,17 @@ body:has(.sheet) .guide, body:has(.sheet) .guide-ring, body:has(.sheet) .guide-a
    over the canvas); these rules only decide when it must keep quiet. */
 body:has(.sheet) .boo-say, body:has(.worldmap) .boo-say, body:has(.atelier) .boo-say { opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .boo-say { transition: none !important; } }
+
+
+/* ---- No marks on the furniture -------------------------------------------------
+   Nothing is drawn on a table or a window: the room itself has to look touchable.
+   The hit area stays (invisible), the cursor says "this is a hand", and the object
+   lifts its own light on hover. Names appear only in the hints mode (assist). */
+.hotspot { cursor: pointer; }
+.hotspot .hot-dot { opacity: 0; transform: none; box-shadow: none; animation: none; }
+.hotspot:hover .hot-dot, .hotspot:focus-visible .hot-dot { opacity: 0; transform: none; box-shadow: none; }
+.hotspot .hot-tip { display: none; }
+.home.assist .hotspot .hot-dot { opacity: .85; }
+.home.assist .hotspot .hot-tip { display: block; }
+/* The guided tour speaks; it does not paint a ring around the target. */
+.guide-ring, .guide-halo, .guide-arrow { display: none !important; }
