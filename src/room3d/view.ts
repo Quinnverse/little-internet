@@ -1540,6 +1540,12 @@ export class RoomView {
   }
 
   private tap(e: PointerEvent) {
+    // A press that starts on a marker is captured by the canvas so the room can be dragged from there; the marker's own
+    // click never arrives. Repeat the tap as what the finger was actually on, so every marker opens by touch as well as
+    // by a synthetic click.
+    const under = typeof document !== 'undefined' ? document.elementFromPoint(e.clientX, e.clientY) : null
+    const marker = under instanceof Element ? (under.closest('.hotspot') as HTMLElement | null) : null
+    if (marker?.dataset.id) { this.choose(marker.dataset.id); return }
     if(this.inspect && this.mode==='home'){
       this.raycaster.setFromCamera(this.ndc(e),this.camera)
       const hit=this.raycaster.intersectObjects([...this.pickRoots,this.dynamic,this.pet.group],true)[0]
