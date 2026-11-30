@@ -1,0 +1,297 @@
+import * as THREE from 'three'
+import { mat } from './materials.ts'
+
+/**
+ * The owner's little person, drawn in code.
+ *
+ * The KayKit adventurers are fine rogues and mages, but every one of them is a mascot with a hood where a face should
+ * be; at one metre next to a sofa they read as a garden gnome. This doll is built the other way round: a four-and-a-half
+ * head figure with a round face you can look at, a fringe, calm eyes, a knitted jumper, an A-line pinafore and tiny
+ * shoes. Everything is rounded, everything shares one warm palette, and the silhouette reads from across the room.
+ *
+ * Parts are handed back by name so Avatar can swing the arms, bend the knees, blink and breathe without knowing how the
+ * doll is put together. Three palettes are offered; the mirror picks one.
+ */
+
+export type LookId = 'moss' | 'clay' | 'lilac'
+
+type Palette = {
+  skin: string
+  blush: string
+  hair: string
+  hairDark: string
+  sweater: string
+  dress: string
+  dressDark: string
+  sock: string
+  shoe: string
+  accent: string
+  eye: string
+}
+
+export const LOOKS: Record<LookId, Palette> = {
+  moss: {
+    skin: '#f4d2b4', blush: '#e79c8f', hair: '#6d4a35', hairDark: '#553729',
+    sweater: '#f2e6d2', dress: '#6d7f5f', dressDark: '#5b6c4f', sock: '#f7f0e4', shoe: '#6b4632', accent: '#d9945c',
+    eye: '#3a2a24',
+  },
+  clay: {
+    skin: '#f0c9a8', blush: '#e08a76', hair: '#332823', hairDark: '#241b17',
+    sweater: '#f8e0c8', dress: '#7c8ea5', dressDark: '#69798d', sock: '#f6ecdd', shoe: '#5e4030', accent: '#c06a48',
+    eye: '#2c2320',
+  },
+  lilac: {
+    skin: '#f6d6bd', blush: '#e393a6', hair: '#3b2f3c', hairDark: '#2a2029',
+    sweater: '#efe6ef', dress: '#6e647f', dressDark: '#5b5269', sock: '#f7f0ea', shoe: '#59415a', accent: '#9c86a8',
+    eye: '#2f2433',
+  },
+}
+
+export type Doll = {
+  root: THREE.Group
+  /** Everything that bobs when walking: head, torso, arms, skirt. */
+  body: THREE.Group
+  head: THREE.Group
+  armL: THREE.Group
+  armR: THREE.Group
+  legL: THREE.Group
+  legR: THREE.Group
+  /** Skin-coloured caps that drop over the eyes for a blink. */
+  eyelids: THREE.Object3D[]
+  setLook: (look: LookId) => void
+  dispose: () => void
+}
+
+const HIP_Y = 0.40
+const SHOULDER_Y = 0.745
+const HEAD_Y = 0.925
+
+/** A rounded, tapered limb: a capsule reads softer than a cylinder at this size. */
+function capsule(r: number, len: number, m: THREE.Material, cap = 8) {
+  const g = new THREE.CapsuleGeometry(r, len, 4, cap)
+  const mesh = new THREE.Mesh(g, m)
+  mesh.castShadow = mesh.receiveShadow = true
+  return mesh
+}
+
+export function buildDoll(look: LookId): Doll {
+  const p = LOOKS[look]
+  const root = new THREE.Group()
+  const body = new THREE.Group()
+  root.add(body)
+
+  // Shared materials: one per cloth, so a look change is three colour assignments.
+  const M = {
+    skin: mat(p.skin, { roughness: 0.9 }),
+    hair: mat(p.hair, { roughness: 0.7 }),
+    hairDark: mat(p.hairDark, { roughness: 0.7 }),
+    sweater: mat(p.sweater, { roughness: 0.95 }),
+    dress: mat(p.dress, { roughness: 0.9, side: THREE.DoubleSide }),
+    dressDark: mat(p.dressDark, { roughness: 0.9 }),
+    sock: mat(p.sock, { roughness: 0.95 }),
+    shoe: mat(p.shoe, { roughness: 0.85 }),
+    accent: mat(p.accent, { roughness: 0.8 }),
+    eye: mat(p.eye, { roughness: 0.35 }),
+    white: mat('#fffaf2', { roughness: 0.45 }),
+    blush: new THREE.MeshBasicMaterial({ color: p.blush, transparent: true, opacity: 0.24, depthWrite: false }),
+    mouth: mat('#b3715f'),
+    shine: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+  }
+  const allMats = Object.values(M)
+
+  const mesh = (g: THREE.BufferGeometry, m: THREE.Material, cast = true) => {
+    const o = new THREE.Mesh(g, m)
+    o.castShadow = cast
+    o.receiveShadow = true
+    return o
+  }
+
+  // ---------------------------------------------------------------- legs
+  const legs: THREE.Group[] = []
+  for (const side of [-1, 1]) {
+    const hip = new THREE.Group()
+    hip.position.set(side * 0.082, HIP_Y, 0)
+    const leg = capsule(0.052, 0.2, M.sock)
+    leg.position.y = -0.15
+    const shoe = mesh(new THREE.SphereGeometry(0.07, 18, 14), M.shoe)
+    shoe.scale.set(0.95, 0.5, 1.45)
+    shoe.position.set(0, -0.352, 0.032)
+    const heel = mesh(new THREE.SphereGeometry(0.05, 14, 10), M.shoe)
+    heel.scale.set(0.95, 0.6, 0.85)
+    heel.position.set(0, -0.35, -0.038)
+    hip.add(leg, shoe, heel)
+    body.add(hip)
+    legs.push(hip)
+  }
+
+  // ---------------------------------------------------------------- body
+  const skirt = mesh(new THREE.CylinderGeometry(0.132, 0.196, 0.235, 24, 1, true), M.dress)
+  skirt.position.y = 0.447
+  const hem = mesh(new THREE.TorusGeometry(0.192, 0.011, 8, 28), M.dressDark)
+  hem.rotation.x = Math.PI / 2
+  hem.position.y = 0.332
+
+  const torso = mesh(new THREE.CapsuleGeometry(0.108, 0.14, 6, 18), M.sweater)
+  torso.position.y = 0.655
+  torso.scale.set(1.06, 1, 0.76)
+
+  const bib = mesh(new THREE.BoxGeometry(0.165, 0.19, 0.022), M.dress)
+  bib.position.set(0, 0.668, 0.086)
+
+  const collar = mesh(new THREE.TorusGeometry(0.068, 0.014, 8, 22), M.accent)
+  collar.rotation.x = Math.PI / 2
+  collar.position.y = 0.787
+
+  const pocket = mesh(new THREE.BoxGeometry(0.088, 0.058, 0.012), M.dressDark)
+  pocket.position.set(0.05, 0.435, 0.165)
+  pocket.rotation.x = -0.08
+
+  const star = mesh(new THREE.CircleGeometry(0.017, 5), M.accent, false)
+  star.position.set(0, 0.725, 0.108)
+
+  const straps: THREE.Object3D[] = []
+  for (const side of [-1, 1]) {
+    const strap = mesh(new THREE.BoxGeometry(0.03, 0.185, 0.018), M.dress)
+    strap.position.set(side * 0.06, 0.82, 0.078)
+    strap.rotation.z = side * 0.07
+    const button = mesh(new THREE.SphereGeometry(0.015, 10, 8), M.accent)
+    button.position.set(side * 0.05, 0.738, 0.1)
+    straps.push(strap, button)
+  }
+
+  // ---------------------------------------------------------------- arms
+  const arms: THREE.Group[] = []
+  for (const side of [-1, 1]) {
+    const shoulder = new THREE.Group()
+    shoulder.position.set(side * 0.132, SHOULDER_Y, 0)
+    shoulder.rotation.z = side * 0.1
+    const sleeve = capsule(0.05, 0.14, M.sweater)
+    sleeve.position.y = -0.1
+    const cuff = mesh(new THREE.CylinderGeometry(0.05, 0.048, 0.032, 14), M.accent)
+    cuff.position.y = -0.19
+    const hand = mesh(new THREE.SphereGeometry(0.042, 14, 10), M.skin)
+    hand.scale.set(1, 1.05, 0.9)
+    hand.position.y = -0.235
+    shoulder.add(sleeve, cuff, hand)
+    body.add(shoulder)
+    arms.push(shoulder)
+  }
+
+  // ---------------------------------------------------------------- head
+  const head = new THREE.Group()
+  head.position.y = HEAD_Y
+
+  const skull = mesh(new THREE.SphereGeometry(0.143, 28, 20), M.skin)
+  skull.scale.set(1, 1.06, 0.97)
+  head.add(skull)
+
+  for (const side of [-1, 1]) {
+    const ear = mesh(new THREE.SphereGeometry(0.031, 12, 10), M.skin)
+    ear.scale.set(0.55, 1, 0.8)
+    ear.position.set(side * 0.139, -0.012, 0.004)
+    head.add(ear)
+  }
+
+  // Hair: cap, side-swept fringe, two front strands, low bun. No single bowl-cut silhouette.
+  const cap = mesh(new THREE.SphereGeometry(0.150, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.6), M.hair)
+  cap.scale.set(1.01, 1.12, 1.03)
+  cap.position.y = 0.014
+  const backHair = mesh(new THREE.SphereGeometry(0.132, 20, 14), M.hair)
+  backHair.scale.set(1, 0.96, 0.75)
+  backHair.position.set(0, 0.0, -0.055)
+  const fringe = mesh(new THREE.SphereGeometry(0.105, 18, 12), M.hair)
+  fringe.scale.set(1.24, 0.4, 0.52)
+  fringe.position.set(0.022, 0.098, 0.098)
+  fringe.rotation.z = -0.17
+  const fringeSide = mesh(new THREE.SphereGeometry(0.07, 14, 10), M.hair)
+  fringeSide.scale.set(0.85, 0.38, 0.45)
+  fringeSide.position.set(-0.088, 0.096, 0.09)
+  fringeSide.rotation.z = 0.22
+  const bun = mesh(new THREE.SphereGeometry(0.055, 14, 10), M.hairDark)
+  bun.scale.set(1.2, 0.85, 1)
+  bun.position.set(0, -0.02, -0.148)
+  const strands: THREE.Object3D[] = []
+  for (const side of [-1, 1]) {
+    const s = mesh(new THREE.BoxGeometry(0.042, 0.19, 0.05), M.hair)
+    s.position.set(side * 0.125, -0.03, 0.04)
+    s.rotation.z = side * 0.1
+    strands.push(s)
+  }
+  head.add(cap, backHair, fringe, fringeSide, bun, ...strands)
+
+  // ---------------------------------------------------------------- face
+  const eyelids: THREE.Object3D[] = []
+  for (const side of [-1, 1]) {
+    const socket = new THREE.Group()
+    socket.position.set(side * 0.056, -0.014, 0.128)
+    // One calm dark eye with a single catchlight: two highlights read as four pupils at this size.
+    const eye = mesh(new THREE.SphereGeometry(0.026, 16, 12), M.eye, false)
+    eye.scale.set(0.82, 1.05, 0.3)
+    eye.position.z = 0.005
+    const shine = mesh(new THREE.SphereGeometry(0.0075, 8, 6), M.shine, false)
+    shine.position.set(0.008, 0.012, 0.014)
+    // The lid sits above the eye and drops when blinking: it is a skin cap, not a black line.
+    const lid = mesh(new THREE.SphereGeometry(0.036, 14, 10), M.skin, false)
+    lid.scale.set(0.92, 0.5, 0.42)
+    lid.position.set(0, 0.05, 0.002)
+    lid.userData.restY = 0.05
+    socket.add(eye, shine, lid)
+    head.add(socket)
+    eyelids.push(lid)
+  }
+
+  for (const side of [-1, 1]) {
+    const brow = mesh(new THREE.BoxGeometry(0.04, 0.009, 0.01), M.hairDark, false)
+    brow.position.set(side * 0.057, 0.058, 0.133)
+    brow.rotation.z = side * -0.14
+    head.add(brow)
+  }
+
+  const nose = mesh(new THREE.SphereGeometry(0.016, 12, 10), M.skin, false)
+  nose.scale.set(1, 0.75, 0.7)
+  nose.position.set(0, -0.021, 0.146)
+  head.add(nose)
+
+  const mouth = mesh(new THREE.TorusGeometry(0.0125, 0.0028, 6, 14, Math.PI * 0.85), M.mouth, false)
+  mouth.position.set(0, -0.058, 0.134)
+  mouth.rotation.z = Math.PI
+  head.add(mouth)
+
+  for (const side of [-1, 1]) {
+    const cheek = mesh(new THREE.CircleGeometry(0.021, 16), M.blush, false)
+    cheek.position.set(side * 0.09, -0.043, 0.132)
+    cheek.rotation.y = side * 0.3
+    head.add(cheek)
+  }
+
+  // The neck lives under the head, so a tilt carries it.
+  const neck = mesh(new THREE.CylinderGeometry(0.038, 0.045, 0.09, 12), M.skin)
+  neck.position.y = -0.155
+
+  body.add(skirt, hem, torso, bib, collar, pocket, star, neck, head, ...straps)
+
+  const setLook = (next: LookId) => {
+    const q = LOOKS[next]
+    M.skin.color.set(q.skin)
+    M.hair.color.set(q.hair)
+    M.hairDark.color.set(q.hairDark)
+    M.sweater.color.set(q.sweater)
+    M.dress.color.set(q.dress)
+    M.dressDark.color.set(q.dressDark)
+    M.sock.color.set(q.sock)
+    M.shoe.color.set(q.shoe)
+    M.accent.color.set(q.accent)
+    M.eye.color.set(q.eye)
+    ;(M.blush as THREE.MeshBasicMaterial).color.set(q.blush)
+  }
+
+  const dispose = () => {
+    root.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (m.isMesh) m.geometry.dispose()
+    })
+    for (const m of allMats) m.dispose()
+  }
+
+  return { root, body, head, armL: arms[0]!, armR: arms[1]!, legL: legs[0]!, legR: legs[1]!, eyelids, setLook, dispose }
+}

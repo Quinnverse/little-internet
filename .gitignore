@@ -49,3 +49,10 @@ public/vision/wasm/
 .shots-letter/
 .probe/
 .e2e-camera/
+
+# v8.1 review captures: videos are delivered separately, only sheets and timelines in git
+docs/v8.1/experience-review/*/run.mp4
+docs/v8.1/experience-review/*/raw.webm
+docs/v8.1/experience-review/*/frames/
+.e2e-play/
+.e2e-ui/
