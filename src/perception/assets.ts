@@ -60,23 +60,52 @@ export function loadFileset() {
 
 async function warmEngineFiles(): Promise<void> {
   emit({ phase: 'engine', what: 'engine' })
-  // Both are fetched with the same URL MediaPipe will use, so the second request is a cache hit.
-  await Promise.all([drain(visionUrl('wasm/vision_wasm_internal.js')), drain(visionUrl('wasm/vision_wasm_internal.wasm'))]).catch(() => undefined)
+  // Fetch the two files MediaPipe will execute and check they are what they claim to be. A dev server that answers a
+  // missing file with index.html (200, text/html) used to surface as MediaPipe's "ModuleFactory not set"; this turns it
+  // into one sentence the owner can act on. Both are fetched with the same URL MediaPipe uses, so its request is a cache hit.
+  await Promise.all([
+    inspect(visionUrl('wasm/vision_wasm_internal.js'), 'js'),
+    inspect(visionUrl('wasm/vision_wasm_internal.wasm'), 'wasm'),
+  ])
 }
 
-/** Reads a response to the end and throws the bytes away, so the cache has the file and the page does not hold 14 MB. */
-async function drain(url: string): Promise<void> {
+const ENGINE_HELP =
+  'The hand-tracking engine files are missing or are being served as a web page instead of code. ' +
+  'Run "npm run build:vendor" (or restart with "npm run dev", which now does it for you), then reload. ' +
+  'Mouse, touch and keyboard still work without the camera.'
+
+/** Reads the file to the end (so it lands in the HTTP/service-worker cache) while checking its first bytes. */
+async function inspect(url: string, kind: 'js' | 'wasm'): Promise<void> {
   const t0 = performance.now()
-  const res = await fetch(url)
+  let res: Response
+  try {
+    res = await fetch(url, { cache: 'no-cache' })
+  } catch {
+    throw new Error(`${ENGINE_HELP} (could not reach ${url})`)
+  }
+  if (!res.ok) throw new Error(`${ENGINE_HELP} (${res.status} for ${url})`)
+  const type = res.headers.get('content-type') ?? ''
+  if (type.includes('text/html')) throw new Error(`${ENGINE_HELP} (${url} returned a web page)`)
   const reader = res.body?.getReader()
   if (!reader) return
   let bytes = 0
+  let head = new Uint8Array(0)
   for (;;) {
     const { done, value } = await reader.read()
     if (done) break
+    if (!head.length && value) head = value.slice(0, 512)
     bytes += value.byteLength
   }
+  performance.mark(`li-engine-file-${kind}`)
   perfEvent('engine-file', { file: url.split('/').pop(), ms: Math.round(performance.now() - t0), bytes })
+  if (kind === 'js') {
+    const start = new TextDecoder().decode(head).trimStart().toLowerCase()
+    if (bytes < 100_000) throw new Error(`${ENGINE_HELP} (${url} is only ${bytes} bytes)`)
+    if (start.startsWith('<!doctype') || start.startsWith('<html')) throw new Error(`${ENGINE_HELP} (${url} is HTML)`)
+  } else {
+    if (bytes < 1_000_000) throw new Error(`${ENGINE_HELP} (${url} is only ${bytes} bytes)`)
+    if (!(head[0] === 0x00 && head[1] === 0x61 && head[2] === 0x73 && head[3] === 0x6d)) throw new Error(`${ENGINE_HELP} (${url} is not a wasm binary)`)
+  }
 }
 
 /**
@@ -89,8 +118,9 @@ export function loadModel(name: 'hand_landmarker.task' | 'face_landmarker.task')
     p = (async () => {
       performance.mark(`li-model-${name}-start`)
       const t0 = performance.now()
-      const res = await fetch(visionUrl(name))
-      if (!res.ok || !res.body) throw new Error(`Could not download ${name} (${res.status})`)
+      const res = await fetch(visionUrl(name), { cache: 'no-cache' })
+      if (!res.ok || !res.body) throw new Error(`Could not download ${name} (${res.status}). Run "npm run build:vendor", then reload.`)
+      if ((res.headers.get('content-type') ?? '').includes('text/html')) throw new Error(`Could not download ${name}: the server returned a web page instead of the model. Run "npm run build:vendor", then reload.`)
       const total = Number(res.headers.get('content-length')) || undefined
       const reader = res.body.getReader()
       const chunks: Uint8Array[] = []

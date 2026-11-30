@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "predev": "node scripts/copy-vision.mjs",
     "build": "npm run build:vendor && npm run build:runtime && tsc && vite build",
     "preview": "vite preview",
+    "prepreview": "node scripts/copy-vision.mjs",
     "test": "vitest --run",
     "typecheck": "tsc",
     "check:export": "vitest --run tests/export-independence.test.ts",
@@ -15,6 +17,7 @@
     "build:vendor": "node scripts/copy-vision.mjs",
     "build:runtime": "vite build --config vite.runtime.config.ts",
     "server": "node server/index.ts",
+    "postinstall": "node scripts/copy-vision.mjs",
     "assets:pack": "node scripts/assets/optimize.mjs",
     "assets:kit": "node scripts/assets/export-kit.mjs && node scripts/pack-models.mjs",
     "e2e:atelier": "bash scripts/e2e-atelier.sh"

@@ -133,6 +133,7 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
   }
   const stop = () => session.current?.stop()
   const live = state === 'on' || state === 'loading' || state === 'asking'
+  const st = live ? session.current?.status() : null
 
   if (!cameraSupported()) return <p class="muted small">{ta('cam.unsupported')}</p>
   return (
@@ -150,20 +151,39 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
         {(state === 'on' || state === 'loading') && <span class="cam-live" role="status"><i aria-hidden="true" /> {ta('cam.on')}{props.mode === 'draw' ? ` · ${pen ? ta('cam.penDown') : ta('cam.penUp')}` : ''}</span>}
       </div>
       {state === 'off' && !msg && <p class="muted small">{ta('cam.privacy')}</p>}
-      {state === 'asking' && <p class="muted small" role="status">{ta('cam.asking')}</p>}
+      {state === 'asking' && (
+        <p class="muted small cam-stage" role="status">
+          <span class="cam-dot" aria-hidden="true" />
+          {stage === 'permission'
+            ? (zh ? '等待摄像头权限 · 请在浏览器的提示里选择“允许”' : 'Waiting for camera permission · choose “Allow” in the browser prompt')
+            : (zh ? '正在准备手势模型…' : 'Preparing the hand model…')}
+        </p>
+      )}
       {(state === 'loading' || state === 'asking') && dl?.total && dl.loaded !== undefined && dl.loaded < dl.total && (
         <p class="muted small cam-dl" role="status">
           <progress max={dl.total} value={dl.loaded} aria-label={ta('cam.loading')} /> {Math.round((dl.loaded / dl.total) * 100)}% · {(dl.loaded / 1048576).toFixed(1)} / {(dl.total / 1048576).toFixed(1)} MB
         </p>
       )}
-      {state === 'loading' && <p class="muted small" role="status">{ta('cam.loading')} {stage}</p>}
-      {state === 'error' && <p class="error small" role="alert">{msg}</p>}
-      {live && state !== 'asking' && <button class="btn btn-small" aria-expanded={preview} onClick={()=>setPreview(!preview)}>
-        {preview ? (zh?'收起画面':'Hide preview') : (zh?'显示画面':'Show preview')}
-      </button>}
-      {experiment&&<label><input type="checkbox" checked={lowPower} onChange={e=>{setLowPower(e.currentTarget.checked);session.current?.setLowPower(e.currentTarget.checked)}}/> {zh?'省电模式（降低识别频率）':'Low-power mode (look less often)'}</label>}
-      {!live&&<label><input type="checkbox" checked={mirror} onChange={e=>setMirror(e.currentTarget.checked)}/>{zh?'镜像画面':'Mirror preview'}</label>}
-      {props.immersive&&!live&&<details><summary>Perception options · 感知设置</summary>
+      {state === 'loading' && (
+        <p class="muted small cam-stage" role="status">
+          <span class="cam-dot cam-dot-busy" aria-hidden="true" />
+          {stage === 'engine'
+            ? (zh ? '正在加载识别引擎…' : 'Loading the hand engine…')
+            : stage === 'model'
+              ? (zh ? '正在构建手部模型…' : 'Building the hand model…')
+              : (zh ? '准备中…' : 'Getting ready…')}
+        </p>
+      )}
+      {state === 'error' && (
+        <div class="cam-error" role="alert">
+          <p class="error small">{msg}</p>
+          <p class="muted small">{zh ? '可以重试；也可以直接用鼠标、触控板或手指，玩法完全一样。' : 'Try again, or use the mouse, trackpad or a finger — everything works the same way.'}</p>
+          <button type="button" class="btn btn-small" onClick={() => void start()}>{zh ? '重试' : 'Try again'}</button>
+        </div>
+      )}
+      {experiment && <label><input type="checkbox" checked={lowPower} onChange={e=>{setLowPower(e.currentTarget.checked);session.current?.setLowPower(e.currentTarget.checked)}}/> {zh?'省电模式（降低识别频率）':'Low-power mode (look less often)'}</label>}
+      {!live && <label><input type="checkbox" checked={mirror} onChange={e=>setMirror(e.currentTarget.checked)}/>{zh?'镜像画面':'Mirror preview'}</label>}
+      {props.immersive && !live && <details><summary>Perception options · 感知设置</summary>
         <label><input type="checkbox" checked={hands} onChange={e=>setHands(e.currentTarget.checked)}/> Hand gestures · 手势</label>
         <label><input type="checkbox" checked={face} onChange={e=>setFace(e.currentTarget.checked)}/> Face movements · 面部动作</label>
         <label><input type="checkbox" checked={debug} onChange={e=>setDebug(e.currentTarget.checked)}/> Debug preview · 调试预览</label></details>}
@@ -180,7 +200,7 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
         {hands && count===2 && !edge && !seen && <span>{zh?'两只手都看到了。比心时食指在上、拇指在下，保持片刻。':'Both hands visible. For a heart, touch index tips above the thumbs and hold briefly.'}</span>}
         {seen && <strong>{ta('cam.seen',{what:seen})}</strong>}
         {hint==='dark' && <span>{ta('cam.dark')}</span>}
-        {experiment && (st=>st&&<span class="muted small">{zh?`手部识别：${st.kind==='worker'?'后台线程':'主线程'}${st.fps>0?` · 约 ${st.fps.toFixed(1)}/秒`:''}`:`Hand tracking: ${st.kind==='worker'?'worker':'main thread'}${st.fps>0?` · about ${st.fps.toFixed(1)}/s`:''}`}{st.lowPower?(zh?' · 省电':' · low power'):''}</span>)(session.current?.status())}
+        {experiment && st && <span class="muted small">{zh?`手部识别：${st.kind==='worker'?'后台线程':'主线程'}${st.fps>0?` · 约 ${st.fps.toFixed(1)}/秒`:''}`:`Hand tracking: ${st.kind==='worker'?'worker':'main thread'}${st.fps>0?` · about ${st.fps.toFixed(1)}/s`:''}`}{st.lowPower?(zh?' · 省电':' · low power'):''}</span>}
       </div>}
       <details class="cam-guide"><summary>{zh?'第一次使用？动作示范':'How to gesture'}</summary>
         {props.mode==='draw' ? (zh?'☝ 移动食指定位。捏合拇指与食指落笔，松开抬笔。':'Point to aim. Pinch thumb and index finger to draw; release to lift.') :

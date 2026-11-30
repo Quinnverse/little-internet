@@ -14,7 +14,15 @@ let workerBroken = false
 
 export const handWorkerRequested = (): boolean => read('li-hand-worker')
 /** Requested, supported by this browser, and not already found broken in this page. */
-export const handWorkerEnabled = (): boolean => handWorkerRequested() && !workerBroken && typeof Worker !== 'undefined' && typeof createImageBitmap === 'function'
+export const handWorkerEnabled = (): boolean =>
+  handWorkerRequested() &&
+  // Only in a production build: the dev server hands out the worker as a module, and MediaPipe's wasm loader needs
+  // `importScripts`, which a module worker does not have. Rather than start a worker that cannot work, dev runs the
+  // main-thread tracker; the worker path is verified against a real build (scripts/gesture-lab.mjs).
+  import.meta.env.PROD &&
+  !workerBroken &&
+  typeof Worker !== 'undefined' &&
+  typeof createImageBitmap === 'function'
 /** After a crash or timeout the page stays on the main-thread path until it is reloaded. */
 export const markHandWorkerBroken = (): void => void (workerBroken = true)
 export const handLowPower = (): boolean => read('li-hand-lowpower')

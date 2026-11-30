@@ -111,6 +111,7 @@ export class CameraSession {
     this.steadyN = 0
     this.steadySum = 0
     this.cb.onState('asking')
+    this.cb.onStage?.('permission')
     // Model downloads do not need the camera, so they start now and run while the permission prompt is open.
     // If the owner says no, the files are simply cached for next time. The camera itself is not asked for until now.
     const preloading = preloadVision({ hands: this.cb.hands !== false, face: !!this.cb.onFace }).catch(() => undefined)
@@ -144,11 +145,12 @@ export class CameraSession {
       performance.mark('li-play-ready')
       perfEvent('camera-playing', { sinceStartMs: Math.round(performance.now() - this.perf.start) })
       if(epoch!==this.epoch){dropEarly();return}
-      this.cb.onStage?.('Getting ready · 准备中')
+      this.cb.onStage?.('engine')
       await preloading
       perfEvent('camera-assets-ready', { sinceStartMs: Math.round(performance.now() - this.perf.start) })
       if(epoch!==this.epoch){dropEarly();return}
       // Hand and face graphs are built side by side; each closes itself if the session was stopped meanwhile.
+      this.cb.onStage?.('model')
       const [handR, faceR] = await Promise.allSettled([
         early ?? Promise.resolve(null),
         this.cb.onFace ? import('./face.ts').then((m) => m.createFaceTracker()) : Promise.resolve(null),
@@ -160,6 +162,7 @@ export class CameraSession {
       if (tracker && 'kind' in tracker) this.atracker = tracker
       else if (tracker) this.tracker = tracker
       this.dropEarly = null // the tracker now belongs to this session; stop() closes it
+      this.cb.onStage?.('ready')
       if (face) { this.face = face; performance.mark('li-face-ready') }
     } catch (e) {
       dropEarly()

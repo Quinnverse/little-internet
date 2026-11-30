@@ -163,8 +163,8 @@ const en = {
   'voice.welcomeHint': 'Visitors press play at your answering machine when they arrive. It only plays if the message is public.',
   'voice.welcomePrivate': 'This message is private, so visitors will not hear it yet.',
 
-  'pet.hi': 'Hi, it’s {name}. I remember what you write here.',
-  'pet.local': 'Only you see this. Nothing leaves this device.',
+  'pet.hi': 'Hi, it’s {name}. I can look things up in what you’ve written here.',
+  'pet.local': 'Private entries stay on this device. Only what you publish is copied to the server.',
   'pet.today': 'On this day',
   'pet.todayNone': 'Nothing from this day in earlier years yet.',
   'pet.ask': 'Ask {name}',
@@ -277,6 +277,7 @@ const en = {
   'photo.deleteMultipleConfirm': 'Delete {count} selected photos?',
   'photo.deleteSelected': 'Delete selected ({count})',
   'photo.touchHint': 'Swipe left to delete, tap to view',
+  'photo.deleted': 'Photo deleted',
 } as const
 
 export type Key = keyof typeof en
@@ -443,8 +444,8 @@ const zh: Record<Key, string> = {
   'voice.welcomeHint': '访客到来时可以在答录机上点击播放。只有公开的留言才会播放。',
   'voice.welcomePrivate': '这段留言是私密的，访客暂时听不到。',
 
-  'pet.hi': '嗨，我是{name}。你在这里写的一切我都记得。',
-  'pet.local': '只有你能看到，内容不会离开这台设备。',
+  'pet.hi': '嗨，我是{name}。你在这里写下的东西，我可以帮你找。',
+  'pet.local': '私密记录只留在这台设备上；只有你主动发布的内容才会复制到服务器。',
   'pet.today': '往年今日',
   'pet.todayNone': '往年的今天还没有记录。',
   'pet.ask': '问问{name}',
@@ -557,6 +558,7 @@ const zh: Record<Key, string> = {
   'photo.deleteMultipleConfirm': '删除选中的 {count} 张照片吗？',
   'photo.deleteSelected': '删除选中项 ({count})',
   'photo.touchHint': '向左滑动删除，点击查看',
+  'photo.deleted': '照片已删除',
 }
 
 const DICT: Record<Lang, Record<Key, string>> = { en, zh }

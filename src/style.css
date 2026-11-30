@@ -44,10 +44,25 @@ input, textarea {
   width: 100%;
   min-height: 44px;
   padding: 10px 14px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
+  border: 1px solid #dcc7a4;
+  border-radius: 10px;
+  background: linear-gradient(#fffdf7, #fff9ec);
   color: var(--ink);
+  box-shadow: inset 0 1px 2px rgba(120, 88, 48, .07), 0 1px 0 rgba(255, 255, 255, .7);
+}
+select {
+  font: inherit;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 36px 9px 12px;
+  border: 1px solid #dcc7a4;
+  border-radius: 10px;
+  background: linear-gradient(#fffdf7, #fff9ec);
+  color: var(--ink);
+  appearance: none;
+  background-image: linear-gradient(#fffdf7, #fff9ec), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%2386705c' stroke-width='1.4'/></svg>");
+  background-repeat: no-repeat, no-repeat;
+  background-position: 0 0, right 13px center;
 }
 input:focus, textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 textarea { resize: vertical; line-height: 1.6; }
@@ -118,35 +133,38 @@ input[type='checkbox'] { accent-color: var(--accent); }
 
 .hotspot { position: absolute; left: 0; top: 0; z-index: 3; padding: 5px; border: 0; background: transparent; will-change: transform; }
 .hot-dot {
-  position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-  background: rgba(255, 250, 240, 0.95); color: var(--accent);
-  box-shadow: 0 2px 8px rgba(40, 20, 10, 0.3), 0 0 0 2px rgba(255,255,255,.7);
-  transition: transform 0.15s ease;
+  position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: radial-gradient(120% 120% at 30% 22%, #fffaf0 0%, #ffedc9 58%, #f6cf92 100%);
+  color: #8a4a1c; border: 1px solid rgba(120, 70, 30, .28);
+  box-shadow: 0 5px 12px rgba(60, 30, 10, .28), 0 0 0 1px rgba(255,255,255,.45) inset, 0 0 18px rgba(255, 196, 120, .35);
+  transition: transform 0.15s ease, box-shadow .2s ease;
 }
 .hot-dot::after {
-  content: ''; position: absolute; inset: -5px; border-radius: 50%;
-  border: 2px solid rgba(255, 250, 240, 0.9); opacity: 0;
-  animation: hot-pulse 2.6s ease-out infinite;
+  content: ''; position: absolute; inset: -4px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 210, 150, 0.75); opacity: 0;
+  animation: hot-pulse 2.8s ease-out infinite;
 }
-@keyframes hot-pulse { 0% { transform: scale(0.8); opacity: 0.9; } 70%, 100% { transform: scale(1.5); opacity: 0; } }
-.hotspot:hover .hot-dot, .hotspot:focus-visible .hot-dot { transform: scale(1.14); }
-.hotspot-small .hot-dot { width: 16px; height: 16px; background: rgba(255, 250, 240, 0.85); }
+@keyframes hot-pulse { 0% { transform: scale(0.82); opacity: 0.85; } 70%, 100% { transform: scale(1.55); opacity: 0; } }
+.hotspot:hover .hot-dot, .hotspot:focus-visible .hot-dot { transform: scale(1.12); box-shadow: 0 8px 20px rgba(60, 30, 10, .32), 0 0 26px rgba(255, 200, 120, .55); }
+.hotspot-small .hot-dot { width: 16px; height: 16px; background: radial-gradient(120% 120% at 30% 22%, #fff6df, #ffdda3); }
 .hotspot-small .hot-dot::after { animation-duration: 3.4s; }
 .hot-tip {
-  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: -2px;
-  padding: 3px 10px; border-radius: 999px; background: rgba(58, 42, 32, 0.92); color: #fff7ea;
-  font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none;
-  opacity: 0; transition: opacity 0.15s ease;
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px;
+  padding: 4px 10px 5px; border-radius: 8px;
+  background: rgba(48, 30, 18, .94); color: #fff1d8;
+  border: 1px solid rgba(255, 214, 160, .26);
+  box-shadow: 0 8px 20px rgba(30, 16, 6, .35);
+  font: 600 12px/1.25 var(--sans); letter-spacing: .01em; white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.15s ease, transform .15s ease;
 }
 .hotspot[data-tip='left'] .hot-tip { top: 50%; left: auto; right: 100%; transform: translateY(-50%); margin: 0 -2px 0 0; }
 .hotspot[data-tip='top'] .hot-tip { top: auto; bottom: 100%; margin: 0 0 -2px; }
 .hotspot:hover .hot-tip, .hotspot:focus-visible .hot-tip { opacity: 1; }
 /* Quiet by default: no markers or names floating over furniture. They appear when the pointer is on the object,
    when it has keyboard focus, in decorate mode, or when the owner asks for hints (Hints button / Settings). */
-.hotspot { opacity: 0; pointer-events: none; transition: opacity 0.18s ease; }
+.hotspot { opacity: 1; pointer-events: auto; transition: opacity 0.18s ease; }
 .hotspot.is-hover, .hotspot:focus-visible, .home.assist .hotspot { opacity: 1; }
 .hotspot.is-hover .hot-tip, .home.assist .hotspot:not(.hotspot-small) .hot-tip { opacity: 1; }
-.home.assist .hotspot { pointer-events: auto; }
 .hotspot:focus-visible { pointer-events: auto; }
 
 .hud-top {
@@ -235,7 +253,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -8px); } }
 
 /* ================= sheets ================= */
-.sheet-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(40, 24, 14, 0.28); display: flex; align-items: flex-end; justify-content: center; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 30; background: radial-gradient(ellipse at 50% 55%, rgba(24, 16, 10, .28), rgba(14, 10, 8, .62)); backdrop-filter: blur(2px); display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
   width: 100%; max-width: 640px; max-height: 80dvh; overflow: auto;
   background: var(--paper); border-radius: 24px 24px 0 0;
@@ -254,6 +272,20 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .sheet-head { position: sticky; top: -6px; display: flex; justify-content: space-between; align-items: center; background: var(--paper); padding: 8px 0; z-index: 1; }
 .sheet-head h2 { margin: 0; font-size: 1.25rem; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+/* A field on a page, not a control on a form: a warm rule under the writing, the label in small caps. */
+.sheet .field-label, .sheet .field > span:first-child { display: block; margin: 2px 0 5px; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: #8a6f52; font-weight: 600; }
+.sheet.skin-paper input:not([type='checkbox']):not([type='radio']), .sheet.skin-paper textarea, .sheet.skin-paper select {
+  background: transparent; border: 0; border-bottom: 1px solid rgba(150, 116, 76, .45); border-radius: 0; box-shadow: none; padding: 7px 2px;
+}
+.sheet.skin-paper textarea {
+  border: 0; border-radius: 0; line-height: 28px; padding: 0 2px;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(150, 116, 76, .2) 27px 28px);
+  background-attachment: local;
+}
+.sheet.skin-paper input:focus, .sheet.skin-paper textarea:focus, .sheet.skin-paper select:focus { border-bottom-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+.sheet.skin-paper input::placeholder, .sheet.skin-paper textarea::placeholder { color: #b39d84; font-style: italic; }
+.sheet.skin-paper .sheet-head h2 { font-family: var(--serif); font-size: 1.35rem; }
+.sheet.skin-paper .sheet-head { border-bottom: 1px solid rgba(150, 116, 76, .28); padding-bottom: 10px; }
 
 .door-toggle { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 16px; }
 .door-toggle button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; border: 0; background: var(--card); font-weight: 600; }
@@ -338,22 +370,37 @@ input[type='checkbox'] { accent-color: var(--accent); }
   .setup { margin: 4dvh 24px 4dvh auto; width: 500px; min-height: 0; border-radius: 28px; box-shadow: 0 20px 60px rgba(60,35,20,.28); }
 }
 
-/* ================= tablet / desktop: sheets dock on the right so the room stays visible ================= */
+/* ================= tablet / desktop: the object's panel meets you in the middle =================
+   The room is still there behind it (blurred, dimmed), so opening the diary feels like picking an object up,
+   not like a website sliding a drawer over the game. Small tools (decorate) stay at the left edge. */
 @media (min-width: 900px) {
-  .sheet-backdrop { background: transparent; align-items: stretch; justify-content: flex-end; padding: 16px; pointer-events: none; }
-  .sheet { pointer-events: auto; width: 440px; max-width: 440px; max-height: calc(100dvh - 32px); height: auto; align-self: center; border-radius: 26px; padding-bottom: 22px; animation: sheet-settle-side 0.42s cubic-bezier(.22,.9,.28,1) both; }
-  .sheet-wide { width: 520px; max-width: 520px; }
+  .sheet-backdrop {
+    background: radial-gradient(120% 90% at 50% 40%, rgba(30,18,10,.16), rgba(24,14,8,.42));
+    backdrop-filter: blur(3px) saturate(.9);
+    align-items: center; justify-content: center; padding: 28px; pointer-events: auto;
+  }
+  .sheet {
+    pointer-events: auto; width: min(680px, calc(100vw - 96px)); max-width: none;
+    max-height: min(84dvh, 900px); height: auto; align-self: center;
+    border-radius: 26px; padding: 10px 26px 26px;
+    box-shadow: 0 30px 80px rgba(20,12,6,.45), 0 2px 0 rgba(255,255,255,.35) inset;
+    animation: sheet-rise 0.46s cubic-bezier(.2,.9,.25,1) both;
+  }
+  .sheet-wide { width: min(900px, calc(100vw - 96px)); }
   .sheet-grab { display: none; }
   .toast { top: 22px; }
   .deco { left: 16px; transform: none; bottom: 16px; width: 420px; border-radius: 26px; max-height: calc(100dvh - 120px); }
   .hud-hint { bottom: 92px; }
-  /* While a panel is docked on the right, keep its neighbours from sitting underneath it. */
-  .home:has(.sheet-backdrop) .dock, .home:has(.sheet-backdrop) .hud-actions { opacity: 0; pointer-events: none; }
+  /* The dock and the title step back while an object is in your hands. */
+  .home:has(.sheet-backdrop) .dock, .home:has(.sheet-backdrop) .hud-actions, .home:has(.sheet-backdrop) .hud-clock { opacity: 0; pointer-events: none; }
+  .home:has(.sheet-backdrop) .dock, .home:has(.sheet-backdrop) .hud-actions, .home:has(.sheet-backdrop) .hud-clock { transition: opacity .2s ease; }
+  /* Long reading (a letter, the archive) gets a wider, taller page but keeps the same centre. */
+  .sheet:has(.letter-editor), .sheet:has(.letter-send) { width: min(980px, calc(100vw - 96px)); max-width: none; }
 }
-@keyframes sheet-settle-side {
-  0% { transform: translateX(34px) rotate(-0.9deg) scale(0.985); opacity: 0; }
-  55% { transform: translateX(-3px) rotate(0.2deg) scale(1.003); opacity: 1; }
-  100% { transform: translateX(0) rotate(0) scale(1); opacity: 1; }
+@keyframes sheet-rise {
+  0% { transform: translateY(26px) scale(.97); opacity: 0; }
+  60% { transform: translateY(-4px) scale(1.006); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -550,7 +597,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .kind-badge { padding: 0 8px; border-radius: 99px; background: var(--accent-soft); color: #8a3a1c; font-size: 0.72rem; font-weight: 700; }
 .icon-btn.star { font-size: 1.3rem; color: #c9962f; }
 .icon-btn.star:not(.on) { color: var(--muted); }
-.kind-fields { padding: 10px 12px 0; margin: 0 0 12px; border: 1.5px dashed var(--line); border-radius: 14px; background: #fffdf7; }
+.kind-fields { padding: 0; margin: 0 0 14px; border: 0; background: transparent; }
 .stars { display: flex; gap: 4px; }
 .stars button { width: 44px; height: 44px; border: 0; background: transparent; font-size: 1.6rem; color: #c9962f; }
 
@@ -1442,18 +1489,33 @@ button.mail-row { cursor: pointer; }
 .place-veil { position: fixed; inset: 0; z-index: 80; background: #05060d; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
 .place-veil.on { opacity: 1; pointer-events: auto; }
 
-.worldmap { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(5, 6, 18, .62); backdrop-filter: blur(4px); }
-.worldmap-card { width: min(94vw, 640px); padding: 14px 16px 12px; border-radius: 22px; background: linear-gradient(#fbf1e1, #efdcc0); border: 1px solid #cbae86; color: #38281a; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); }
-.worldmap-card header { display: flex; justify-content: space-between; align-items: center; }
-.worldmap-card h2 { margin: 0; font-size: 1.1rem; }
-.worldmap-board { position: relative; height: min(62vh, 440px); margin: 8px 0; border-radius: 16px; background: radial-gradient(circle at 50% 45%, #e9f0d6, #c9d9b0 70%, #b5c99a); border: 1px solid #b9a77a; overflow: hidden; }
-.worldmap-board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.worldmap-board line { stroke: #b08a58; stroke-width: 1.2; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
-.worldmap-node { position: absolute; transform: translate(-50%, -50%); display: grid; gap: 1px; min-width: 104px; padding: 8px 10px; border: 1.5px solid #cbae86; border-radius: 14px; background: #fff9ee; color: #38281a; text-align: center; box-shadow: 0 3px 10px rgba(60, 40, 20, .25); }
-.worldmap-node b { font-size: .88rem; } .worldmap-node span { font-size: .72rem; color: #7a6048; }
-.worldmap-node.is-public { border-color: #6f9a82; } .worldmap-node.is-here { background: #ffe6bf; border-color: #d9663f; }
-.worldmap-node:hover, .worldmap-node:focus-visible { background: #fff; }
-@media (max-width: 460px) { .worldmap-node { min-width: 86px; padding: 6px 8px; } .place-title p { display: none; } .place-hint { padding: 0 14px; bottom: calc(6px + var(--safe-bottom)); font-size: .7rem; } .place-do { bottom: calc(180px + var(--safe-bottom)); } }
+/* --- the map, as a folded paper place rather than a menu ------------------------------------------------ */
+.worldmap { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: max(18px, 3vh) 16px; background: radial-gradient(120% 90% at 50% 45%, rgba(14, 12, 20, .45), rgba(4, 5, 12, .82)); backdrop-filter: blur(5px); animation: map-fade .22s ease both; }
+.worldmap-card { width: min(92vw, 720px); max-height: 94dvh; overflow: auto; padding: 16px 18px 14px; border-radius: 10px; color: #3a2a1b;
+  background: linear-gradient(172deg, #f9efdb, #eddcbe 62%, #e6d2ae); border: 1px solid #c8ab7f;
+  box-shadow: 0 1px 0 #fffaf0 inset, 0 0 0 6px rgba(240, 226, 203, .28), 0 28px 70px rgba(0, 0, 0, .55); animation: map-lift .34s cubic-bezier(.2, .9, .25, 1) both; }
+.worldmap-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.worldmap-card h2 { margin: 0; font-size: 1.24rem; letter-spacing: .02em; font-family: var(--font-hand, serif); }
+.worldmap-sub { margin: 3px 0 0; font-size: .76rem; color: #7c6449; }
+.worldmap-board { position: relative; aspect-ratio: 4 / 3; margin: 10px 0 6px; border-radius: 6px; overflow: hidden; border: 1px solid #c3a376;
+  box-shadow: 0 0 0 1px rgba(255, 250, 238, .7) inset, 0 10px 24px rgba(74, 50, 24, .22) inset, 0 3px 10px rgba(74, 50, 24, .18); }
+.worldmap-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.li-route { fill: none; stroke: #a98b5f; stroke-width: 2.2; stroke-dasharray: 5 4; stroke-linecap: round; opacity: .8; }
+.worldmap-node { position: absolute; transform: translate(-50%, -50%); display: grid; gap: 0; min-width: 96px; padding: 6px 10px 7px; cursor: pointer;
+  border: 1px solid #bfa173; border-radius: 8px; color: #3a2a1b; text-align: center; font-family: inherit;
+  background: linear-gradient(#fdf7e9f0, #f4e5c9ef), #f4e5c9; box-shadow: 0 1px 0 #fffcf2 inset, 0 4px 10px rgba(60, 40, 20, .28);
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+.worldmap-node::before { content: ''; position: absolute; top: -5px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #b79062; box-shadow: 0 0 0 2px #f6ead2; }
+.worldmap-node b { font-size: .84rem; font-weight: 600; letter-spacing: .01em; }
+.worldmap-node span { font-size: .7rem; color: #836748; }
+.worldmap-node.is-public::before { background: #6f9a82; }
+.worldmap-node.is-here { background: linear-gradient(#fff1d4f5, #fbe0b6f0), #fbe0b6; border-color: #cf7a4a; box-shadow: 0 0 0 3px rgba(240, 178, 120, .35), 0 6px 16px rgba(120, 60, 20, .3); }
+.worldmap-node.is-here::before { background: #e0784a; }
+.worldmap-node:hover, .worldmap-node:focus-visible { transform: translate(-50%, -54%); background: #fffaee; box-shadow: 0 8px 18px rgba(60, 40, 20, .3); outline: none; }
+.worldmap-note { margin: 2px 0 0; font-size: .72rem; color: #7c6449; }
+@keyframes map-fade { from { opacity: 0; } }
+@keyframes map-lift { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+@media (max-width: 460px) { .worldmap-card { padding: 12px 12px 10px; } .worldmap-node { min-width: 78px; padding: 5px 7px 6px; } .worldmap-node b { font-size: .74rem; } .worldmap-node span { font-size: .64rem; } .place-title p { display: none; } .place-hint { padding: 0 14px; bottom: calc(6px + var(--safe-bottom)); font-size: .7rem; } .place-do { bottom: calc(180px + var(--safe-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .place-veil { transition: none; } .place-chip.is-offer, .presence i { animation: none; } }
 
 .place-name-toggle { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: .82rem; }

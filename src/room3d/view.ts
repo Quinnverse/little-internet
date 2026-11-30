@@ -123,6 +123,10 @@ export class RoomView {
   readonly renderer: THREE.WebGLRenderer
   readonly scene = new THREE.Scene()
   readonly camera = new THREE.PerspectiveCamera(HOME_FOV, 1, 0.04, 80)
+  /** A second camera that never breathes: hotspots are projected through it, so a marker holds still while the room sways. */
+  private hotCam = new THREE.PerspectiveCamera(HOME_FOV, 1, 0.04, 80)
+  /** Where the shot would stand without the idle breath, copied each frame. */
+  private framePos = new THREE.Vector3()
   private avatar?: Avatar
   readonly pet: Pet
   private opts: ViewOptions
@@ -490,20 +494,20 @@ export class RoomView {
    * never locks the player out of their own diary.
    */
   private choose(id: string) {
+    // Answer the tap immediately. Walking over to the desk and sitting down is a flourish on top of the answer, not
+    // a gate in front of it: a room where a tap does nothing for four seconds reads as broken.
+    this.opts.onPick(id)
     const spot = HOTSPOT_SPOTS[id]
     const s = this.seating
     if (spot && s && this.avatar?.group.visible && this.mode === 'home' && !this.decorMode) {
-      const open = () => this.opts.onPick(id)
-      if (s.active && s.spot?.key === spot.key) return open()
+      if (s.active && s.spot?.key === spot.key) return
       const go = () => {
-        if (!this.useSpot(spot, id, this.findRoot(id) ?? null, open, true)) open()
+        this.useSpot(spot, id, this.findRoot(id) ?? null, () => {}, true)
       }
       // Sitting or lying somewhere else: get up first.
       if (s.busy && s.spot?.key !== spot.key) s.release(go)
       else go()
-      return
     }
-    this.opts.onPick(id)
   }
   /** Tap on the floor or anything that moves the owner: stand up first, then go. */
   private afterStanding(then:()=>void){
@@ -769,20 +773,50 @@ export class RoomView {
     if (!this.hots.length) return
     const w = this.renderer.domElement.clientWidth
     const h = this.renderer.domElement.clientHeight
+    // Project from the un-swayed shot: same distance and target as the real camera, but without the idle drift and
+    // breath. A marker then sits exactly on its furniture and holds still, so it can actually be pointed at.
+    const cam = this.hotCam
+    cam.fov = this.camera.fov
+    cam.aspect = this.camera.aspect
+    cam.near = this.camera.near
+    cam.far = this.camera.far
+    const c = this.cam.cur
+    const az = c.az + this.cam.shiftAngle
+    const sp = Math.sin(c.pol)
+    const r = Math.max(0.5, this.camera.position.distanceTo(this.tgt))
+    cam.position.set(this.tgt.x + r * sp * Math.sin(az), this.tgt.y + r * Math.cos(c.pol), this.tgt.z + r * sp * Math.cos(az))
+    cam.lookAt(this.tgt)
+    cam.updateMatrixWorld()
+    cam.updateProjectionMatrix()
     for (const hot of this.hots) {
-      const p = hot.anchor().project(this.camera)
+      const p = hot.anchor().project(cam)
       let show = p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05
       if (hot.wall !== undefined) show = show && (this.shell.walls[hot.wall]?.alpha ?? 1) > 0.6
       if (this.decorMode && !hot.id.startsWith('memory:')) show = false
-      hot.el.style.display = show ? '' : 'none'
+      if (hot.el.style.display !== (show ? '' : 'none')) hot.el.style.display = show ? '' : 'none'
       if (show) {
+        // The camera breathes, so a marker recomputed from it would move a pixel every frame: the target would never
+        // hold still under the pointer and every tap would feel like chasing something. Places the eye cannot tell
+        // apart (2 px) keep the previous position, so a hotspot only moves when the camera really moved.
         const px = ((p.x + 1) / 2) * w
-        hot.el.style.transform = `translate(${px}px, ${((1 - p.y) / 2) * h}px) translate(-50%, -50%)`
-        // Keep the name tag inside the screen: shift it away from the edge it would cross.
+        const py = ((1 - p.y) / 2) * h
+        const last = hot as unknown as { lastX?: number; lastY?: number; lastShift?: number; lastFlip?: boolean }
+        const dx = last.lastX === undefined ? Infinity : Math.abs(px - last.lastX)
+        const dy = last.lastY === undefined ? Infinity : Math.abs(py - last.lastY)
         const half = Math.min(80, hot.el.dataset.tip ? 0 : 70)
-        const shift = half ? (px < half + 6 ? half + 6 - px : px > w - half - 6 ? w - half - 6 - px : 0) : 0
-        hot.el.style.setProperty('--tip-shift', `${Math.round(shift)}px`)
-        if (hot.el.dataset.tip === 'left') hot.el.toggleAttribute('data-flip', px < 150)
+        const shift = half ? (px < half + 6 ? Math.round(half + 6 - px) : px > w - half - 6 ? Math.round(w - half - 6 - px) : 0) : 0
+        if (dx < 2 && dy < 2 && shift === last.lastShift) continue
+        last.lastX = px
+        last.lastY = py
+        last.lastShift = shift
+        hot.el.style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px) translate(-50%, -50%)`
+        // Keep the name tag inside the screen: shift it away from the edge it would cross.
+        hot.el.style.setProperty('--tip-shift', `${shift}px`)
+        const flip = px < 150
+        if (hot.el.dataset.tip === 'left' && flip !== last.lastFlip) {
+          last.lastFlip = flip
+          hot.el.toggleAttribute('data-flip', flip)
+        }
       }
     }
   }
@@ -1709,6 +1743,7 @@ export class RoomView {
     this.cam.reduceMotion = !!this.opts.reduceMotion
     const frame = this.cam.update(dt, { occluders: this.occluders(), room: this.roomBox(), owner: this.avatar?.group.visible ? this.avatar.position : null, azExtra: drift })
     const camChanged = before.some((v, i) => Math.abs(v - [this.az, this.pol, this.radius, this.tgt.x, this.tgt.y, this.tgt.z][i]!) > 1e-5) || this.cam.shifting
+    this.framePos.copy(frame.position)
     this.camera.position.copy(frame.position)
     this.camera.position.y += breath
     this.fadeBlockers(frame.blocked, dt)
