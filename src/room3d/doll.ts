@@ -111,21 +111,34 @@ export function buildDoll(look: LookId): Doll {
   for (const side of [-1, 1]) {
     const hip = new THREE.Group()
     hip.position.set(side * 0.082, HIP_Y, 0)
-    const leg = capsule(0.052, 0.2, M.sock)
-    leg.position.y = -0.15
+    const thigh = capsule(0.051, 0.075, M.sock)
+    thigh.position.y = -0.085
+    const calf = capsule(0.044, 0.085, M.sock)
+    calf.position.y = -0.212
+    const cuffTop = mesh(new THREE.TorusGeometry(0.049, 0.011, 8, 16), M.sock)
+    cuffTop.rotation.x = Math.PI / 2
+    cuffTop.position.y = -0.058
     const shoe = mesh(new THREE.SphereGeometry(0.07, 18, 14), M.shoe)
-    shoe.scale.set(0.95, 0.5, 1.45)
+    shoe.scale.set(1.02, 0.56, 1.52)
     shoe.position.set(0, -0.352, 0.032)
     const heel = mesh(new THREE.SphereGeometry(0.05, 14, 10), M.shoe)
     heel.scale.set(0.95, 0.6, 0.85)
     heel.position.set(0, -0.35, -0.038)
-    hip.add(leg, shoe, heel)
+    hip.add(thigh, calf, cuffTop, shoe, heel)
     body.add(hip)
     legs.push(hip)
   }
 
   // ---------------------------------------------------------------- body
-  const skirt = mesh(new THREE.CylinderGeometry(0.132, 0.196, 0.235, 24, 1, true), M.dress)
+  const profile: THREE.Vector2[] = []
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10 // 0 at the waist, 1 at the hem
+    const y = 0.118 - t * 0.235
+    // A-line with a soft hip: tight under the ribcage, then it falls away.
+    const r = 0.112 + 0.021 * Math.sin(t * Math.PI * 0.5) + (0.208 - 0.112) * Math.pow(t, 1.55)
+    profile.push(new THREE.Vector2(r, y))
+  }
+  const skirt = mesh(new THREE.LatheGeometry(profile, 26), M.dress)
   skirt.position.y = 0.447
   const hem = mesh(new THREE.TorusGeometry(0.192, 0.011, 8, 28), M.dressDark)
   hem.rotation.x = Math.PI / 2
@@ -135,8 +148,9 @@ export function buildDoll(look: LookId): Doll {
   torso.position.y = 0.655
   torso.scale.set(1.06, 1, 0.76)
 
-  const bib = mesh(new THREE.BoxGeometry(0.165, 0.19, 0.022), M.dress)
-  bib.position.set(0, 0.668, 0.086)
+  const bib = mesh(new THREE.SphereGeometry(0.093, 20, 16), M.dress)
+  bib.scale.set(0.88, 1.02, 0.42)
+  bib.position.set(0, 0.660, 0.058)
 
   const collar = mesh(new THREE.TorusGeometry(0.068, 0.014, 8, 22), M.accent)
   collar.rotation.x = Math.PI / 2
@@ -165,14 +179,19 @@ export function buildDoll(look: LookId): Doll {
     const shoulder = new THREE.Group()
     shoulder.position.set(side * 0.132, SHOULDER_Y, 0)
     shoulder.rotation.z = side * 0.1
-    const sleeve = capsule(0.05, 0.14, M.sweater)
-    sleeve.position.y = -0.1
+    const capShoulder = mesh(new THREE.SphereGeometry(0.049, 14, 12), M.sweater)
+    capShoulder.scale.set(1, 1.05, 1)
+    capShoulder.position.y = -0.022
+    const sleeve = capsule(0.048, 0.125, M.sweater)
+    sleeve.position.y = -0.105
     const cuff = mesh(new THREE.CylinderGeometry(0.05, 0.048, 0.032, 14), M.accent)
     cuff.position.y = -0.19
-    const hand = mesh(new THREE.SphereGeometry(0.042, 14, 10), M.skin)
-    hand.scale.set(1, 1.05, 0.9)
-    hand.position.y = -0.235
-    shoulder.add(sleeve, cuff, hand)
+    const hand = mesh(new THREE.SphereGeometry(0.0415, 16, 12), M.skin)
+    hand.scale.set(1, 1.08, 0.92)
+    hand.position.y = -0.236
+    const thumb = mesh(new THREE.SphereGeometry(0.017, 10, 8), M.skin)
+    thumb.position.set(side * -0.026, -0.222, 0.024)
+    shoulder.add(capShoulder, sleeve, cuff, hand, thumb)
     body.add(shoulder)
     arms.push(shoulder)
   }
@@ -180,6 +199,7 @@ export function buildDoll(look: LookId): Doll {
   // ---------------------------------------------------------------- head
   const head = new THREE.Group()
   head.position.y = HEAD_Y
+  head.scale.setScalar(1.075)
 
   const skull = mesh(new THREE.SphereGeometry(0.143, 28, 20), M.skin)
   skull.scale.set(1, 1.06, 0.97)
@@ -192,39 +212,43 @@ export function buildDoll(look: LookId): Doll {
     head.add(ear)
   }
 
-  // Hair: cap, side-swept fringe, two front strands, low bun. No single bowl-cut silhouette.
-  const cap = mesh(new THREE.SphereGeometry(0.150, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), M.hair)
-  cap.scale.set(1.01, 1.12, 1.03)
-  cap.position.y = 0.014
-  const backHair = mesh(new THREE.SphereGeometry(0.132, 20, 14), M.hair)
-  backHair.scale.set(1, 0.96, 0.75)
-  backHair.position.set(0, 0.0, -0.055)
-  const fringe = mesh(new THREE.SphereGeometry(0.105, 18, 12), M.hair)
-  fringe.scale.set(1.18, 0.34, 0.5)
-  fringe.position.set(0.02, 0.104, 0.099)
-  fringe.rotation.z = -0.17
-  const fringeSide = mesh(new THREE.SphereGeometry(0.07, 14, 10), M.hair)
-  fringeSide.scale.set(0.85, 0.38, 0.45)
-  fringeSide.position.set(-0.088, 0.096, 0.09)
-  fringeSide.rotation.z = 0.22
-  const bun = mesh(new THREE.SphereGeometry(0.055, 14, 10), M.hairDark)
-  bun.scale.set(1.2, 0.85, 1)
-  bun.position.set(0, -0.02, -0.148)
+  // Hair: one shell that comes forward to the brow, a fuller mass behind the ears, and a short fringe
+  // cut across the forehead. Built from three overlapping pieces so there is no seam of skin between them.
+  // It has to sit a little outside the skull, or the front of the cap disappears inside the head.
+  // The cap runs past the ear line at the sides, otherwise a wedge of skin shows between it and the back mass.
+  const cap = mesh(new THREE.SphereGeometry(0.1525, 30, 24, 0, Math.PI * 2, 0, Math.PI * 0.50), M.hair)
+  cap.scale.set(1.0, 1.03, 1.0)
+  cap.position.set(0, 0.006, 0.001)
+  // The mass behind and beside the head: it hangs to the jaw at the back, so the bob has a silhouette.
+  const backHair = mesh(new THREE.SphereGeometry(0.1505, 26, 20), M.hair)
+  backHair.scale.set(0.99, 0.90, 0.94)
+  backHair.position.set(0, -0.034, -0.028)
+  const bun = mesh(new THREE.SphereGeometry(0.040, 14, 10), M.hairDark)
+  bun.scale.set(1.3, 0.85, 0.9)
+  bun.position.set(0, -0.088, -0.128)
+  // A fringe cut straight across the brow: a shallow band of the same sphere, slightly lower than the cap.
+  const fringe = mesh(new THREE.SphereGeometry(0.092, 20, 12), M.hair)
+  fringe.scale.set(1.42, 0.34, 0.52)
+  fringe.position.set(0.022, 0.0505, 0.108)
+  fringe.rotation.z = -0.16
+  // Two short pieces that break the cut, one on each side of the parting.
+  const fringeSide = mesh(new THREE.SphereGeometry(0.052, 16, 12), M.hair)
+  fringeSide.scale.set(1.05, 0.42, 0.5)
+  fringeSide.position.set(-0.088, 0.048, 0.104)
+  fringeSide.rotation.z = 0.34
+  // Locks in front of the ears, thin and short — they read as hair without becoming sideburns.
   const strands: THREE.Object3D[] = []
   for (const side of [-1, 1]) {
-    const s = mesh(new THREE.BoxGeometry(0.042, 0.19, 0.05), M.hair)
-    s.position.set(side * 0.125, -0.03, 0.04)
-    s.rotation.z = side * 0.1
-    strands.push(s)
+    const lock = capsule(0.0235, 0.058, M.hair, 10)
+    lock.position.set(side * 0.1305, -0.062, 0.006)
+    lock.rotation.z = side * 0.12
+    lock.scale.set(1, 1, 0.8)
+    strands.push(lock)
+    const tip = mesh(new THREE.SphereGeometry(0.0235, 10, 8), M.hair)
+    tip.position.set(side * 0.1345, -0.092, 0.004)
+    strands.push(tip)
   }
-  // A few soft lobes along the hairline so the fringe is not a flat helmet rim.
-  for (const [x, y, z, sx, sy] of [[-0.075, 0.072, 0.108, 0.055, 0.030], [-0.025, 0.062, 0.118, 0.060, 0.034], [0.032, 0.068, 0.115, 0.055, 0.030], [0.082, 0.078, 0.104, 0.045, 0.026]]) {
-    const lobe = mesh(new THREE.SphereGeometry(0.06, 14, 10), M.hair)
-    lobe.scale.set(sx / 0.06, sy / 0.06, 0.42)
-    lobe.position.set(x, y, z)
-    head.add(lobe)
-  }
-  head.add(cap, backHair, fringe, fringeSide, bun, ...strands)
+  head.add(cap, backHair, bun, fringe, fringeSide, ...strands)
 
   // ---------------------------------------------------------------- face
   const eyes: THREE.Object3D[] = []

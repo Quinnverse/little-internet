@@ -6,6 +6,8 @@ import { useProjectStore } from '../store.ts'
 import type { Ctx } from './common.tsx'
 import { Arrival } from './Arrival.tsx'
 import type { PlaceId } from '../../world/places.ts'
+import { Guide } from './Guide.tsx'
+import { guide } from '../guide.ts'
 import { Home } from './Home.tsx'
 import { Setup } from './Setup.tsx'
 
@@ -23,7 +25,11 @@ export function App() {
   // Where you are in the world. Home is the room; everything else is outside it. The outdoor views are loaded the first
   // time you step out, so the home screen never pays for them.
   const [at, setAt] = useState<{ place: PlaceId; arrive?: { x: number; z: number; h: number } }>({ place: 'home' })
-  const [mapOpen, setMapOpen] = useState(false)
+  const [mapOpen, setMapOpenRaw] = useState(false)
+  const setMapOpen = (v: boolean) => {
+    if (v) guide.complete('map')
+    setMapOpenRaw(v)
+  }
   const [veil, setVeil] = useState(false)
   const [outdoor, setOutdoor] = useState<{ PlaceScreen: typeof import('./PlaceScreen.tsx').PlaceScreen; SkyHill: typeof import('./SkyHill.tsx').SkyHill; WorldMap: typeof import('./WorldMap.tsx').WorldMap } | null>(null)
   const loadOutdoor = () =>
@@ -37,6 +43,7 @@ export function App() {
   const go = (to: PlaceId, arrive?: { x: number; z: number; h: number }) => {
     const quick = matchMedia('(prefers-reduced-motion: reduce)').matches
     setVeil(true)
+    if (to === 'yard') guide.complete('outside')
     const ready = to === 'home' ? Promise.resolve() : loadOutdoor().then(() => undefined)
     void Promise.all([ready, new Promise((r) => window.setTimeout(r, quick ? 0 : 380))]).then(() => {
       setAt(arrive ? { place: to, arrive } : { place: to })
@@ -123,6 +130,7 @@ export function App() {
         <outdoor.PlaceScreen key={at.place} ctx={ctx} place={at.place} arrive={at.arrive} onGo={go} onMap={() => setMapOpen(true)} />
       )}
       {mapOpen && outdoor && <outdoor.WorldMap here={at.place} onGo={(to) => go(to)} onClose={() => setMapOpen(false)} />}
+      <Guide />
       <div class={`place-veil${veil ? ' on' : ''}`} aria-hidden="true" />
       {curtain && <div class="arrival-curtain" aria-hidden="true" onAnimationEnd={() => setCurtain(false)} />}
       {toasts}

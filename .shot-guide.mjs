@@ -1,0 +1,18 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const p = await b.newPage({ viewport:{width:1440,height:900} })
+p.on('pageerror', e=>console.log('PAGEERR', e.message.slice(0,200)))
+await p.goto('http://localhost:5173/'); await p.locator('.arrival-card').waitFor({timeout:30000}); await p.waitForTimeout(700)
+await p.locator('.arrival-link').first().click({noWaitAfter:true}); await p.locator('.setup').waitFor()
+await p.getByRole('button',{name:/Try a demo home/i}).click(); await p.getByRole('button',{name:/The Book Nook/i}).click({force:true})
+await p.locator('.home .scene canvas').waitFor({timeout:25000}); await p.waitForTimeout(3000)
+console.log('guide', await p.locator('.guide').count(), await p.locator('.guide-now').first().innerText().catch(()=>'-'))
+await p.screenshot({path:'.e2e-ui/guide-1.png'})
+// take me
+await p.locator('.guide-go').click(); await p.waitForTimeout(2600)
+console.log('sheet', await p.locator('.sheet').count())
+await p.screenshot({path:'.e2e-ui/guide-2.png'})
+await p.locator('.sheet-head .icon-btn').last().click().catch(()=>{}); await p.waitForTimeout(1200)
+console.log('after close, now:', await p.locator('.guide-now').first().innerText().catch(()=>'-'))
+await p.screenshot({path:'.e2e-ui/guide-3.png'})
+await b.close()
