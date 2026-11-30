@@ -27,6 +27,9 @@ import {
 } from '../core/room.ts'
 import { countKeeps, lampsEarned } from '../core/keeps.ts'
 import { uniquePostSlug } from './ids.ts'
+import { canCollect, findById } from '../growth/finds.ts' // growth
+import { MAX_FINDS, MAX_PLANTS, type Growth } from '../growth/schema.ts' // growth
+import { ID_PATTERN } from '../core/validators.ts' // growth
 
 export type Command = (p: Project) => Project
 
@@ -482,4 +485,71 @@ export const setWelcome =
     }
     const { welcomeRecordingId: _w, ...room } = p.room
     return { ...p, room: recordingId === null ? room : { ...room, welcomeRecordingId: recordingId } }
+  }
+
+// ------------------------------------------------------------------ growth (private garden)
+// growth: everything below writes only to privateHome.growth (and, for a kept find, one ordinary private entry).
+
+const growthOf = (p: Project): Growth => p.privateHome?.growth ?? { plants: [], finds: [] }
+const withGrowth = (p: Project, growth: Growth): Project => ({ ...p, privateHome: { ...p.privateHome, growth } })
+const isRealIso = (s: string) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString() === s
+
+/** The home's stable id: the same one the record shelves use. */
+export const growthHomeId = (p: Pick<Project, 'privateHome' | 'site'>): string => p.privateHome?.libraryId ?? p.site.slug
+
+/** Plants a seed at a real moment. Planting the same id again changes nothing. */
+export const plantSeed =
+  (id: string, species: string, nowISO: string, name?: string): Command =>
+  (p) => {
+    if (!ID_PATTERN.test(id)) throw new Error('That plant has no valid id')
+    const g = growthOf(p)
+    if (g.plants.some((x) => x.id === id)) return p
+    const sp = species.trim()
+    if (sp.length < 1 || sp.length > 24) throw new Error('Choose what kind of plant it is')
+    if (!isRealIso(nowISO)) throw new Error('That is not a valid time')
+    const nm = name?.trim()
+    if (nm && nm.length > 40) throw new Error('That name is too long')
+    if (g.plants.length >= MAX_PLANTS) throw new Error('The garden is full')
+    return withGrowth(p, { ...g, plants: [...g.plants, { id, species: sp, plantedAt: nowISO, ...(nm ? { name: nm } : {}) }] })
+  }
+
+/** Takes a plant out of the garden. Removing one that is not there changes nothing. */
+export const removePlant =
+  (id: string): Command =>
+  (p) => {
+    const g = p.privateHome?.growth
+    if (!g || !g.plants.some((x) => x.id === id)) return p
+    return withGrowth(p, { ...g, plants: g.plants.filter((x) => x.id !== id) })
+  }
+
+/**
+ * Keeps today's find: one ordinary private entry (kind 'collection', tagged 'find') plus a record of the date. Only today's
+ * date and that date's own item are accepted, and a date can be kept once; asking again changes nothing.
+ * The owner can then put it in the room with `setPostObject` (the item names which object kind fits it).
+ */
+export const collectFind =
+  (date: string, itemId: string, postId: string, nowISO: string): Command =>
+  (p) => {
+    const g = growthOf(p)
+    if (g.finds.some((f) => f.date === date)) return p
+    if (!isRealIso(nowISO)) throw new Error('That is not a valid time')
+    const ok = canCollect(g.finds, date, itemId, growthHomeId(p), Date.parse(nowISO))
+    if (!ok.ok) throw new Error(ok.reason)
+    const item = findById(itemId)!
+    if (!ID_PATTERN.test(postId)) throw new Error('That entry has no valid id')
+    if (p.posts.some((x) => x.id === postId)) throw new Error('Duplicate id')
+    const zh = p.site.lang === 'zh'
+    const withPost = addPost({ id: postId, createdAt: nowISO, title: zh ? item.zh : item.en, body: zh ? item.flavourZh : item.flavourEn, imageIds: [], kind: 'collection', tags: ['find'] })(p)
+    const finds = [...g.finds, { date, itemId, postId }]
+    return withGrowth(withPost, { ...g, finds: finds.length > MAX_FINDS ? finds.slice(finds.length - MAX_FINDS) : finds })
+  }
+
+/** Records that the owner opened the home now (real time). Does nothing for a home with no garden, and never moves backwards. */
+export const touchGrowthSeen =
+  (nowISO: string): Command =>
+  (p) => {
+    const g = p.privateHome?.growth
+    if (!g || !isRealIso(nowISO)) return p
+    if (g.lastSeen && g.lastSeen >= nowISO) return p
+    return withGrowth(p, { ...g, lastSeen: nowISO })
   }

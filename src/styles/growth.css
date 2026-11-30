@@ -1,0 +1,53 @@
+/* growth: the little garden. Uses the shared dark-glass tokens (--gm-*) from gm.css and style.css; defines no tokens of its own. */
+.gp-art { display: block; overflow: visible; }
+.gp-plant { animation: gp-sway 6s ease-in-out infinite alternate; }
+@keyframes gp-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .gp-plant, .gp-find-card, .gp-return { animation: none !important; }
+}
+
+.gp-sheet { display: grid; gap: 14px; }
+.gp-hero { display: grid; justify-items: center; gap: 6px; padding: 8px 0 2px; }
+.gp-hero h3 { margin: 0; }
+.gp-age { margin: 0; color: var(--gm-dim); font-size: .92rem; }
+.gp-stages { display: flex; gap: 6px; justify-content: center; margin: 2px 0 0; padding: 0; list-style: none; }
+.gp-stages li { width: 9px; height: 9px; border-radius: 50%; background: var(--gm-line); }
+.gp-stages li.on { background: var(--gm-warm); box-shadow: 0 0 10px rgba(255, 210, 122, .55); }
+.gp-plants { display: grid; gap: 10px; }
+.gp-plant-card { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 18px; background: var(--gm-card); border: 1px solid var(--gm-line); }
+.gp-plant-card b { color: var(--gm-ink); }
+.gp-plant-card p { margin: 2px 0 0; color: var(--gm-dim); font-size: .88rem; }
+.gp-plant-card .gp-remove { font-size: .8rem; }
+
+.gp-boo { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 18px; background: rgba(255, 243, 220, .06); border: 1px dashed var(--gm-line); }
+.gp-boo p { margin: 0; color: var(--gm-ink); line-height: 1.45; }
+
+.gp-plant-form { display: grid; gap: 10px; padding: 12px 14px; border-radius: 18px; background: var(--gm-card); border: 1px solid var(--gm-line); }
+.gp-plant-form h3 { margin: 0; font-size: 1rem; }
+.gp-species { display: flex; flex-wrap: wrap; gap: 8px; }
+.gp-species .chip { display: inline-flex; align-items: center; gap: 6px; }
+.gp-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0, 0, 0, .25); }
+
+.gp-find-card { display: grid; gap: 8px; padding: 14px; border-radius: 20px; background: var(--gm-card); border: 1px solid var(--gm-line); box-shadow: 0 0 24px rgba(255, 190, 110, .08); }
+.gp-find-card h3 { margin: 0; font-size: 1rem; }
+.gp-find-row { display: flex; gap: 12px; align-items: center; }
+.gp-find-icon { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: rgba(255, 210, 122, .14); color: var(--gm-warm); }
+.gp-find-row p { margin: 0; }
+.gp-find-row .gp-flavour { color: var(--gm-dim); font-size: .9rem; margin-top: 2px; }
+.gp-find-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gp-note { margin: 0; color: var(--gm-dim); font-size: .85rem; }
+
+.gp-demo { border: 1px dashed var(--gm-line); border-radius: 16px; padding: 8px 12px; }
+.gp-demo summary { cursor: pointer; color: var(--gm-dim); font-size: .85rem; }
+.gp-demo-body { display: grid; gap: 8px; padding-top: 8px; }
+.gp-demo-body p { margin: 0; color: var(--gm-dim); font-size: .85rem; line-height: 1.4; }
+.gp-demo-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gp-demo-on { color: #ffd27a; font-weight: 600; }
+
+/* a quiet line when a plant has moved to a new stage since the last visit */
+.gp-return { position: absolute; z-index: 13; left: 22px; bottom: calc(232px + var(--safe-bottom, 0px)); max-width: min(340px, calc(100% - 44px)); padding: 10px 14px; border-radius: 14px; background: rgba(28, 22, 36, .74); color: #fff3dc; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 10px 28px rgba(0, 0, 0, .3); font-size: .92rem; line-height: 1.4; cursor: pointer; animation: gp-in .9s ease both; }
+.gp-return p { margin: 0; }
+@keyframes gp-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* shown whenever the demo clock is on, so nobody mistakes the room for real time */
+.gp-demo-chip { position: absolute; z-index: 13; right: 14px; top: calc(70px + var(--safe-top, 0px)); padding: 6px 12px; border-radius: 999px; background: rgba(28, 22, 36, .8); color: #ffd27a; border: 1px solid rgba(255, 210, 122, .4); font-size: .78rem; letter-spacing: .06em; }
+.gp-demo-chip button { margin-left: 8px; background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }

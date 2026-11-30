@@ -1,0 +1,169 @@
+{
+  "at": "2026-11-30T01:36:01.608Z",
+  "results": [
+    {
+      "name": "before planting: no growth field is stored",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "planted: the sheet shows stage 0 (seed)",
+      "ok": true,
+      "detail": "data-stage=0"
+    },
+    {
+      "name": "age line is true for a just-planted seed",
+      "ok": true,
+      "detail": "Seed, less than an hour old"
+    },
+    {
+      "name": "stored: one plant with real plantedAt, species and name",
+      "ok": true,
+      "detail": "{\"id\":\"zrvvdcns1a\",\"species\":\"sunflower\",\"plantedAt\":\"2026-11-30T01:30:09.208Z\",\"name\":\"Sunny\"}"
+    },
+    {
+      "name": "Boo note exists and does not mention others",
+      "ok": true,
+      "detail": "Today there is a blank tape to find, if you want it."
+    },
+    {
+      "name": "the garden offers to put the plant in a room that has none",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after that the offer is gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "demo time: stage 2 shown",
+      "ok": true,
+      "detail": "Young plant, 3 days old (demo time) | Demo time is on: +3 days (display only)"
+    },
+    {
+      "name": "demo time is labelled on screen",
+      "ok": true,
+      "detail": "Young plant, 3 days old (demo time) | Demo time is on: +3 days (display only)"
+    },
+    {
+      "name": "stored data unchanged after demo (06-demo-plus3-small-stage2)",
+      "ok": true,
+      "detail": "plantedAt=2026-11-30T01:30:09.208Z"
+    },
+    {
+      "name": "demo time: stage 3 shown",
+      "ok": true,
+      "detail": "Leafy plant, 10 days old (demo time) | Demo time is on: +10 days (display only)"
+    },
+    {
+      "name": "demo time is labelled on screen",
+      "ok": true,
+      "detail": "Leafy plant, 10 days old (demo time) | Demo time is on: +10 days (display only)"
+    },
+    {
+      "name": "stored data unchanged after demo (07-demo-plus7-leafy-stage3)",
+      "ok": true,
+      "detail": "plantedAt=2026-11-30T01:30:09.208Z"
+    },
+    {
+      "name": "demo time: stage 4 shown",
+      "ok": true,
+      "detail": "Plant in bloom, 2 weeks old (demo time) | Demo time is on: +17 days (display only)"
+    },
+    {
+      "name": "demo time is labelled on screen",
+      "ok": true,
+      "detail": "Plant in bloom, 2 weeks old (demo time) | Demo time is on: +17 days (display only)"
+    },
+    {
+      "name": "stored data unchanged after demo (08-demo-plus7-more-blooming-stage4)",
+      "ok": true,
+      "detail": "plantedAt=2026-11-30T01:30:09.208Z"
+    },
+    {
+      "name": "stages only ever increased while advancing demo time",
+      "ok": true,
+      "detail": "0>2>3>4"
+    },
+    {
+      "name": "Boo note is marked as demo time",
+      "ok": true,
+      "detail": "(Demo time) Sunny is 2 weeks old."
+    },
+    {
+      "name": "demo chip is visible over the room while demo time is on",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reset returns to real time (chip gone)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "kept find: one record and one private collection entry tagged find",
+      "ok": true,
+      "detail": "[{\"date\":\"2026-11-30\",\"itemId\":\"blank-tape\",\"postId\":\"vhu5qt8oxg\"}][{\"id\":\"vhu5qt8oxg\",\"title\":\"Blank tape\",\"kind\":\"collection\",\"visibility\":\"private\",\"tags\":[\"find\"]}]"
+    },
+    {
+      "name": "kept find: the keep button is gone (once per date)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "placed in the room via the existing setPostObject",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "stored: the find has an object in room.memory",
+      "ok": true,
+      "detail": "{\"id\":\"muvz920t5vy\",\"kind\":\"cassette\",\"postId\":\"vhu5qt8oxg\",\"slot\":\"shelf-2\"}"
+    },
+    {
+      "name": "after reload the home opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after reload: plants and finds are identical (only lastSeen may move)",
+      "ok": true,
+      "detail": "lastSeenMoved=true"
+    },
+    {
+      "name": "after reload: demo time is gone (it was never saved)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after reload: the plant is still there at its real stage",
+      "ok": true,
+      "detail": "stage=0"
+    },
+    {
+      "name": "after reload: today’s find still shows as placed",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "plantedAt never changed through the whole run",
+      "ok": true,
+      "detail": "2026-11-30T01:30:09.208Z"
+    },
+    {
+      "name": "return: ONE true line appears when the stored plant is a stage further than at the last stored visit (simulated timestamps)",
+      "ok": false,
+      "detail": ""
+    }
+  ],
+  "log": [
+    "console.error Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console.error Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console.error Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console.error Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console.error Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "console.error Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "page closed"
+  ]
+}
