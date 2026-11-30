@@ -80,6 +80,27 @@ export class Pool<T extends Closable> {
     return this.entries.size
   }
 
+  /** Closes and forgets one entry even if it is in use (the thing broke). Handles already given out stay harmless. */
+  evict(key: string): void {
+    const e = this.entries.get(key)
+    if (!e) return
+    if (e.timer) clearTimeout(e.timer)
+    e.dead = true
+    this.entries.delete(key)
+    try {
+      e.value?.close()
+    } catch {
+      /* already closed */
+    }
+  }
+
+  /** What a call to `acquire(key)` right now would find: nothing, a build in progress, or a finished one. */
+  state(key: string): 'none' | 'building' | 'ready' {
+    const e = this.entries.get(key)
+    if (!e || e.dead) return 'none'
+    return e.value ? 'ready' : 'building'
+  }
+
   /** Closes everything that nobody is using, now. */
   drain() {
     for (const [key, e] of this.entries) {

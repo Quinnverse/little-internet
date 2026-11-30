@@ -10,6 +10,8 @@
  * Nothing in here touches the camera. Downloading a model is not using the camera.
  */
 
+import { perfEvent } from './perfLog.ts'
+
 declare const __VISION_BASE__: string | undefined
 
 /** Content-hashed directory in production builds (`vision/<release>/`), plain `vision/` in dev. */
@@ -44,9 +46,11 @@ export function loadKit(): Promise<Kit> {
 export function loadFileset() {
   return (fileset ??= (async () => {
     performance.mark('li-engine-start')
+    const t0 = performance.now()
     const [mod] = await Promise.all([loadKit(), warmEngineFiles()])
     const f = await mod.FilesetResolver.forVisionTasks(visionUrl('wasm'))
     performance.mark('li-engine-ready')
+    perfEvent('engine-ready', { ms: Math.round(performance.now() - t0) })
     return f
   })().catch((e) => {
     fileset = null
@@ -62,10 +66,17 @@ async function warmEngineFiles(): Promise<void> {
 
 /** Reads a response to the end and throws the bytes away, so the cache has the file and the page does not hold 14 MB. */
 async function drain(url: string): Promise<void> {
+  const t0 = performance.now()
   const res = await fetch(url)
   const reader = res.body?.getReader()
   if (!reader) return
-  while (!(await reader.read()).done);
+  let bytes = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    bytes += value.byteLength
+  }
+  perfEvent('engine-file', { file: url.split('/').pop(), ms: Math.round(performance.now() - t0), bytes })
 }
 
 /**
@@ -77,6 +88,7 @@ export function loadModel(name: 'hand_landmarker.task' | 'face_landmarker.task')
   if (!p) {
     p = (async () => {
       performance.mark(`li-model-${name}-start`)
+      const t0 = performance.now()
       const res = await fetch(visionUrl(name))
       if (!res.ok || !res.body) throw new Error(`Could not download ${name} (${res.status})`)
       const total = Number(res.headers.get('content-length')) || undefined
@@ -97,6 +109,7 @@ export function loadModel(name: 'hand_landmarker.task' | 'face_landmarker.task')
         at += c.byteLength
       }
       performance.mark(`li-model-${name}-ready`, { detail: { bytes: loaded } })
+      perfEvent('model-download', { file: name, ms: Math.round(performance.now() - t0), bytes: loaded })
       return out
     })().catch((e) => {
       models.delete(name)

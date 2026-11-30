@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { onVisionProgress, type LoadProgress } from '../../perception/assets.ts'
 import { cameraSupported, CameraSession, type CamHint, type CamState } from '../../perception/camera.ts'
+import { handLowPower, handWorkerRequested } from '../../perception/workerFlag.ts'
 import { ContextRouter, type Action, type Mode } from '../../perception/router.ts'
 import type { Hand, PerceptionEvent } from '../../perception/types.ts'
 import { getLang } from '../i18n.ts'
@@ -31,6 +32,8 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
   const lastAction = useRef(0)
   const lastSeen = useRef(0)
   const [debug,setDebug]=useState(false)
+  const [lowPower,setLowPower]=useState(handLowPower)
+  const experiment=handWorkerRequested()
   const [hands,setHands] = useState(true)
   const [face,setFace]=useState(false)
   const [seen, setSeen] = useState('')
@@ -158,6 +161,7 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
       {live && state !== 'asking' && <button class="btn btn-small" aria-expanded={preview} onClick={()=>setPreview(!preview)}>
         {preview ? (zh?'收起画面':'Hide preview') : (zh?'显示画面':'Show preview')}
       </button>}
+      {experiment&&<label><input type="checkbox" checked={lowPower} onChange={e=>{setLowPower(e.currentTarget.checked);session.current?.setLowPower(e.currentTarget.checked)}}/> {zh?'省电模式（降低识别频率）':'Low-power mode (look less often)'}</label>}
       {!live&&<label><input type="checkbox" checked={mirror} onChange={e=>setMirror(e.currentTarget.checked)}/>{zh?'镜像画面':'Mirror preview'}</label>}
       {props.immersive&&!live&&<details><summary>Perception options · 感知设置</summary>
         <label><input type="checkbox" checked={hands} onChange={e=>setHands(e.currentTarget.checked)}/> Hand gestures · 手势</label>
@@ -176,6 +180,7 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
         {hands && count===2 && !edge && !seen && <span>{zh?'两只手都看到了。比心时食指在上、拇指在下，保持片刻。':'Both hands visible. For a heart, touch index tips above the thumbs and hold briefly.'}</span>}
         {seen && <strong>{ta('cam.seen',{what:seen})}</strong>}
         {hint==='dark' && <span>{ta('cam.dark')}</span>}
+        {experiment && (st=>st&&<span class="muted small">{zh?`手部识别：${st.kind==='worker'?'后台线程':'主线程'}${st.fps>0?` · 约 ${st.fps.toFixed(1)}/秒`:''}`:`Hand tracking: ${st.kind==='worker'?'worker':'main thread'}${st.fps>0?` · about ${st.fps.toFixed(1)}/s`:''}`}{st.lowPower?(zh?' · 省电':' · low power'):''}</span>)(session.current?.status())}
       </div>}
       <details class="cam-guide"><summary>{zh?'第一次使用？动作示范':'How to gesture'}</summary>
         {props.mode==='draw' ? (zh?'☝ 移动食指定位。捏合拇指与食指落笔，松开抬笔。':'Point to aim. Pinch thumb and index finger to draw; release to lift.') :
