@@ -1837,3 +1837,24 @@ body:has(.sheet) .boo-say, body:has(.worldmap) .boo-say, body:has(.atelier) .boo
 .home.assist .hotspot .hot-tip { display: block; }
 /* The guided tour speaks; it does not paint a ring around the target. */
 .guide-ring, .guide-halo, .guide-arrow { display: none !important; }
+
+/* ---- Boo's first walk -----------------------------------------------------------
+   A small paper card low on the screen, the way someone stands beside you and talks.
+   It never covers the furniture, it never draws on it, and it goes away by itself
+   once you have touched the last thing. */
+.boo-tour{position:fixed;z-index:6;left:50%;bottom:6.2rem;transform:translateX(-50%);width:min(30rem,90vw);
+  padding:.7rem 1.1rem .8rem;background:#fffaf0;color:#4a3b30;border-radius:1.15rem;
+  box-shadow:0 10px 30px -12px #3a2a1e66,0 1px 0 #fff inset;border:1px solid #eadfc8;text-align:left}
+.boo-tour .bt-who{display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem}
+.boo-tour .bt-name{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#a8916f}
+.boo-tour .bt-dots{display:inline-flex;gap:.22rem}
+.boo-tour .bt-dots i{width:.4rem;height:.4rem;border-radius:50%;background:#e6d8bd}
+.boo-tour .bt-dots i.on{background:#c99a5b}
+.boo-tour .bt-line{margin:0 0 .25rem;font-size:.92rem;line-height:1.55}
+.boo-tour .bt-do{margin:0;font-size:.8rem;color:#a2622f}
+.boo-tour .bt-skip{position:absolute;right:.7rem;top:.55rem;border:0;background:none;color:#b3a189;
+  font-size:.74rem;cursor:pointer;padding:.15rem .3rem}
+.boo-tour .bt-skip:hover{color:#7d6b55}
+.home:has(.scene.is-night) .boo-tour{background:#2b2436;color:#f0e3cc;border-color:#483c58}
+.home:has(.scene.is-night) .boo-tour .bt-do{color:#e0b884}
+@media (max-width:899px){.boo-tour{bottom:5.2rem;width:min(24rem,92vw);padding:.6rem .85rem .7rem}}

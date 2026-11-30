@@ -1,7 +1,8 @@
 import { prefetchVisionWhenIdle } from '../../perception/assets.ts'
 import { FeatureDirectory, Tray, type NavGroup, type NavItem } from './Nav.tsx'
 import { dayPart, formatClock, worldTimeOf } from '../../core/worldclock.ts'
-import {stopAmbient} from './sfx.ts'
+import {stopAmbient, sfx} from './sfx.ts'
+import {TOUR} from '../tourStops.ts'
 import {TapeShelf} from './TapeShelf.tsx'
 import {assetUrl} from './common.tsx'
 import {MemoryWall} from './MemoryWall.tsx'
@@ -150,6 +151,20 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   const [immersed,setImmersed]=useState(false)
   const [tour,setTour]=useState(-1)
   const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1')}catch{}}
+  // The visit is not a card with a Next button: Boo walks the room and waits for your hand at each thing.
+  useEffect(()=>{
+    if(!view||tour<0)return
+    const s=TOUR[tour]; if(!s)return
+    const t=window.setTimeout(()=>{view.focus(s.id);view.say(lang==='zh'?s.zh:s.en,9000)},420)
+    return()=>window.clearTimeout(t)
+  },[tour,view,lang])
+  // First time in the house, Boo simply starts walking.
+  useEffect(()=>{
+    let seen=false; try{seen=!!localStorage.getItem('boo-tour:'+ctx.project.site.slug)}catch{}
+    if(seen||flatMode)return
+    const t=window.setTimeout(()=>setTour(0),1500)
+    return()=>window.clearTimeout(t)
+  },[])
   const [toolsOpen,setToolsOpen]=useState(false)
   const [tray, setTray] = useState<NavGroup['id'] | null>(null)
   const [directory, setDirectory] = useState(false)
@@ -283,6 +298,22 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   }, [view])
 
   const onPick = (id: string) => {
+    // On the first walk, the thing you tapped answers before anything opens.
+    const stop = tour >= 0 ? TOUR[tour] : null
+    if (stop) {
+      if (id !== stop.id) {
+        view?.say(lang === 'zh' ? '先看这个——' + stop.doZh : stop.doEn)
+        return
+      }
+      if (stop.act === 'door') { view?.setDoorOpen(true); window.setTimeout(() => view?.setDoorOpen(false), 1100) }
+      if (stop.act === 'lights') view?.replayLights()
+      if (stop.act === 'boo') view?.pet.nudge()
+      if (stop.sfx) sfx(stop.sfx)
+      view?.say(lang === 'zh' ? stop.praiseZh : stop.praiseEn, 4200)
+      const last = tour + 1 >= TOUR.length
+      window.setTimeout(() => (last ? finishTour() : setTour(tour + 1)), last ? 3000 : 2400)
+      if (stop.quiet) return
+    }
     view?.pet.nudge()
     if (decorating) {
       if (id.startsWith('decor:') || id.startsWith('memory:')) setSelected(id === selected ? null : id)
@@ -479,9 +510,12 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         {caught&&<button class="btn" onClick={()=>{setCaught(false);setHeartLetter(true);open({kind:'people'})}}>♥ {lang==='zh'?'写一封爱心信':'Make a heart letter'}</button>}
       </div>}
       {!!unread&&!panel&&!decorating&&!immersed&&<button class="letter-at-door" onClick={()=>onPick('pet')}>✉ {lang==='zh'?'接过 Boo 的信':'Take the letter from Boo'}</button>}
-      {tour>=0 && !panel && !immersed && !perceive && <aside class="welcome-tour">
-        <strong>{'Boo'}</strong><p>{(lang==='zh'?['我给你留了灯。点一块空地，我们一起走进去。','书桌上有一本空白手账。写下今天想留住的一件小事，也可以只留给自己。','想念朋友时就打开信箱。交换好友码，选一张信纸，写一句话或放一颗爱心。']:['I left the light on. Tap an empty floor tile and walk in with me.','There’s a fresh page on the desk. Write one thing you want to remember. You can keep it private.','Missing someone? Open Letters, exchange friend codes, then send a note or a single heart.'])[tour]}</p>
-        <button class="chip" onClick={()=>tour===2?finishTour():setTour(tour+1)}>{tour===2?(lang==='zh'?'开始探索':'Explore'):(lang==='zh'?'继续':'Next')}</button> <button class="chip" onClick={finishTour}>{lang==='zh'?'自己逛逛':'Skip tour'}</button></aside>}
+      {tour>=0 && !panel && !immersed && !perceive && TOUR[tour] && <aside class="boo-tour" role="region" aria-label="Boo">
+        <div class="bt-who"><span class="bt-dots">{TOUR.map((_,i)=><i class={i<=tour?'on':''}/>)}</span><span class="bt-name">Boo</span></div>
+        <p class="bt-line">{lang==='zh'?TOUR[tour].zh:TOUR[tour].en}</p>
+        <p class="bt-do">{lang==='zh'?TOUR[tour].doZh:TOUR[tour].doEn}</p>
+        <button class="bt-skip" onClick={finishTour}>{lang==='zh'?'我自己逛':'I’ll look around'}</button>
+      </aside>}
       <header class="hud-top">
         <div class="hud-scrim" aria-hidden="true"/>
         <div class={`home-title${quietTitle ? ' is-quiet' : ''}`} hidden={immersed}>
