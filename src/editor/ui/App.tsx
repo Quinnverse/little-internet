@@ -52,6 +52,16 @@ export function App() {
     })
   }
 
+  // The task card can ask to change place (its door job). One listener, so the card never grows its own router.
+  useEffect(() => {
+    const onGo = (e: Event) => {
+      const place = (e as CustomEvent<{ place: 'yard' }>).detail?.place
+      if (place === 'yard') go('yard')
+    }
+    window.addEventListener('li-guide-go', onGo)
+    return () => window.removeEventListener('li-guide-go', onGo)
+  }, [])
+
   const showToast = useCallback((msg: string, kind: 'ok' | 'error' = 'ok') => {
     window.clearTimeout(toastTimer.current)
     setToast((cur) => ({ msg, kind, n: (cur?.n ?? 0) + 1 }))

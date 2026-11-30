@@ -518,7 +518,7 @@ export class RoomView {
     // lands — the screen still opens on its own, a beat later. Nobody taps a diary twice to read their own diary.
     patience = window.setTimeout(() => {
       if (!this.disposed && this.pendingPick === id && sequence === this.pickSequence) open()
-    }, 2400)
+    }, 1500)
     const approach = () => {
       if (sequence !== this.pickSequence) return
       if (!this.useSpot(spot, id, this.findRoot(id) ?? null, open, true)) open()
@@ -1211,7 +1211,11 @@ export class RoomView {
     // Capturing a pointer that the browser no longer knows about throws, and a throw here would leave the press
     // unregistered — no drag, and no tap either. The capture is an optimisation; losing it must not cost the tap.
     try {
-      this.renderer.domElement.setPointerCapture?.(e.pointerId)
+      try {
+        this.renderer.domElement.setPointerCapture?.(e.pointerId)
+      } catch {
+        /* a synthetic pointer (tests, pen lifts off) has no capture slot */
+      }
     } catch {}
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (this.pointers.size === 1) {

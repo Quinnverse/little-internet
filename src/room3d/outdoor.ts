@@ -821,7 +821,11 @@ export class OutdoorView {
     this.wantDist = Math.min(24, Math.max(8, this.wantDist * (1 + Math.sign(e.deltaY) * 0.08)))
   }
   private onDown = (e: PointerEvent) => {
-    this.renderer.domElement.setPointerCapture(e.pointerId)
+    try {
+      this.renderer.domElement.setPointerCapture(e.pointerId)
+    } catch {
+      /* synthetic pointer without a capture slot */
+    }
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (this.pointers.size === 1) this.down = { x: e.clientX, y: e.clientY, t: performance.now(), az: this.az, pitch: this.pitch }
     if (this.pointers.size === 2) {

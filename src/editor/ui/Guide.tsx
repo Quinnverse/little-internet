@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { GUIDE_STEPS, guide, type GuideStep } from '../guide.ts'
+import { GUIDE_DAYS, guide, type GuideStep } from '../guide.ts'
 import { useLang } from '../i18n.ts'
+
+/** Ask the app to change place — the same thing the menu's "Step outside" does. */
+function askGo(place: 'yard') {
+  window.dispatchEvent(new CustomEvent('li-guide-go', { detail: { place } }))
+}
 
 /** Anything the guide can send the player to: a room hotspot, the map button, a dock item. */
 function findTarget(sel: string): HTMLElement | null {
@@ -50,25 +55,29 @@ export function Guide() {
   const [toast, setToast] = useState<{ zh: string; en: string } | null>(null)
   const ringRef = useRef<HTMLDivElement | null>(null)
   const arrowRef = useRef<HTMLButtonElement | null>(null)
-  const lastCount = useRef(guide.index())
+  const lastStamp = useRef(0)
 
   useEffect(() => guide.subscribe(() => setTick((n) => n + 1)), [])
 
   const step: GuideStep | null = guide.step()
+  const day = guide.day()
   const count = guide.index()
-  const total = GUIDE_STEPS.length
+  const total = guide.total()
+  const tomorrow = guide.tomorrow()
+  const allDone = guide.allDone()
 
-  // A finished job deserves a beat of its own.
+  // A finished job deserves a beat of its own — keyed on the moment it was ticked off, so a new day starts quiet.
   useEffect(() => {
-    if (count > lastCount.current) {
-      const justDone = GUIDE_STEPS[count - 1]
-      if (justDone) setToast({ zh: justDone.zh, en: justDone.en })
-      const t = window.setTimeout(() => setToast(null), 3200)
-      lastCount.current = count
-      return () => window.clearTimeout(t)
-    }
-    lastCount.current = count
-  }, [count])
+    const newest = Object.entries(guide.done()).sort((a, b) => b[1] - a[1])[0] as [string, number] | undefined
+    if (!newest) return
+    if (newest[1] === lastStamp.current) return
+    lastStamp.current = newest[1]
+    const justDone = GUIDE_DAYS.flatMap((d) => d.steps).find((s) => s.id === newest[0])
+    if (!justDone) return
+    setToast({ zh: justDone.zh, en: justDone.en })
+    const t = window.setTimeout(() => setToast(null), 3200)
+    return () => window.clearTimeout(t)
+  }, [tick])
 
   // Follow the target every frame; the room moves the hotspots, not the DOM order.
   useEffect(() => {
@@ -79,7 +88,7 @@ export function Guide() {
       const ring = ringRef.current
       const arrow = arrowRef.current
       if (!ring || !arrow) return
-      const el = step ? findTarget(step.target) : null
+      const el = step && !step.go ? findTarget(step.target) : null
       // On a phone every marker at once is a swarm of dots over a small room. The card says one thing, so the room
       // shows one marker; the rest of the furniture is still tappable on the object itself.
       if (marked && marked !== el) marked.removeAttribute('data-guide-on')
@@ -130,9 +139,18 @@ export function Guide() {
       <div class="guide guide-done" role="status">
         <span class="guide-spark">✦</span>
         <div class="guide-done-txt">
-          <b>{t('今天的小事都做完了', 'Nothing left on the list today')}</b>
-          <span>{t('这间屋子从今天起是你的了。想做什么就做什么。', 'The room is yours now. Do whatever you like.')}</span>
+          <b>{allDone ? t('今天的小事都做完了', 'Nothing left on the list today') : t('这一天做完了', 'That is the day done')}</b>
+          <span>
+            {tomorrow
+              ? t(`明天有新的 ${tomorrow.steps.length} 件小事 · ${tomorrow.zh.split('·')[1]?.trim() ?? ''}`, `Tomorrow: ${tomorrow.steps.length} new little jobs`)
+              : t('这间屋子从今天起是你的了。想做什么就做什么。', 'The room is yours now. Do whatever you like.')}
+          </span>
         </div>
+        {tomorrow && (
+          <button type="button" class="guide-go" onClick={() => guide.openNextDay()}>
+            {t('现在就开始', 'Start now')}
+          </button>
+        )}
       </div>
     )
   }
@@ -142,7 +160,7 @@ export function Guide() {
       <div class="guide" data-guide="card" role="status" aria-live="polite">
         <button type="button" class={`guide-head${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}>
           <span class="guide-count">
-            {t('今日的小事', 'TODAY')} <b>{count + 1}</b>
+            <i class="guide-day">{t(`第 ${day.n} 天`, `DAY ${day.n}`)}</i> <b>{count + 1}</b>
             <i>/{total}</i>
           </span>
           <span class="guide-now">{t(step.zh, step.en)}</span>
@@ -156,6 +174,7 @@ export function Guide() {
             type="button"
             class="guide-go"
             onClick={() => {
+              if (step.go) return askGo(step.go)
               const el = findTarget(step.target)
               if (el) poke(el)
               else setOpen(true)
@@ -164,14 +183,14 @@ export function Guide() {
             {t('带我去', 'Take me')} <span aria-hidden="true">→</span>
           </button>
           <div class="guide-dots" aria-hidden="true">
-            {GUIDE_STEPS.map((s, i) => (
+            {day.steps.map((s, i) => (
               <i key={s.id} class={guide.done()[s.id] ? 'on' : i === count ? 'now' : ''} />
             ))}
           </div>
         </div>
         {open && (
           <ol class="guide-list">
-            {GUIDE_STEPS.map((s, i) => {
+            {day.steps.map((s, i) => {
               const ok = !!guide.done()[s.id]
               return (
                 <li key={s.id} class={ok ? 'is-done' : i === count ? 'is-now' : ''}>
@@ -182,6 +201,7 @@ export function Guide() {
                       type="button"
                       class="guide-mini"
                       onClick={() => {
+                        if (s.go) return askGo(s.go)
                         const el = findTarget(s.target)
                         if (el) poke(el)
                       }}
