@@ -192,13 +192,26 @@ class Run {
 async function toDemo(page) {
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
   await page.locator('.arrival-card').waitFor({ timeout: 25000 })
-  await wait(1200)
-  await page.locator('.arrival-link').first().click({ noWaitAfter: true })
-  await page.locator('.setup').waitFor({ timeout: 15000 })
+  await wait(2200) // the card finishes its entrance first; clicking mid-animation lands on nothing
+  // A person knocks again if the door does not open. Same real click, just not given up on after one try.
+  for (let i = 0; i < 3; i++) {
+    const link = page.locator('.arrival-link').first()
+    if (await link.count()) await link.click({ noWaitAfter: true, timeout: 5000 }).catch(() => {})
+    const up = await page.locator('.setup').waitFor({ timeout: 8000 }).then(() => true).catch(() => false)
+    if (up) break
+    await wait(900)
+  }
+  await page.locator('.setup').waitFor({ timeout: 10000 })
   await page.getByRole('button', { name: /Try a demo home/i }).click({ timeout: 8000 })
+  await wait(700)
   // The demo list animates in, so Playwright's stability check never settles; a person can click it fine.
-  await page.getByRole('button', { name: /The Book Nook/i }).click({ timeout: 8000, force: true })
-  await page.locator('.home .scene canvas').waitFor({ timeout: 20000 })
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: /The Book Nook/i }).first().click({ timeout: 8000, force: true }).catch(() => {})
+    const up = await page.locator('.home .scene canvas').waitFor({ timeout: 20000 }).then(() => true).catch(() => false)
+    if (up) break
+    await wait(1200)
+  }
+  await page.locator('.home .scene canvas').waitFor({ timeout: 30000 })
   await wait(2600)
 }
 
@@ -616,6 +629,61 @@ const scenarios = [
       }
       await run.shot('mirror-or-settings')
       await run.close()
+    },
+  },
+  {
+    id: '17-guide',
+    size: DESKTOP,
+    steps: 7,
+    async run(p, run) {
+      await toDemo(p)
+      await skipTour(p)
+      await caption(p, "Today's little jobs · one at a time", 1, 7)
+      const card = p.locator('.guide')
+      const shown = await card.isVisible().catch(() => false)
+      run.mark(shown ? 'pass' : 'fail', `quest card visible: ${shown}`)
+      await run.shot('quest-card')
+      await caption(p, 'It points at the thing it means', 2, 7)
+      const ringOn = await p.locator('.guide-ring').evaluate((e) => getComputedStyle(e).opacity).catch(() => '0')
+      run.mark(Number(ringOn) > 0.5 ? 'pass' : 'fail', `ring on the target: opacity ${ringOn}`)
+      await run.shot('ring')
+      await caption(p, 'Take me there', 3, 7)
+      await run.click(p.locator('.guide-go'), 'take me')
+      const opened = await p.locator('.sheet').first().waitFor({ state: 'visible', timeout: 9000 }).then(() => true).catch(() => false)
+      run.mark(opened ? 'pass' : 'fail', `panel opened from the card: ${opened}`)
+      await run.shot('panel-from-card')
+      await caption(p, 'The job is done, the next one appears', 4, 7)
+      const advanced = await p.locator('.guide-now').first().innerText().catch(() => '')
+      run.mark(advanced && !/light|window/i.test(advanced) ? 'pass' : 'fail', `next objective: ${advanced}`)
+      await run.shot('next-job')
+      await p.keyboard.press('Escape')
+      await wait(900)
+      await caption(p, 'Every job in the day, with the finished ones crossed out', 5, 7)
+      await p.locator('.guide-head').click().catch(() => {})
+      await wait(500)
+      const listShown = await p.locator('.guide-list').isVisible().catch(() => false)
+      run.mark(listShown ? 'pass' : 'fail', `checklist opens: ${listShown}`)
+      await run.shot('checklist')
+      await caption(p, 'The end of the list', 6, 7)
+      await p.evaluate(() => {
+        const raw = ['window', 'diary', 'pet', 'outside', 'map']
+        localStorage.setItem('li-guide-v1', JSON.stringify(Object.fromEntries(raw.map((k, i) => [k, Date.now() + i]))))
+        location.reload()
+      })
+      await p.locator('.home .scene canvas').waitFor({ timeout: 25000 }).catch(() => {})
+      await wait(2600)
+      const done = await p.locator('.guide-done').isVisible().catch(() => false)
+      run.mark(done ? 'pass' : 'fail', `finished card: ${done}`)
+      await run.shot('all-done')
+      await caption(p, 'Start the day again from the menu', 7, 7)
+      await p.locator('.dock-btn').filter({ hasText: /World|世界/ }).first().click({ timeout: 6000 }).catch(() => {})
+      await wait(700)
+      const again = p.locator('.tray button, .tray a, .tray [role="menuitem"]').filter({ hasText: /Start the day again|重新来一遍/ }).first()
+      await again.click({ timeout: 6000 }).catch(() => {})
+      await wait(900)
+      const back = await p.locator('.guide-now').first().isVisible().catch(() => false)
+      run.mark(back ? 'pass' : 'fail', `list reset: ${back}`)
+      await run.shot('reset')
     },
   },
 ]

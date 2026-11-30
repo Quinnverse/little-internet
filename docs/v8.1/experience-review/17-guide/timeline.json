@@ -1,0 +1,104 @@
+{
+  "id": "17-guide",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "recordedAt": "2026-11-30T14:03:11.632Z",
+  "durationSec": 153.16666666666666,
+  "completed": true,
+  "errors": [],
+  "ffmpegH264": false,
+  "events": [
+    {
+      "at": 70.31,
+      "kind": "pass",
+      "note": "quest card visible: true"
+    },
+    {
+      "at": 75.54,
+      "kind": "shot",
+      "note": "quest-card",
+      "file": "01-quest-card.png"
+    },
+    {
+      "at": 76.74,
+      "kind": "pass",
+      "note": "ring on the target: opacity 1"
+    },
+    {
+      "at": 78.88,
+      "kind": "shot",
+      "note": "ring",
+      "file": "02-ring.png"
+    },
+    {
+      "at": 93.67,
+      "kind": "action",
+      "note": "take me",
+      "x": 84,
+      "y": 191
+    },
+    {
+      "at": 96.68,
+      "kind": "pass",
+      "note": "panel opened from the card: true"
+    },
+    {
+      "at": 100.3,
+      "kind": "shot",
+      "note": "panel-from-card",
+      "file": "03-panel-from-card.png"
+    },
+    {
+      "at": 100.31,
+      "kind": "pass",
+      "note": "next objective: Write one line at the desk"
+    },
+    {
+      "at": 104.11,
+      "kind": "shot",
+      "note": "next-job",
+      "file": "04-next-job.png"
+    },
+    {
+      "at": 107.23,
+      "kind": "pass",
+      "note": "checklist opens: true"
+    },
+    {
+      "at": 108.55,
+      "kind": "shot",
+      "note": "checklist",
+      "file": "05-checklist.png"
+    },
+    {
+      "at": 136.94,
+      "kind": "pass",
+      "note": "finished card: true"
+    },
+    {
+      "at": 141.03,
+      "kind": "shot",
+      "note": "all-done",
+      "file": "06-all-done.png"
+    },
+    {
+      "at": 151.17,
+      "kind": "pass",
+      "note": "list reset: true"
+    },
+    {
+      "at": 153.27,
+      "kind": "shot",
+      "note": "reset",
+      "file": "07-reset.png"
+    },
+    {
+      "at": 294.44,
+      "kind": "end",
+      "note": "scenario completed",
+      "errors": 0
+    }
+  ]
+}

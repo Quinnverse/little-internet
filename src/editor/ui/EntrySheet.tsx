@@ -269,9 +269,22 @@ function KindField(props: { def: FieldDef; value: string; onChange: (v: string) 
         <span>{label}</span>
       </label>
     )
+  // A blank line on a page reads as "nothing goes here" unless it says what it is waiting for.
+  const hint = PLACEHOLDER[def.key]
   return (
     <Field label={label}>
-      <input value={value} maxLength={200} onInput={(e) => props.onChange(e.currentTarget.value)} />
+      <input
+        value={value}
+        maxLength={200}
+        placeholder={hint ? archiveLabel(hint, lang) : undefined}
+        onInput={(e) => props.onChange(e.currentTarget.value)}
+      />
     </Field>
   )
+}
+
+const PLACEHOLDER: Record<string, string> = {
+  mood: 'p.mood',
+  weather: 'p.weather',
+  title: 'p.title',
 }
