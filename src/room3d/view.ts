@@ -50,6 +50,7 @@ import { ROOM_PERSON_HEIGHT, type PersonId } from './people.ts'
 import { box } from './materials.ts'
 import { Pet, type PetState } from './pet.ts'
 import { SLOT_POSES } from './slots.ts'
+import { buildGrowthPlant } from '../growth/plant3d.ts' // growth
 
 export type HomeData = {
   period?: string; lampsOn?:boolean; lightTrigger?:string
@@ -65,6 +66,9 @@ export type HomeData = {
   memory: { id: string; kind: MemoryKind; slot: string; title: string; thumbUrl?: string }[]
   welcome: boolean
   pet: { enabled: boolean; name: string; color: string }
+  /** growth: stage 0..4 and species of the owner's plant; the first 'plant' decor is drawn at that stage. Undefined = the usual plant. */
+  plantStage?: number
+  plantSpecies?: string
 }
 
 export type ViewOptions = {
@@ -597,6 +601,7 @@ export class RoomView {
     disposeTree(this.dynamic)
     this.dynamic.clear()
     this.objects.clear()
+    let plantDrawn = false // growth
     for (const d of data.decor) {
       const g = new THREE.Group()
       g.add(this.kitUsed ? kitDecor(d.kind, this.ctx) : buildDecor(d.kind, this.ctx))
@@ -606,6 +611,7 @@ export class RoomView {
         calmPalette(g, 0.7)
         addContactShadows(g)
       }
+      if (!plantDrawn && d.kind === 'plant' && data.plantStage !== undefined) { plantDrawn = true; g.clear(); g.add(buildGrowthPlant(data.plantStage, data.plantSpecies)) } // growth
       const fc = footprintCentre(d)
       g.position.set(fc.x, 0, fc.z)
       g.rotation.y = (d.rot * Math.PI) / 2

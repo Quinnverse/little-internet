@@ -146,6 +146,12 @@ describe('Boo\u2019s note is true to the stored state', () => {
       for (const c of noteCandidates(s, planted + i * D, lang)) expect(c.text).not.toMatch(bad)
     }
   })
+  it('in demo time Boo never talks about today\u2019s find (finds follow the real date)', () => {
+    for (let i = 0; i < 60; i++) {
+      const line = noteFor(state(), planted + i * D, 'en', { demo: true })
+      expect(line).not.toMatch(/find|kept today/i)
+    }
+  })
   it('in demo time every line says so and the away line (which needs the real clock) is never used', () => {
     const seen = new Date(planted + 1 * H).toISOString()
     const line = noteFor(state({ lastSeen: seen }), planted + 10 * D, 'en', { demo: true })

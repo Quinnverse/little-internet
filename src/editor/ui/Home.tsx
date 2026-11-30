@@ -44,6 +44,7 @@ import { RememberGame } from './RememberGame.tsx'
 import { PEOPLE_ON, PeopleSheet } from './PeopleSheet.tsx'
 import {CameraControl} from './CameraControl.tsx'
 import { flushOutbox, inbox as fetchInbox } from '../people.ts'
+import { GrowthHome, GrowthSheet, usePlantStage } from '../../growth/GrowthSheet.tsx' // growth
 
 type Panel =
   | null
@@ -68,6 +69,7 @@ type Panel =
   | { kind: 'fog' } // gesture: fog glass
   | { kind: 'heart' } // gesture: heart keepsake
   | { kind: 'people' }
+  | { kind: 'garden' } // growth
 
 const ASSIST_KEY = 'li-assist'
 const assistPref = () => {
@@ -201,7 +203,8 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       window.clearInterval(id)
     }
   }, [ctx.project.site.slug, view])
-  const data = useMemo(() => toHomeData(ctx.project), [ctx.project])
+  const plantNow = usePlantStage(ctx.project) // growth
+  const data = useMemo(() => ({ ...toHomeData(ctx.project), plantStage: plantNow?.stage, plantSpecies: plantNow?.species }), [ctx.project, plantNow?.stage, plantNow?.species]) // growth
   const history = useRef<Project[]>([])
   const [undoable, setUndoable] = useState(0)
 
@@ -259,6 +262,8 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       if (post) open({ kind: 'entry', post }, id)
       return
     }
+    // growth: tapping the plant in the room opens the garden when a plant has been planted
+    if (id.startsWith('decor:') && ctx.project.privateHome?.growth?.plants.length && id === 'decor:' + ctx.project.room.decor.find((d) => d.kind === 'plant')?.id) return open({ kind: 'garden' })
     switch (id) {
       case 'light-sign':view?.replayLights();return
       case 'diary':
@@ -390,6 +395,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         { id: 'records', icon: 'play', en: 'Records', zh: '唱片', hintEn: 'Put a record on the player', hintZh: '放一张唱片', run: goto(() => open({ kind: 'records' })) },
         { id: 'tapes', icon: 'cassette', en: 'Tapes', zh: '录像带', hintEn: 'Videos you keep', hintZh: '你收藏的视频', run: goto(() => open({ kind: 'cinema' })) },
         { id: 'calendar', icon: 'note', en: 'Calendar and moments', zh: '日历与时刻', hintEn: 'Days worth keeping, and ceremonies for them', hintZh: '值得记住的日子，和为它们准备的仪式', run: goto(() => open({ kind: 'calendar' })) },
+        { id: 'garden', icon: 'plant', en: 'Little garden', zh: '小花园', hintEn: 'Plant a seed, find something small each day', hintZh: '种一颗种子，每天找到一点小东西', run: goto(() => open({ kind: 'garden' })) }, // growth
         { id: 'game', icon: 'star', en: 'Remember When', zh: '还记得吗', hintEn: 'A small game made from your own entries', hintZh: '用你自己的记录玩的小游戏', run: goto(() => open({ kind: 'game' })) },
       ],
     },
@@ -576,6 +582,8 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       {immersed&&view&&<div class="photo-tools"><select aria-label="Photo aspect ratio" value={aspect} onChange={e=>setAspect(+e.currentTarget.value)}><option value="1">1∶1</option><option value="1.5">3∶2</option><option value={16/9}>16∶9</option></select><button onClick={()=>{const a=document.createElement('a');a.download='little-internet-home.jpg';a.href=view.capturePhoto(aspect);a.click()}}>{lang==='zh'?'保存照片':'Download photo'}</button><button onClick={keepRoomPhoto}>{lang==='zh'?'收入相册':'Keep in album'}</button></div>}
       {momentInvite && !panel && <button class="gift-invite moment-invite" onClick={() => { const m = ctx.project.privateHome?.moments?.find((x) => x.id === momentInvite); try { localStorage.setItem('li-moment-seen:' + momentInvite, '1') } catch {} setMomentInvite(null); if (m) setPanel({ kind: 'moment-play', moment: m }) }}><span class="gi-k">today</span><b>{lang==='zh'?'有人为今天准备了一点东西':'Someone prepared something for today'}</b><span class="gi-a">{lang==='zh'?'去看看':'see it'} →</span></button>}
       {!panel&&<WelcomeBack ctx={ctx}/>}
+      <GrowthHome ctx={ctx} hidden={!!panel}/>{/* growth */}
+      {panel?.kind==='garden'&&<GrowthSheet ctx={ctx} close={close}/>}{/* growth */}
       {panel?.kind==='mirror'&&<LazyMirror ctx={ctx} onClose={close}/>}
       {giftInvite&&!panel&&<button class="gift-invite" onClick={()=>{setGiftInvite(false);setPanel({kind:'gift'})}}><span class="gi-k">{lang==='zh'?'来自这间屋子':'from the house'}</span><b>{lang==='zh'?'屋子在门口放了点东西':'The house left something at the door'}</b><span class="gi-a">{lang==='zh'?'拆开':'open'} →</span></button>}
       {previewing && <Preview direct onDecorate={()=>{setPreviewing(false);setAtelier(true)}} project={ctx.project} design={previewing} onClose={() => setPreviewing(false)} />}
