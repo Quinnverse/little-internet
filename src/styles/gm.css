@@ -178,3 +178,21 @@
 .directory-item:hover, .directory-item:focus-visible { background: var(--gm-card-hover); border-color: var(--gm-line); color: var(--gm-ink); }
 .lang-float, .round.lang-float { background: var(--gm-glass); color: var(--gm-ink); border: 1px solid var(--gm-line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .lang-float:hover { background: rgba(60, 46, 82, .85); }
+
+/* ---------- bare buttons inside a panel ----------
+   Several panels lay out plain <button>s (the window's light choices, the computer's list) and relied on
+   the browser's default button face: grey, with the panel's cream text on top, so the label disappeared.
+   Give them the same chip the rest of the game uses. `:where()` keeps specificity at zero so any panel
+   that styles its own buttons still wins. */
+.skin-game :where(.choice-row, .choice-grid, .row) button:not(.btn):not(.icon-btn):not(.chip):not(.round) {
+  border: 1px solid var(--gm-line); border-radius: 999px; background: var(--gm-card); color: var(--gm-ink);
+  padding: 7px 14px; min-height: 38px; font-size: .86rem; font-weight: 600;
+  transition: background .16s ease, border-color .16s ease, transform .12s ease;
+}
+.skin-game :where(.choice-row, .choice-grid, .row) button:not(.btn):not(.icon-btn):not(.chip):not(.round):hover {
+  background: var(--gm-card-hover); border-color: rgba(255, 210, 122, .45);
+}
+.skin-game :where(.choice-row, .choice-grid, .row) button:not(.btn):not(.icon-btn):not(.chip):not(.round):active { transform: translateY(1px); }
+.skin-game :where(.choice-row, .choice-grid, .row) button[aria-pressed='true']:not(.btn):not(.icon-btn):not(.chip) {
+  background: var(--accent-soft); border-color: var(--gm-warm); color: var(--gm-warm);
+}

@@ -268,7 +268,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           <span class={`presence presence-${status}`}><i aria-hidden="true" /> {line}</span>
         </div>
         <div class="place-actions">
-          <button type="button" class="round" onClick={props.onMap} aria-label={zh ? '世界地图' : 'World map'}><Icon name="globe" size={20} /></button>
+          <button type="button" class="round" data-guide="map" onClick={props.onMap} aria-label={zh ? '世界地图' : 'World map'}><Icon name="globe" size={20} /></button>
           <button type="button" class="round" onClick={() => props.onGo('plaza')} aria-label={zh ? '回广场' : 'Back to the plaza'}><Icon name="door" size={20} /></button>
         </div>
       </header>

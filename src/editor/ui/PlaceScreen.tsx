@@ -160,7 +160,7 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
           {def.presence && <PresenceLine status={status} count={count} zh={zh} onPeople={() => setPeople(!people)} />}
         </div>
         <div class="place-actions">
-          <button type="button" class="round" onClick={props.onMap} aria-label={zh ? '世界地图' : 'World map'}><Icon name="globe" size={20} /></button>
+          <button type="button" class="round" data-guide="map" onClick={props.onMap} aria-label={zh ? '世界地图' : 'World map'}><Icon name="globe" size={20} /></button>
           <button type="button" class="round" onClick={() => props.onGo('home')} aria-label={zh ? '回家' : 'Go home'}><Icon name="home" size={20} /></button>
         </div>
       </header>

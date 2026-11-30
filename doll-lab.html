@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#2b2420;font-family:Georgia,serif;color:#f2e5cf}
+.grid{display:grid;grid-template-columns:repeat(4,300px);gap:10px;padding:12px}
+figure{margin:0;background:#332b26;border-radius:10px;overflow:hidden}
+figcaption{font-size:12px;padding:5px 8px;color:#e5cfae}
+</style></head><body><div class="grid" id="grid"></div>
+<script type="module">
+import * as THREE from 'three'
+import { buildDoll } from '/src/room3d/doll.ts'
+const grid = document.getElementById('grid')
+function frame(label){ const f=document.createElement('figure'); const c=document.createElement('figcaption'); c.textContent=label; f.append(c); grid.append(f); return f }
+function scene(bg='#3a3029'){ const s=new THREE.Scene(); s.background=new THREE.Color(bg)
+  s.add(new THREE.HemisphereLight('#ffe9c4','#4a3728',1.15))
+  const k=new THREE.DirectionalLight('#ffe3b3',2.2); k.position.set(-2.4,4,2.6); s.add(k)
+  const rim=new THREE.DirectionalLight('#ffb877',.8); rim.position.set(2.5,1.6,-3); s.add(rim); return s }
+function shot(f, yaw, camY=0.85, lookY=0.62, dist=2.1, look='moss'){
+  const r=new THREE.WebGLRenderer({antialias:true}); r.setSize(300,420); r.setPixelRatio(2)
+  f.append(r.domElement)
+  const s=scene(); const d=buildDoll(look); d.root.rotation.y=yaw; s.add(d.root)
+  const cam=new THREE.PerspectiveCamera(28,300/420,.1,60); cam.position.set(-0.15,camY,dist); cam.lookAt(0,lookY,0)
+  r.render(s,cam)
+  const still=document.createElement('canvas'); still.width=r.domElement.width; still.height=r.domElement.height
+  still.getContext('2d').drawImage(r.domElement,0,0); r.domElement.replaceWith(still)
+}
+const views=[['front',0.16,0.86,0.60,2.05],['3/4',0.75,0.86,0.60,2.05],['side',Math.PI/2+0.08,0.86,0.60,2.05],['back',Math.PI,0.86,0.60,2.05],
+ ['head front',0.12,0.99,0.90,1.42],['head 3/4',0.72,0.99,0.90,1.42],['head side',Math.PI/2,0.99,0.90,1.42],['head back',Math.PI,0.99,0.90,1.42]]
+for (const [label,yaw,camY,lookY,dist] of views) shot(frame(label),yaw,camY,lookY,dist)
+window.__ready=true
+</script></body></html>

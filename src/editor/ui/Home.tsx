@@ -36,6 +36,7 @@ import { Website } from './Website.tsx'
 import { WebAtelier } from './atelier/WebAtelier.tsx'
 import { ComputerSheet, DoorSheet, MoveSheet, republish, WalkSheet, type ComputerChoice } from './Neighbourhood.tsx'
 import { ta } from '../i18nAtelier.ts'
+import { guide } from '../guide.ts'
 import { tg as tgg } from '../i18nGesture.ts' // gesture
 import { hasKey, savedServer, siteStatus, siteUrl } from '../publish.ts'
 
@@ -147,7 +148,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   const [inspect,setInspect]=useState(false)
   useEffect(()=>{if(view)view.inspect=inspect && !decorating},[inspect,view,decorating])
   const [immersed,setImmersed]=useState(false)
-  const [tour,setTour]=useState(()=>{try{return localStorage.getItem('boo-tour:'+ctx.project.site.slug)?-1:0}catch{return -1}})
+  const [tour,setTour]=useState(-1)
   const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1')}catch{}}
   const [toolsOpen,setToolsOpen]=useState(false)
   const [tray, setTray] = useState<NavGroup['id'] | null>(null)
@@ -249,6 +250,15 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
     if (spot) view?.pet.attend(spot, 12)
     setPanel(p)
   }
+
+  // The quest card follows what you actually open, not what you click.
+  useEffect(() => {
+    switch (panel?.kind) {
+      case 'light': return guide.complete('window')
+      case 'entry': return guide.complete('diary')
+      case 'pet': case 'people': return guide.complete('pet')
+    }
+  }, [panel?.kind])
 
   const onPick = (id: string) => {
     view?.pet.nudge()
@@ -409,7 +419,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         { id: 'door', icon: 'door', en: 'The front door', zh: '前门', hintEn: 'Who can come in, and closing the door', hintZh: '谁可以进来，以及关上门', run: goto(() => onPick('door')) },
         { id: 'move', icon: 'download', en: 'Move my home', zh: '带走我的家', hintEn: 'Download your website or a private backup', hintZh: '下载网站或私人备份', run: goto(() => open({ kind: 'move' })) },
         { id: 'settings', icon: 'gear', en: 'Settings', zh: '设置', hintEn: 'Light, name, Boo, this device', hintZh: '灯光、门牌、Boo、本机', run: goto(() => open({ kind: 'settings' })) },
-        { id: 'tour', icon: 'eye', en: 'Tour with Boo', zh: '跟 Boo 逛逛', hintEn: 'Replay the short walk-through', hintZh: '重新看一遍简短引导', run: goto(() => setTour(0)) },
+        { id: 'tour', icon: 'eye', en: 'Start the day again', zh: '重新来一遍小事', hintEn: 'Reset today\'s little list in the corner', hintZh: '把角落里的「今日的小事」重新开始', run: goto(() => guide.reset()) },
       ],
     },
   ]
