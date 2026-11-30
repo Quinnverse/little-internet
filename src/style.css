@@ -1858,3 +1858,11 @@ body:has(.sheet) .boo-say, body:has(.worldmap) .boo-say, body:has(.atelier) .boo
 .home:has(.scene.is-night) .boo-tour{background:#2b2436;color:#f0e3cc;border-color:#483c58}
 .home:has(.scene.is-night) .boo-tour .bt-do{color:#e0b884}
 @media (max-width:899px){.boo-tour{bottom:5.2rem;width:min(24rem,92vw);padding:.6rem .85rem .7rem}}
+
+/* today's moment keeps the old door-note look under its own name */
+.moment-invite{position:absolute;left:50%;transform:translateX(-50%);bottom:1rem;z-index:9;display:flex;align-items:center;gap:.6rem;
+  padding:.6rem .95rem;border:1px solid #e8d9bf;border-radius:999px;background:#fffaf0;color:#4a3b30;cursor:pointer;
+  box-shadow:0 10px 26px -14px #3a2a1e88}
+.moment-invite .gi-k{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:#b08a55}
+.moment-invite b{font-weight:500;font-size:.86rem}
+.moment-invite .gi-a{font-size:.8rem;color:#a2622f}
