@@ -209,6 +209,11 @@ export class RoomView {
   /** Where the overview looks; a phone lifts it, so the room sits in the hand rather than at the top of the screen. */
   private baseTgt = TARGET.clone()
   private basePol = 1.19
+  /** Boo's line, said in the room itself: a paper bubble anchored over the ghost, not another panel. */
+  private sayEl: HTMLDivElement | null = null
+  private sayText: HTMLSpanElement | null = null
+  private sayTail: HTMLSpanElement | null = null
+  private sayUntil = 0
   private pointers = new Map<number, { x: number; y: number }>()
   private pinch = 0
   private downAt = { x: 0, y: 0, t: 0 }
@@ -252,6 +257,32 @@ export class RoomView {
     el.setAttribute('aria-hidden', 'true')
     opts.container.prepend(el)
     this.hotLayer = opts.container
+    // The caption over Boo is styled inline on purpose. A class-based bubble sat in the layer tree without ever
+    // being painted over the WebGL canvas; the same box written straight onto the element's style does paint, and a
+    // line of dialogue is not worth a browser bug hunt every time the CSS is touched.
+    this.sayEl = document.createElement('div')
+    this.sayEl.className = 'boo-say'
+    this.sayEl.setAttribute('role', 'status')
+    this.sayEl.setAttribute('aria-live', 'polite')
+    this.sayEl.style.cssText = [
+      'position:fixed', 'left:0', 'top:0', 'z-index:85', 'max-width:min(230px,62vw)',
+      'padding:9px 13px 10px', 'border-radius:14px', 'background:#fffaf0', 'border:1px solid #d9c39c',
+      'color:#453727', 'font-size:12.6px', 'line-height:1.5', 'letter-spacing:.1px', 'text-align:left',
+      'box-shadow:0 10px 22px rgba(48,30,14,.26), inset 0 1px 0 #fff', 'pointer-events:none',
+      'opacity:0', 'transition:opacity .18s ease', 'white-space:pre-wrap',
+    ].join(';')
+    const tail = document.createElement('span')
+    tail.style.cssText = [
+      'position:absolute', 'left:50%', 'bottom:-6px', 'width:11px', 'height:11px', 'background:#fffaf0',
+      'border-right:1px solid #d9c39c', 'border-bottom:1px solid #d9c39c', 'border-radius:0 0 3px 0',
+      'transform:translateX(-50%) rotate(45deg)', 'transition:left .18s ease',
+    ].join(';')
+    const txt = document.createElement('span')
+    txt.className = 'boo-say-txt'
+    this.sayText = txt
+    this.sayEl.append(txt, tail)
+    this.sayTail = tail
+    document.body.appendChild(this.sayEl)
 
     this.scene.add(this.root, this.dynamic, this.hemi, this.bounce, this.ambient, this.sun, this.sun.target, this.fill, this.rim, this.rim.target)
     this.sun.position.set(8, 9, -8)
@@ -789,6 +820,63 @@ export class RoomView {
     }
   }
   private glowing: string | null = null
+
+  /**
+   * Let Boo say one short line where it stands. The bubble follows the ghost like a thought balloon, so the room
+   * explains itself in the room's own voice instead of in a corner of the HUD.
+   */
+  say(text: string, ms = 6500) {
+    const el = this.sayEl
+    if (!el || !text) return
+    if (this.sayText) this.sayText.textContent = text
+    el.style.opacity = '1'
+    this.sayUntil = performance.now() + ms
+    // Re-anchor at once: the first frame of a bubble should already sit over the ghost, not slide in from 0,0.
+    this.updateSay(performance.now())
+  }
+
+  private updateSay(now: number) {
+    const el = this.sayEl
+    if (!el) return
+    if (!this.sayUntil) return
+    if (now > this.sayUntil) {
+      el.style.opacity = '0'
+      this.sayUntil = 0
+      return
+    }
+    const w = this.renderer.domElement.clientWidth
+    const h = this.renderer.domElement.clientHeight
+    const cam = this.hotCam
+    cam.fov = this.camera.fov
+    cam.aspect = this.camera.aspect
+    cam.near = this.camera.near
+    cam.far = this.camera.far
+    const c = this.cam.cur
+    const az = c.az + this.cam.shiftAngle
+    const sp = Math.sin(c.pol)
+    const r = Math.max(0.5, this.camera.position.distanceTo(this.tgt))
+    cam.position.set(this.tgt.x + r * sp * Math.sin(az), this.tgt.y + r * Math.cos(c.pol), this.tgt.z + r * sp * Math.cos(az))
+    cam.lookAt(this.tgt)
+    cam.updateMatrixWorld()
+    cam.updateProjectionMatrix()
+    const p = new THREE.Vector3(this.pet.group.position.x, this.pet.group.position.y + 0.56, this.pet.group.position.z).project(cam)
+    // The bubble lives on the document, not in the room's layer: a WebGL canvas and a DOM caption are two different
+    // stacks. It is placed with plain left/top — a transform on a fixed element over the canvas does not always paint.
+    const box = this.opts.container.getBoundingClientRect()
+    const x = box.left + ((p.x + 1) / 2) * w
+    const y = box.top + ((1 - p.y) / 2) * h
+    const bw = el.offsetWidth || 200
+    const bh = el.offsetHeight || 44
+    // Keep the balloon inside the room and above the ghost: nudged in from an edge, its tail leans back toward Boo.
+    const cx = Math.max(box.left + bw / 2 + 6, Math.min(box.left + w - bw / 2 - 6, x))
+    const cy = Math.max(box.top + 74, y - bh - 12)
+    el.style.left = `${Math.round(cx - bw / 2)}px`
+    el.style.top = `${Math.round(cy)}px`
+    if (this.sayTail) {
+      const lean = Math.max(-bw / 2 + 18, Math.min(bw / 2 - 18, x - cx))
+      this.sayTail.style.left = `calc(50% + ${Math.round(lean)}px)`
+    }
+  }
 
   private updateHotspots() {
     if (!this.hots.length) return
@@ -1929,6 +2017,7 @@ export class RoomView {
       this.fill.intensity = near * near * (this.nightMix > 0.5 ? 0.5 : 0.75)
       this.fill.position.copy(this.camera.position)
     }
+    this.updateSay(now)
     if (animated || this.dirty || camChanged || fading || lightChanged) {
       // The sun and furniture stay put. Reuse the depth map between pet animation samples.
       if (this.dirty || fading || lightChanged || (animated && now - this.lastShadowUpdate >= 125)) {
@@ -1944,6 +2033,7 @@ export class RoomView {
   dispose() {
     this.disposed = true
     cancelAnimationFrame(this.raf)
+    this.sayEl?.remove()
     this.ro.disconnect()
     this.io.disconnect()
     document.removeEventListener('visibilitychange', this.onVis)

@@ -66,6 +66,19 @@ export function Guide() {
   const tomorrow = guide.tomorrow()
   const allDone = guide.allDone()
 
+  // The card introduces the job; Boo says it out loud in the room, one line, once per job. A player who ignores the
+  // corner of the screen still hears the room speak, and the voice comes from the thing that is doing the talking.
+  const lastSaid = useRef<string>('')
+  useEffect(() => {
+    const line = step ? (lang === 'zh' ? step.sayZh : step.sayEn) : null
+    const key = step ? `${day.n}:${step.id}` : ''
+    if (!line || key === lastSaid.current) return
+    lastSaid.current = key
+    // Wait for the room to be on screen: a line said over a loading canvas belongs to nobody.
+    const t = window.setTimeout(() => window.dispatchEvent(new CustomEvent('li-guide-say', { detail: { text: line } })), 900)
+    return () => window.clearTimeout(t)
+  }, [step?.id, day.n, lang])
+
   // A finished job deserves a beat of its own — keyed on the moment it was ticked off, so a new day starts quiet.
   useEffect(() => {
     const newest = Object.entries(guide.done()).sort((a, b) => b[1] - a[1])[0] as [string, number] | undefined
