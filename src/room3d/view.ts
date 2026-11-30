@@ -742,8 +742,33 @@ export class RoomView {
       el.setAttribute('aria-label', this.opts.label(id))
       el.innerHTML = `<span class="hot-dot">${this.opts.icon?.(id) ?? ''}</span><span class="hot-tip"></span>`
       ;(el.querySelector('.hot-tip') as HTMLElement).textContent = this.opts.label(id)
+      // A marker is a button, so a drag starting on one never reaches the canvas and the room refuses to turn.
+      // The marker hands the pointer to the camera, and swallows the click once the player was actually turning.
+      let downAt = { x: 0, y: 0 }
+      let dragged = false
+      el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return
+        downAt = { x: e.clientX, y: e.clientY }
+        dragged = false
+        this.onDown(e)
+      })
+      el.addEventListener('pointermove', (e) => {
+        if (!this.pointers.has(e.pointerId)) return
+        if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) dragged = true
+        this.onMove(e)
+      })
+      const release = (e: PointerEvent) => {
+        if (!this.pointers.has(e.pointerId)) return
+        this.onUp(e)
+      }
+      el.addEventListener('pointerup', release)
+      el.addEventListener('pointercancel', release)
       el.addEventListener('click', (e) => {
         e.stopPropagation()
+        if (dragged) {
+          dragged = false
+          return
+        }
         this.choose(id)
       })
       el.addEventListener('pointerenter', () => this.hover(id))
