@@ -297,7 +297,7 @@ export function LetterAtelier(props: {
   // ---------------------------------------------------------------- views
   if (mode === 'draw') {
     return (
-      <Sheet title={ta('draw.title')} onClose={() => setMode('edit')} wide>
+      <Sheet title={ta('draw.title')} onClose={() => setMode('edit')} wide skin="paper">
         <p>{getLang()==='zh'?'用手指、笔或鼠标在纸上画。也可以点下面的爱心形状，再点「使用」贴到信上。':'Draw on the paper with a finger, pen or mouse. Or add a heart shape, then use the drawing in your letter.'}</p>
         <DrawPad
           dark={letter.paper === 'night'}
@@ -334,7 +334,7 @@ export function LetterAtelier(props: {
 
   if (mode === 'send') {
     return (
-      <Sheet title={ta('let.sendTitle')} onClose={() => setMode('edit')} wide>
+      <Sheet title={ta('let.sendTitle')} onClose={() => setMode('edit')} wide skin="paper">
         <div class="letter-send">
           <p class="postscript">{getLang()==='zh'?'先读一遍。把它寄给谁，由你决定。':'Read it once before you seal the envelope.'}</p>
           <div class="letter-preview" dangerouslySetInnerHTML={{ __html: letterToSvg(letter, { width: 280 }) }} role="img" aria-label={letterSummary(letter, getLang()) || ta('let.title')} />
@@ -402,7 +402,7 @@ export function LetterAtelier(props: {
   )
 
   return (
-    <Sheet title={ta('let.title')} onClose={props.onClose} wide>
+    <Sheet title={ta('let.title')} onClose={props.onClose} wide skin="paper">
       <p>{getLang()==='zh'?'选一张喜欢的信纸，写一句话，或者只放一颗爱心。':'Choose a paper you love, write one line, or just add a heart.'}</p>
       <div class="letter-editor" onKeyDown={onKey as unknown as (e: Event) => void}>
         <div class="letter-stage">

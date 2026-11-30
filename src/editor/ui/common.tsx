@@ -36,7 +36,14 @@ export function assetUrl(asset: Asset): string {
   return blobUrl(asset.data, asset.mime)
 }
 
-export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren; wide?: boolean; sky?: boolean }) {
+/**
+ * Which look a panel has. Most panels are `game`: the shared glass shell of the home. Panels that stand for an object keep
+ * that object's own look: `paper` (a diary page, a letter, a corkboard), `device` (the retro computer), `vinyl` (the turntable),
+ * `sky` (the night window).
+ */
+export type SheetSkin = 'game' | 'paper' | 'device' | 'vinyl' | 'sky'
+
+export function Sheet(props: { title: string; onClose: () => void; children: ComponentChildren; wide?: boolean; sky?: boolean; skin?: SheetSkin }) {
   useLang()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose()
@@ -45,7 +52,7 @@ export function Sheet(props: { title: string; onClose: () => void; children: Com
   }, [props.onClose])
   return (
     <div class="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div class={`sheet${props.wide ? ' sheet-wide' : ''}${props.sky ? ' sheet-sky' : ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
+      <div class={`sheet skin-${props.sky ? 'sky' : (props.skin ?? 'game')}${props.wide ? ' sheet-wide' : ''}${props.sky ? ' sheet-sky' : ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
         <div class="sheet-grab" aria-hidden="true" />
         <div class="sheet-head">
           <h2>{props.title}</h2>

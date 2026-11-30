@@ -95,6 +95,8 @@ export function Scene(props: SceneProps) {
   /** Why the room is not showing: a model problem, or the GPU context could not be restored. */
   const [problem, setProblem] = useState<null | 'load' | 'gpu'>(null)
   const [attempt, setAttempt] = useState(0)
+  /** The room is built and on screen: until then a lit lantern says it is coming, instead of an empty box. */
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     if (!host.current) return
@@ -107,6 +109,7 @@ export function Scene(props: SceneProps) {
     let cancelled = false
     let cleanup = () => {}
     setProblem(null)
+    setReady(false)
     // The Blender models are embedded; parsing them takes a moment, then the room is built once.
     // A failure here used to leave a blank screen forever: now it is reported and can be retried.
     void preloadModels().then(
@@ -155,6 +158,7 @@ export function Scene(props: SceneProps) {
     } else if(props.onCell&&!props.drift)view.enterDoorway()
     view.setDecorMode(latest.current.decorate)
     props.onView?.(view)
+    setReady(true)
     const off = onLangChange(() => view.refreshHotspots())
     let drift = 0
     if (props.drift) drift = window.setInterval(() => view.rotateBy(0.012), 60)
@@ -179,6 +183,12 @@ export function Scene(props: SceneProps) {
 
   return (
     <div class="scene" ref={host} data-webgl={failed ? 'off' : 'on'} aria-label="3D home" role="presentation">
+      {!ready && !problem && !failed && (
+        <div class="gm-loading" role="status">
+          <i class="gm-lantern" aria-hidden="true" />
+          <span>{ta('scene.loading')}</span>
+        </div>
+      )}
       {problem && (
         <div class="scene-problem" role="alert">
           <p>{ta(problem === 'gpu' ? 'scene.gpu' : 'scene.load')}</p>

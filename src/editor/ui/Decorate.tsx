@@ -208,4 +208,5 @@ export const KIND_ICON: Record<string, IconName> = {
   postcard: 'postcard',
   photo: 'photo',
   ticket: 'ticket',
+  heart: 'star',
 }

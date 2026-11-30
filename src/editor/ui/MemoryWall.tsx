@@ -34,7 +34,7 @@ export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLe
    const id=randomId();save([...pins,{id,text,assetId,postId,x:38,y:35,size:26,rotation:-3}]);select(id)
  }
  const selected=pins.find(i=>i.id===sel)
- return <Sheet wide title={zh?'墙上的日子':'Days on the wall'} onClose={close}>
+ return <Sheet wide skin="paper" title={zh?'墙上的日子':'Days on the wall'} onClose={close}>
  <div class="pinboard" ref={board}>{pins.map((i,idx)=>{
  const a=p.assets.find(a=>a.id===i.assetId)
  return <button data-mount={i.mount??'pin'} class={'paper-pin '+(sel===i.id?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',width:i.size+'%',zIndex:sel===i.id?pins.length+1:idx+1,transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>select(i.id)}

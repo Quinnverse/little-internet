@@ -76,6 +76,7 @@ const en = {
   'kind.postcard': 'Postcard',
   'kind.photo': 'Photo frame',
   'kind.ticket': 'Ticket stub',
+  'kind.heart': 'Glass heart',
 
   'hud.write': 'Write',
   'hud.journal': 'Journal',
@@ -347,6 +348,7 @@ const zh: Record<Key, string> = {
   'kind.postcard': '明信片',
   'kind.photo': '相框',
   'kind.ticket': '票根',
+  'kind.heart': '玻璃心',
 
   'hud.write': '写日记',
   'hud.journal': '日记',

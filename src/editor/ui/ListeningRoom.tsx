@@ -13,7 +13,7 @@ export function ListeningRoom({ctx,open,close,playing}:{ctx:Ctx;open:boolean;clo
  async function save(next:Disc[]){try{await idbSet(key,next);setDiscs(next)}catch{ctx.toast(zh?'本机空间不足，唱片未保存':'Record could not be saved on this device','error')}}
  const cover=ctx.project.assets.find(a=>a.id===current?.cover)
  return <><audio ref={audio} src={url||undefined} onPlay={()=>{spin(true);playing(true)}} onPause={()=>{spin(false);playing(false)}} onEnded={()=>{spin(false);playing(false)}} onError={()=>{if(url)ctx.toast(zh?'浏览器无法播放此音频':'This browser cannot play this recording','error')}}/>
- {open&&<Sheet wide title={zh?'今晚听哪一张？':'On the turntable'} onClose={close}>
+ {open&&<Sheet wide skin="vinyl" title={zh?'今晚听哪一张？':'On the turntable'} onClose={close}>
  <div class="record-console"><div class="record-sleeve" style={cover?{backgroundImage:'url('+assetUrl(cover)+')'}:{}} aria-hidden="true"><div><strong>{current?.title.replace(/\.[^.]+$/,'')??(zh?'留声':'Room tone')}</strong><small>{current?.artist}</small></div></div><div class="listening"><div class={'vinyl '+(spinning?'spinning':'')}><i style={cover?{backgroundImage:'url('+assetUrl(cover)+')'}:{}}/></div><div class={'tonearm '+(spinning?'lowered':'')}/></div></div>
  {discs.length>1&&<div class="record-crate">{discs.map((d,i)=><button aria-pressed={index===i} onClick={()=>setIndex(i)}>{d.title}</button>)}</div>}
  {current&&<><div class="choice-row"><button disabled={!index} onClick={()=>setIndex(index-1)}>◀</button><button onClick={()=>spinning?audio.current?.pause():audio.current?.play().catch(()=>ctx.toast('Playback unavailable','error'))}>{spinning?'Ⅱ':'▶'} {current.title}</button><button disabled={index+1>=discs.length} onClick={()=>setIndex(index+1)}>▶</button></div>

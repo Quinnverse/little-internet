@@ -181,7 +181,7 @@ export function PeopleSheet(props: { ctx: Ctx; onClose: () => void; onUnread: (n
     const hasObject = ctx.project.gifts.some((g) => g.mailId === open.id && ctx.project.room.memory.some((o) => o.postId === g.postId && o.slot.startsWith('wall-')))
     const fromName = fr.friends.find((f) => f.slug === open.from)?.title || open.from
     return (
-      <Sheet title={ta('mail.from', { from: fromName })} onClose={() => setOpen(null)} wide>
+      <Sheet title={ta('mail.from', { from: fromName })} onClose={() => setOpen(null)} wide skin="paper">
         <div class="letter-send">
           <div class="letter-preview letter-open" dangerouslySetInnerHTML={{ __html: letterToSvg(open.letter, { width: 360 }) }} role="img" aria-label={letterSummary(open.letter, getLang()) || ta('let.title')} />
           <div class="letter-send-form">

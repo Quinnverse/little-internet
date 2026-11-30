@@ -117,7 +117,7 @@ export function EntrySheet(props: { ctx: Ctx; post?: Post; newKind?: PostKind; o
   }
 
   return (
-    <Sheet title={`${post ? t('entry.edit') : t('entry.new')} · ${archiveLabel(`kind.${kind}`, lang)}`} onClose={props.onClose}>
+    <Sheet title={`${post ? t('entry.edit') : t('entry.new')} · ${archiveLabel(`kind.${kind}`, lang)}`} onClose={props.onClose} skin="paper">
       {!post && <Field label={lang==='zh'?'这次想记录什么？':'What would you like to keep?'}>
         <select value={kind} onChange={e=>setKind(e.currentTarget.value as PostKind)}>
           {POST_KINDS.filter(k=>k!=='gift').map(k=><option value={k}>{archiveLabel('kind.'+k as `kind.${PostKind}`,lang)}</option>)}
