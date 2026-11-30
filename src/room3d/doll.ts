@@ -193,7 +193,7 @@ export function buildDoll(look: LookId): Doll {
   }
 
   // Hair: cap, side-swept fringe, two front strands, low bun. No single bowl-cut silhouette.
-  const cap = mesh(new THREE.SphereGeometry(0.150, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.6), M.hair)
+  const cap = mesh(new THREE.SphereGeometry(0.150, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.44), M.hair)
   cap.scale.set(1.01, 1.12, 1.03)
   cap.position.y = 0.014
   const backHair = mesh(new THREE.SphereGeometry(0.132, 20, 14), M.hair)
@@ -217,6 +217,13 @@ export function buildDoll(look: LookId): Doll {
     s.rotation.z = side * 0.1
     strands.push(s)
   }
+  // A few soft lobes along the hairline so the fringe is not a flat helmet rim.
+  for (const [x, y, z, sx, sy] of [[-0.075, 0.072, 0.108, 0.055, 0.030], [-0.025, 0.062, 0.118, 0.060, 0.034], [0.032, 0.068, 0.115, 0.055, 0.030], [0.082, 0.078, 0.104, 0.045, 0.026]]) {
+    const lobe = mesh(new THREE.SphereGeometry(0.06, 14, 10), M.hair)
+    lobe.scale.set(sx / 0.06, sy / 0.06, 0.42)
+    lobe.position.set(x, y, z)
+    head.add(lobe)
+  }
   head.add(cap, backHair, fringe, fringeSide, bun, ...strands)
 
   // ---------------------------------------------------------------- face
@@ -225,20 +232,24 @@ export function buildDoll(look: LookId): Doll {
     const socket = new THREE.Group()
     socket.position.set(side * 0.055, -0.018, 0.129)
     // One calm dark eye with a single catchlight: two highlights read as four pupils at this size.
-    const eye = mesh(new THREE.SphereGeometry(0.031, 18, 14), M.eye, false)
-    eye.scale.set(0.92, 1.12, 0.26)
-    eye.position.z = 0.004
-    const shine = mesh(new THREE.SphereGeometry(0.0085, 8, 6), M.shine, false)
-    shine.position.set(0.01, 0.014, 0.016)
-    const shine2 = mesh(new THREE.SphereGeometry(0.0035, 8, 6), M.shine, false)
-    shine2.position.set(-0.009, -0.007, 0.016)
-    socket.add(eye, shine, shine2)
+    // A soft white almond, a dark iris that fills most of it, and one catchlight: readable as a face even up close.
+    const sclera = mesh(new THREE.SphereGeometry(0.030, 18, 14), M.white, false)
+    sclera.scale.set(0.98, 0.86, 0.20)
+    sclera.position.z = 0.002
+    const eye = mesh(new THREE.SphereGeometry(0.0215, 18, 14), M.eye, false)
+    eye.scale.set(1, 1.06, 0.26)
+    eye.position.z = 0.013
+    const shine = mesh(new THREE.SphereGeometry(0.0072, 8, 6), M.shine, false)
+    shine.position.set(0.007, 0.009, 0.021)
+    const shine2 = mesh(new THREE.SphereGeometry(0.003, 8, 6), M.shine, false)
+    shine2.position.set(-0.006, -0.006, 0.021)
+    socket.add(sclera, eye, shine, shine2)
     head.add(socket)
     eyes.push(socket)
   }
 
   for (const side of [-1, 1]) {
-    const brow = mesh(new THREE.BoxGeometry(0.04, 0.009, 0.01), M.hairDark, false)
+    const brow = mesh(new THREE.BoxGeometry(0.034, 0.0065, 0.009), M.hairDark, false)
     brow.position.set(side * 0.057, 0.058, 0.133)
     brow.rotation.z = side * -0.14
     head.add(brow)

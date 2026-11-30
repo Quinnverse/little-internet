@@ -35,7 +35,7 @@ function roomScene(){
   s.fog = new THREE.Fog('#3a3029', 6, 14)
   s.add(new THREE.HemisphereLight('#ffe9c4', '#4a3728', 1.15))
   const key = new THREE.DirectionalLight('#ffe3b3', 2.2); key.position.set(-2.4,4,2.6); key.castShadow = true
-  key.shadow.mapSize.set(1024,1024); s.add(key)
+  key.shadow.mapSize.set(1024,1024); key.shadow.bias=-0.0009; key.shadow.normalBias=0.02; s.add(key)
   const rim = new THREE.DirectionalLight('#ffb877', 0.8); rim.position.set(2.5,1.6,-3); s.add(rim)
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.MeshStandardMaterial({color:'#7a5433', roughness:.85}))
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; s.add(floor)
@@ -107,5 +107,37 @@ for (const look of ['moss','clay','lilac']) {
     capture(r, s, cam)
   }
 }
+
+// ---------- scheme C poses: sitting, walking, dressing, outdoors, wide indoor, face
+function grassScene(){
+  const s = new THREE.Scene()
+  s.background = new THREE.Color('#8fae72')
+  s.fog = new THREE.Fog('#cfd9b0', 5, 16)
+  s.add(new THREE.HemisphereLight('#fff0d2', '#5f7d52', 1.25))
+  const sun = new THREE.DirectionalLight('#ffe0a8', 2.0); sun.position.set(-3,5,3); sun.castShadow=true
+  s.add(sun)
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(20,20), new THREE.MeshStandardMaterial({color:'#7d9c5e', roughness:.95}))
+  g.rotation.x = -Math.PI/2; g.receiveShadow = true; s.add(g)
+  return s
+}
+function sit(d){ d.legL.rotation.x = -1.45; d.legR.rotation.x = -1.45; d.armL.rotation.x = -0.5; d.armR.rotation.x = -0.5; d.body.position.y -= 0.19 }
+function walk(d){ d.legL.rotation.x = 0.5; d.legR.rotation.x = -0.5; d.armL.rotation.x = -0.45; d.armR.rotation.x = 0.45 }
+const poses = [
+  ['sit on the sofa', 'room', sit, [-0.1,0.75,1.75], 0.45],
+  ['walking, mid step', 'room', walk, [-0.1,0.8,1.9], 0.6],
+  ['dressing by the mirror', 'room', null, [0.35,0.85,1.85], 0.2, 'clay'],
+  ['outdoors, low sun', 'grass', null, [-0.2,0.95,1.9], 0.55],
+  ['face, close', 'room', null, [-0.02,0.98,0.62], 0.05],
+]
+for (const [name, ground, mut, camPos, yaw, look] of poses) {
+  const r = frame(`C · doll · ${name}`, 300, 420)
+  const s = ground === 'grass' ? grassScene() : roomScene()
+  if (ground !== 'grass') addSofa(s)
+  const d = buildDoll(look || 'moss'); d.root.rotation.y = yaw; if (mut) mut(d); s.add(d.root)
+  const cam = new THREE.PerspectiveCamera(name === 'face, close' ? 30 : 28, 300/420, .05, 60)
+  cam.position.set(...camPos); cam.lookAt(0, name === 'face, close' ? 0.95 : 0.6, 0)
+  capture(r, s, cam)
+}
+
 window.__ready = true
 </script></body></html>
