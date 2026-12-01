@@ -30,3 +30,19 @@
 关掉再打开同一件事，上面会多一行斜体的「上次：……」。钓鱼会记住你上次钓上来什么，或者"浮标沉下去过一次，我没赶上"。存在 `li-pastime:<id>`，只在这台设备上，不进项目、不上传。
 
 验的：钓到 "a piece of glass worn round by the water" → 关掉表 → 重新点 Fish → 顶部出现 `Last time: a piece of glass worn round by the water`（截图 `05-last-time.png`）。
+
+## 琴：记住你刚弹的那几个音
+
+七根弦各响一声之外，现在会把你最近拨的 8 个音记下来（`li-qin:phrase`），拨到 3 个以上就出现「再听一遍刚才那几个音」，它按 420ms 一个音重放，并且**让那根弦亮一下**（`.qin-string.is-sounding`）。
+
+验的：连拨 Do / Mi / La / Fa → 状态显示 `Do · Mi · La · Fa`，重放按钮出现，点下去采样到 `.is-sounding` 有一根弦在亮。
+
+## 茶：真的按一壶水的时间走
+
+旧版 3.2 秒就"好了"。现在把注水时刻写进 `li-tea:start`，**离开院子再回来也不会重来**：
+
+- 0:00–0:45 水在响（heating）
+- 0:45–1:45 茶好了（ready），点「喝一口」结束
+- 超过 1:45 茶凉了（stewed），只能倒掉重煮
+
+验的：把 `li-tea:start` 设成 60 秒前 → 打开显示 `data-step="ready"`、"Tea is ready at 1:01. Leave it longer and it goes cold."；设成 130 秒前 → `data-step="stewed"`、"The tea went cold (2:11)."。

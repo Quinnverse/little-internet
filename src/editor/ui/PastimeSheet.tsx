@@ -205,55 +205,97 @@ function Chess(props: { zh: boolean }) {
 }
 
 function Qin(props: { zh: boolean }) {
-  const [sounded, setSounded] = useState<string[]>([])
-  const pluck = (n: (typeof NOTES)[number]) => {
+  // Seven strings, no score. What it does keep is the phrase you just played: four notes or more, and it can play it
+  // back to you, one string at a time, so you hear what you did instead of only seeing the names of the notes.
+  const PH = 'li-qin:phrase'
+  const [sounded, setSounded] = useState<string[]>(() => {
+    try { const raw = localStorage.getItem(PH); return raw ? (JSON.parse(raw) as string[]) : [] } catch { return [] }
+  })
+  const [playing, setPlaying] = useState(-1)
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
+  const pluck = (i: number) => {
     primeSound()
     sfx('chime')
-    setSounded((cur) => [...cur.slice(-6), props.zh ? n.zh : n.en])
+    setPlaying(i)
+    timers.current.push(window.setTimeout(() => setPlaying(-1), 260))
+    setSounded((cur) => {
+      const next = [...cur, String(i)].slice(-8)
+      try { localStorage.setItem(PH, JSON.stringify(next)) } catch { /* private mode */ }
+      return next
+    })
+  }
+  const replay = () => {
+    primeSound()
+    sounded.forEach((idx, k) => {
+      timers.current.push(window.setTimeout(() => {
+        setPlaying(Number(idx))
+        sfx('chime')
+        timers.current.push(window.setTimeout(() => setPlaying(-1), 240))
+      }, k * 420))
+    })
   }
   return (
     <div class="pastime qin">
       <div class="qin-strings">
         {NOTES.map((n, i) => (
-          <button key={i} type="button" class="qin-string" style={{ ['--i' as string]: String(i) }} onClick={() => pluck(n)} aria-label={props.zh ? n.zh : n.en}>
+          <button key={i} type="button" class={`qin-string${playing === i ? ' is-sounding' : ''}`} style={{ ['--i' as string]: String(i) }} onClick={() => pluck(i)} aria-label={props.zh ? n.zh : n.en}>
             <i />
           </button>
         ))}
       </div>
-      <p class="pastime-status" role="status">{sounded.length ? sounded.join(' · ') : props.zh ? '拨一根弦。' : 'Pluck a string.'}</p>
+      <p class="pastime-status" role="status">
+        {sounded.length ? sounded.map((i) => (props.zh ? NOTES[Number(i)]!.zh : NOTES[Number(i)]!.en)).join(' · ') : props.zh ? '拨一根弦。' : 'Pluck a string.'}
+      </p>
+      {sounded.length >= 3 && (
+        <button type="button" class="btn btn-small" onClick={replay} data-testid="qin-replay">
+          {props.zh ? '再听一遍刚才那几个音' : 'Hear those notes again'}
+        </button>
+      )}
       <p class="muted small">{props.zh ? '没有人会听见，也没有录音。' : 'Nobody hears it, and nothing is recorded.'}</p>
     </div>
   )
 }
 
 function Tea(props: { zh: boolean }) {
-  const [step, setStep] = useState<'cold' | 'heating' | 'ready'>('cold')
+  // A pot of water takes as long as it takes. The clock lives in localStorage, so leaving the yard and coming back
+  // does not reset it — you come back to water that is already talking, or tea that has gone cold without you.
+  const KEY = 'li-tea:start'
+  const BOIL = 45_000
+  const DRINK = 105_000
+  const [start, setStart] = useState<number | null>(() => {
+    try { const raw = localStorage.getItem(KEY); return raw ? Number(raw) : null } catch { return null }
+  })
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    if (step !== 'heating') return
-    const t = window.setTimeout(() => { setStep('ready'); sfx('chime') }, 3200)
-    return () => window.clearTimeout(t)
-  }, [step])
+    if (start === null) return
+    const t = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(t)
+  }, [start])
+  const elapsed = start === null ? 0 : Math.max(0, now - start)
+  const step: 'cold' | 'heating' | 'ready' | 'stewed' = start === null ? 'cold' : elapsed < BOIL ? 'heating' : elapsed < DRINK ? 'ready' : 'stewed'
+  const mmss = `${Math.floor(elapsed / 60000)}:${String(Math.floor((elapsed % 60000) / 1000)).padStart(2, '0')}`
+  const put = () => { primeSound(); sfx('paper'); const t = Date.now(); setStart(t); setNow(t); try { localStorage.setItem(KEY, String(t)) } catch { /* ignore */ } }
+  const done = () => { sfx('chime'); setStart(null); try { localStorage.removeItem(KEY) } catch { /* ignore */ } }
   return (
-    <div class="pastime tea">
-      <div class={`tea-stove is-${step}`} aria-hidden="true">
+    <div class="pastime tea" data-step={step}>
+      <div class={`tea-stove is-${step === 'stewed' ? 'cold' : step}`} aria-hidden="true">
         <span class="tea-table" />
         <span class="tea-base"><i class="tea-mouth" /></span>
-        <span class="tea-kettle">
-          <i class="tea-lid" />
-          <i class="tea-spout" />
-          <i class="tea-handle" />
-        </span>
+        <span class="tea-kettle"><i class="tea-lid" /><i class="tea-spout" /><i class="tea-handle" /></span>
         <span class="tea-cups"><i /><i /><i /></span>
         <i class="tea-steam s1" /><i class="tea-steam s2" /><i class="tea-steam s3" />
       </div>
       <p class="pastime-status" role="status">
         {step === 'cold' && (props.zh ? '炉子是温的，水还没放。' : 'The stove is warm. No water yet.')}
-        {step === 'heating' && (props.zh ? '水在响，还没开。' : 'The water is talking, not boiling.')}
-        {step === 'ready' && (props.zh ? '茶好了。就着这时刻喝一口。' : 'Tea is ready. Drink it while it is hot.')}
+        {step === 'heating' && (props.zh ? `水在响，还没开。${mmss}。你可以走开。` : `The water is talking, not boiling. ${mmss}. You can walk away.`)}
+        {step === 'ready' && (props.zh ? `茶好了，${mmss}。再放就凉了。` : `Tea is ready at ${mmss}. Leave it longer and it goes cold.`)}
+        {step === 'stewed' && (props.zh ? `茶凉了（${mmss}）。倒掉，重新煮一壶。` : `The tea went cold (${mmss}). Pour it out and start again.`)}
       </p>
-      <button type="button" class="btn btn-primary" onClick={() => { primeSound(); sfx('paper'); setStep('heating') }} disabled={step === 'heating'}>
-        {props.zh ? (step === 'cold' ? '注水，等它开' : step === 'ready' ? '再煮一壶' : '等着') : step === 'cold' ? 'Pour water and wait' : step === 'ready' ? 'Make another' : 'Wait'}
-      </button>
+      {step === 'cold' && <button type="button" class="btn btn-primary" onClick={put} data-testid="tea-put">{props.zh ? '注水，等它开' : 'Pour water and wait'}</button>}
+      {step === 'ready' && <button type="button" class="btn btn-primary" onClick={done} data-testid="tea-drink">{props.zh ? '喝一口' : 'Drink it'}</button>}
+      {step === 'heating' && <p class="muted small">{props.zh ? '不用守着。走出院子再回来，它自己在烧。' : 'No need to stand here. Leave the yard and come back; it keeps boiling.'}</p>}
+      {step === 'stewed' && <button type="button" class="btn btn-small" onClick={put} data-testid="tea-again">{props.zh ? '重新煮' : 'Make another'}</button>}
     </div>
   )
 }

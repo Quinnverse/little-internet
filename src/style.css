@@ -2233,3 +2233,6 @@ body:has(.gesture-heart) .guide { display: none }
 
 /* "Last time:" — the one line that makes the yard feel like it kept something of yours. */
 .pastime-remember{margin:-4px 0 10px;font-size:.82rem;color:#8a6a48;font-style:italic}
+
+/* The string you actually touched, and the ones it plays back to you a moment later. */
+.qin-string.is-sounding i { background: linear-gradient(#ffe6a8, #e8b25f); box-shadow: 0 0 12px rgba(255, 206, 128, .75); transform: scaleY(1.04); }
