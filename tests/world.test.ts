@@ -30,7 +30,7 @@ describe('the world map', () => {
     }
     expect(PLACES_DEF.home.presence).toBeNull()
     expect(PLACES_DEF.yard.presence).toBeNull()
-    expect(PLACE_IDS.filter((id) => PLACES_DEF[id].presence)).toEqual(['plaza', 'garden', 'lawn', 'hill'])
+    expect(PLACE_IDS.filter((id) => PLACES_DEF[id].presence)).toEqual(['plaza', 'garden', 'lawn', 'hill', 'temple'])
   })
 
   it('you arrive somewhere you can stand, and not inside the portal that would send you straight back', () => {
