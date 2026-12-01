@@ -5,7 +5,7 @@ import {DrawPad,paintStrokes} from './DrawPad.tsx'
 import type {Drawing} from '../../core/strokes.ts'
 import {randomId} from '../ids.ts'
 import {processPhoto} from '../images.ts'
-import {addAsset,addPost,compose} from '../commands.ts'
+import {addAsset,addPost,compose,setPostObject} from '../commands.ts'
 
 export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLetter:(m:{name:string;message:string})=>void}){
  const p=ctx.project,zh=p.site.lang==='zh',pins=p.privateHome?.pins??[]
@@ -47,6 +47,7 @@ export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLe
  <label>{zh?'角度':'Angle'}<input type="range" min="-180" max="180" value={selected.rotation} onInput={e=>patch(sel,{rotation:+e.currentTarget.value})}/></label>
  {selected.moment&&<button onClick={()=>openLetter(selected.moment!)}>{zh?'拆开这封信':'Open this letter'}</button>}
  <button onClick={()=>patch(sel,{mount:selected.mount==='tape'?'pin':'tape'})}>{selected.mount==='tape'?(zh?'换图钉':'Use pin'):(zh?'用胶带贴':'Use tape')}</button>
+ {selected.postId&&<button onClick={()=>{if(run(ctx,setPostObject(selected.postId!,'photo',randomId())))ctx.toast(zh?'已经挂进房间了':'It is hanging in your room now','ok')}}>{zh?'挂进房间':'Hang in the room'}</button>}
  <span class="pin-order">{['⤒','↑','↓','⤓'].map((g,k)=><button title={[(zh?'放到最上面':'To front'),(zh?'上移一层':'Forward'),(zh?'下移一层':'Backward'),(zh?'放到最下面':'To back')][k]} onClick={()=>{const at=pins.findIndex(i=>i.id===sel);if(at<0)return;const next=pins.slice();const [me]=next.splice(at,1);if(k===0)next.push(me);else if(k===3)next.unshift(me);else next.splice(Math.max(0,Math.min(next.length,at+(k===1?1:-1))),0,me);save(next)}}>{g}</button>)}</span>
  <button onClick={()=>save(pins.filter(i=>i.id!==sel))}>{zh?'从墙上取下':'Unpin'}</button></div>}
  {current&&<div class="album-leaf"><img src={assetUrl(current.asset)} alt={current.post.title}/><p>{current.post.createdAt.slice(0,10)} · {current.post.title}</p>
