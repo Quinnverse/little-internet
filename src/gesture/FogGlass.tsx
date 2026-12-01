@@ -156,6 +156,49 @@ export function FogGlass(props: { ctx: Ctx; onClose: () => void; /** A picture o
     s.field.version++
   }
 
+  /**
+   * The writing on its own, without the glass. A photo of the fog keeps the room behind it, which is a picture of a
+   * place; this keeps the stroke — the warm line your finger cleared — so it can hang on a wall and go on the site as
+   * the thing you actually made.
+   */
+  const inkBlob = (field: FogField, scale = 5): Promise<Blob | null> => {
+    const out = document.createElement('canvas')
+    out.width = Math.max(1, field.w * scale)
+    out.height = Math.max(1, field.h * scale)
+    const g = out.getContext('2d')
+    if (!g) return Promise.resolve(null)
+    const img = g.createImageData(out.width, out.height)
+    for (let y = 0; y < field.h; y++) {
+      for (let x = 0; x < field.w; x++) {
+        const c = field.clarity[y * field.w + x]!
+        const a = Math.max(0, Math.min(1, (c - 0.2) / 0.62))
+        if (a <= 0.03) continue
+        for (let sy = 0; sy < scale; sy++) {
+          for (let sx = 0; sx < scale; sx++) {
+            const i = (((y * scale + sy) * out.width) + (x * scale + sx)) * 4
+            img.data[i] = 230; img.data[i + 1] = 162; img.data[i + 2] = 96; img.data[i + 3] = Math.round(a * 255)
+          }
+        }
+      }
+    }
+    g.putImageData(img, 0, 0)
+    return new Promise((r) => out.toBlob((b) => r(b), 'image/png'))
+  }
+
+  const keepWriting = async () => {
+    const s = state.current
+    if (!s) return
+    // Nothing written, nothing kept: an empty pane is not a drawing, and a blank frame on the wall is worse than none.
+    let most = 0
+    for (let i = 0; i < s.field.clarity.length; i++) if (s.field.clarity[i]! > most) most = s.field.clarity[i]!
+    if (most < 0.35) { setFailed(true); return }
+    setBusy(true); setFailed(false)
+    const blob = await inkBlob(s.field)
+    const r = blob ? await saveCreation(props.ctx, { blob, title: zh ? '雾上写的一行' : 'A line written on the fog', tags: ['writing', 'fog'], kind: 'photo' }) : ({ ok: false } as const)
+    setBusy(false)
+    if (r.ok) setSaved(r); else setFailed(true)
+  }
+
   const photograph = async () => {
     const s = state.current
     if (!s) return
@@ -190,6 +233,7 @@ export function FogGlass(props: { ctx: Ctx; onClose: () => void; /** A picture o
       <div class="gesture-fog-tools" onPointerDown={(e) => e.stopPropagation()}>
         <button type="button" class="chip" data-testid="fog-clear" onClick={() => { state.current?.field.refog(); setSaved(null) }}>{tg('fog.clear')}</button>
         <button type="button" class="chip" data-testid="fog-photo" disabled={busy} onClick={() => void photograph()}>{tg('fog.photo')}</button>
+        <button type="button" class="chip" data-testid="fog-keep" disabled={busy} onClick={() => void keepWriting()}>{zh ? '留住这行字' : 'Keep the writing'}</button>
         <label class="gesture-regrow">{tg('fog.regrow')}
           <select value={regrow} onChange={(e) => setRegrow(e.currentTarget.value as Regrow)} data-testid="fog-regrow">
             <option value="slow">{tg('fog.regrow.slow')} · 40 s</option>
