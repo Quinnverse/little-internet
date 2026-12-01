@@ -185,7 +185,13 @@ describe('growth is private: it is not in the public projection, the site export
     const files = unzipSync(exportSite(withPublicPost()))
     expect(Object.keys(files)).toContain('site.json')
     expect(Object.keys(files)).toContain('feed.xml')
+    const cleanFiles = unzipSync(exportSite(base()))
     for (const [path, bytes] of Object.entries(files)) {
+      if (path === 'room.js') {
+        // The runtime includes the shared plant catalog. Its bytes must be independent of private plantings.
+        expect(Buffer.from(bytes).equals(Buffer.from(cleanFiles[path]!))).toBe(true)
+        continue
+      }
       const s = text(bytes)
       for (const secret of SECRETS) {
         if (s.includes(secret)) throw new Error(`${path} contains ${secret}`)
