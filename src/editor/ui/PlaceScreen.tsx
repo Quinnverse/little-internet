@@ -218,12 +218,14 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
           >
             {zh ? '敲一下木鱼' : 'Knock the wooden fish'}
           </button>
-          <p class="pastime-blurb">
-            {knocks === 0
-              ? (zh ? '木鱼就在殿前，槌子搭在上面。敲一下，声音会在木头里停一会儿。' : 'The fish sits in front of the hall, its mallet resting on top. Knock once and the sound stays in the wood a while.')
-              : (zh ? `这间殿里响过 ${knocks} 声了。别人敲的，你也听得见。` : `${knocks} knock${knocks > 1 ? 's' : ''} in this hall so far, yours and anyone else's.`)}
-          </p>
         </nav>
+      )}
+      {props.place === 'temple' && (
+        <p class="place-note" aria-live="polite">
+          {knocks === 0
+            ? (zh ? '木鱼就在殿前。敲一下，声音会在木头里停一会儿。' : 'The fish sits in front of the hall. Knock once and the sound stays in the wood.')
+            : (zh ? `这间殿里响过 ${knocks} 声了。别人敲的，你也听得见。` : `${knocks} knock${knocks > 1 ? 's' : ''} in this hall, yours and anyone else's.`)}
+        </p>
       )}
       {bed && <GrowthSheet ctx={props.ctx} close={() => setBed(false)} />}
       {pastime && <PastimeSheet id={pastime} zh={zh} onClose={() => setPastime(null)} />}

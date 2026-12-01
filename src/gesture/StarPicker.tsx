@@ -32,6 +32,8 @@ export function StarPicker(props: {
    * Put "keep this" beside the panel instead of inside it. Out on the hill, the thing you just drew is the whole point,
    * and hiding the only way to keep it behind a button called "Fireworks · Peony" meant nobody found it.
    */
+  keepLabel?: string
+  artworkName?: { value: string; change: (value: string) => void }
   onNewDrawing?: () => void
   keepInTheOpen?: boolean
 }) {
@@ -60,9 +62,17 @@ export function StarPicker(props: {
   }
   return (
     <div class={`gesture-picker is-${props.placement}`} data-testid="star-picker">
-      {props.keepInTheOpen && (
+      {props.artworkName && !saved?.ok && (
+        <input class="gesture-artwork-name" maxLength={80}
+          aria-label={zh ? '作品名称' : 'Artwork name'}
+          placeholder={zh ? '给星光起个名字' : 'Name your starlight'}
+          value={props.artworkName.value}
+          onInput={(e) => props.artworkName?.change(e.currentTarget.value)}
+        />
+      )}
+      {props.keepInTheOpen && !saved?.ok && (
         <button type="button" class="chip gesture-keep-first" data-testid="star-keep-open" disabled={keeping} onClick={() => void keep()}>
-          {keeping ? tg('star.keeping') : tg('star.keep')}
+          {keeping ? tg('star.keeping') : props.keepLabel ?? tg('star.keep')}
         </button>
       )}
       <button type="button" class="chip gesture-toggle" aria-expanded={open} aria-controls="star-panel" onClick={() => setOpen(!open)}>
@@ -90,7 +100,7 @@ export function StarPicker(props: {
           </label>
           <div class="gesture-row">
             <button type="button" class="chip" data-testid="star-letgo" onClick={props.onLetGo}>{tg('star.letGo')}</button>
-            <button type="button" class="chip" data-testid="star-keep" disabled={keeping} onClick={() => void keep()}>{keeping ? tg('star.keeping') : tg('star.keep')}</button>
+            <button type="button" class="chip" data-testid="star-keep" disabled={keeping} onClick={() => void keep()}>{keeping ? tg('star.keeping') : props.keepLabel ?? tg('star.keep')}</button>
             {props.onHeart && <button type="button" class="chip" data-testid="star-heart" onClick={props.onHeart}>{tg('heart.open')}</button>}
           </div>
 

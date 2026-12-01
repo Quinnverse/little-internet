@@ -68,3 +68,17 @@
 .gesture-heart-stage.is-small { width: min(22vw, 18vh, 150px); }
 .gesture-heart .chip[aria-label] { min-width: 40px; font-size: 1.2rem; line-height: 1; }
 .gesture-fog .chip[aria-label] { min-width: 40px; font-size: 1.2rem; }
+
+.gesture-artwork-name {
+  width: min(11rem, 40vw);
+  padding: .45rem .7rem;
+  border: 1px solid #9d87aa;
+  border-radius: 1rem;
+  background: #211d36;
+  color: #fff1dd;
+  font: inherit;
+}
+
+.gesture-artwork-name::placeholder {
+  color: #d2bfd9;
+}

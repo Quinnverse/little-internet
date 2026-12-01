@@ -2213,3 +2213,17 @@ body:has(.gesture-heart) .guide { display: none }
 .warm-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line,#e0d3bd);background:#fffdf8;border-radius:10px;padding:7px 10px;font-size:13px;cursor:pointer}
 .warm-chip.on{border-color:#c2703d;box-shadow:0 0 0 2px #f2ddc6 inset}
 .warm-dot{width:18px;height:18px;border-radius:50%;border:2px solid #c2703d;display:inline-block}
+
+/* The hall's one action, and the line that says what the knocking is for. On phones the line goes away: Boo is
+   already talking there, and two paragraphs of instruction over a dark hall is exactly the clutter this room avoids. */
+.place-note{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + var(--safe-bottom));z-index:6;margin:0;max-width:min(560px,calc(100% - 32px));text-align:center;color:#efe2cd;font-size:.86rem;line-height:1.5;text-shadow:0 1px 6px rgba(0,0,0,.55);pointer-events:none}
+.place-pastimes{max-width:calc(100% - 28px);flex-wrap:wrap;justify-content:center}
+@media (max-width: 460px){
+  .place-note{display:none}
+  .place-pastimes{bottom:calc(284px + var(--safe-bottom))}
+}
+
+/* On a phone Boo's line sits low, so the hand moves up to clear it rather than hiding behind it. */
+@media (max-width: 460px){
+  .hand-strip{bottom:calc(196px + var(--safe-bottom))}
+}

@@ -43,6 +43,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   const [mode, setMode] = useState<'sky' | 'flies'>('sky')
   // Once something has been drawn, keeping it becomes a button in the open rather than a line inside the fireworks panel.
   const paper = useRef(new StrokeCollector())
+  const [printTitle, setPrintTitle] = useState('')
   const [drew, setDrew] = useState(false)
   const modeRef = useRef(mode)
   modeRef.current = mode
@@ -196,7 +197,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
     const paths = paper.current.strokes()
     const blob = paths.length ? await starlightPrint(paths) : await capture.current?.()
     if (!blob) return { ok: false }
-    return saveCreation(ctxRef.current, { blob, title: zh ? '山丘上的夜空' : 'The sky from the hill', tags: ['star'], kind: 'photo' })
+    return saveCreation(ctxRef.current, { blob, title: printTitle.trim() || (zh ? '山丘上的夜空' : 'The sky from the hill'), tags: ['star'], kind: 'photo' })
   }
   const feed = (hands: readonly Hand[]) => {
     if (modeRef.current === 'flies') return playFlies(game.current.feed(hands))
@@ -295,7 +296,8 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           <b>{kept}</b>
         </div>
       )}
-      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" keepInTheOpen={drew} onNewDrawing={() => {
+      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" keepInTheOpen={drew} keepLabel={drew ? (zh ? '收藏这幅星光' : 'Keep this starlight') : undefined} artworkName={drew ? { value: printTitle, change: setPrintTitle } : undefined} onNewDrawing={() => {
+        setPrintTitle('')
         paper.current.clear()
         magic.current.clearShape(sky.current)
         setDrew(false)
