@@ -79,10 +79,13 @@ async function rig(opts: { worker?: 'ok' | 'start-fails' | 'detect-fails' | 'han
 
 const Worker0 = (globalThis as { Worker?: unknown }).Worker
 beforeEach(() => {
+  // Vite serves the real worker only in a production build. Exercise that gate with mocked trackers.
+  vi.stubEnv('PROD', true)
   ;(globalThis as { Worker?: unknown }).Worker = class {}
   ;(globalThis as { createImageBitmap?: unknown }).createImageBitmap = async () => ({ close() {} })
 })
 afterEach(() => {
+  vi.unstubAllEnvs()
   ;(globalThis as { Worker?: unknown }).Worker = Worker0
   vi.doUnmock('../src/perception/assets.ts')
   vi.doUnmock('../src/perception/tracker.ts')
