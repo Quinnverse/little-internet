@@ -21,7 +21,7 @@ import { color, httpUrl, id, isoDate, line, text } from './validators.ts'
 
 export const DESIGN_VERSION = 1
 
-export const STYLES = ['retro', 'scrapbook', 'literary', 'blank'] as const
+export const STYLES = ['keepsake', 'retro', 'scrapbook', 'literary', 'blank'] as const
 export type StyleId = (typeof STYLES)[number]
 
 export const FONTS = ['times', 'serif', 'book', 'sans', 'rounded', 'mono', 'hand', 'comic', 'impact', 'verdana'] as const
@@ -491,6 +491,34 @@ export function defaultButton(title: string): WebsiteButton {
 }
 
 export const STARTER_TOKENS: Record<StyleId, ThemeTokens> = {
+  // The one the film shows. It is the answer to "GeoCities revival does not mean a crude page": the
+  // freedom and the hand-made feeling of a personal homepage, set like a small printed book — warm
+  // paper, one accent, generous margins, a hero that says whose home this is.
+  keepsake: {
+    bg: '#f7eeda',
+    pattern: 'none',
+    patternColor: '#e8d8ba',
+    bgFit: 'tile',
+    text: '#2b2620',
+    muted: '#7d6d58',
+    accent: '#b4553f',
+    link: '#9a4a34',
+    panel: '#fffdf8',
+    panelText: '#2b2620',
+    headingFont: 'book',
+    bodyFont: 'serif',
+    baseSize: 17,
+    border: 'none',
+    borderColor: '#dccdb2',
+    borderWidth: 0,
+    radius: 12,
+    shadow: 'soft',
+    look: 'plain',
+    divider: 'line',
+    width: 'normal',
+    headerAlign: 'center',
+    titleSize: 62,
+  },
   retro: {
     bg: '#0b0b3b',
     pattern: 'stars',
@@ -735,6 +763,21 @@ export function defaultSpan(type: WidgetType): number {
 function starterDrafts(style: StyleId, lang: 'en' | 'zh'): Draft[] {
   const c = (t: WidgetType) => newWidgetContent(t, lang)
   switch (style) {
+    case 'keepsake':
+      // Reading order matters more than the grid here: a welcome that names the owner, the photographs,
+      // the diary, the things kept from the game, then the guestbook and the neighbours.
+      return [
+        W(c('welcome'), { span: 4, align: 'center' }, { look: 'plain' }),
+        W(c('gallery'), { span: 4 }, { look: 'plain' }),
+        W({ type: 'divider', pattern: 'line' }, { span: 4 }, { look: 'plain' }),
+        W(c('diary'), { span: 2 }, { look: 'plain' }),
+        W(c('memories'), { span: 2 }, { look: 'plain' }),
+        W(c('about'), { span: 2 }, { look: 'plain' }),
+        W(c('guestbook'), { span: 2 }, { look: 'plain' }),
+        W({ type: 'divider', pattern: 'line' }, { span: 4 }, { look: 'plain' }),
+        W(c('links'), { span: 2 }, { look: 'plain' }),
+        W(c('webring'), { span: 2 }, { look: 'plain' }),
+      ]
     case 'retro':
       return [
         W({ type: 'sticker', sticker: 'globe', size: 'm', motion: 'spin' }, { span: 1, mobile: 'half', align: 'center' }, { look: 'plain' }),

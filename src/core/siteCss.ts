@@ -14,8 +14,81 @@ export function designCss(pub: Project, url: (path: string) => string): string {
   const t = d.tokens
   const bgAsset = t.bgAssetId ? pub.assets.find((a) => a.id === t.bgAssetId) : undefined
   const bgImage = bgAsset ? `url("${url(assetPath(bgAsset.id, bgAsset.mime))}")` : ''
-  return [vars(t), background(t, bgImage), BASE, LOOKS, DIVIDER_CSS, GHOST_CSS, widgetRules(d), ROOM_CSS].join('\n')
+  return [vars(t), background(t, bgImage), BASE, LOOKS, styleCss(d.style), DIVIDER_CSS, GHOST_CSS, widgetRules(d), ROOM_CSS].join('\n')
 }
+
+/**
+ * A style's own sheet, on top of the tokens. `keepsake` is the hand-set one: the tokens give it warm
+ * paper and one accent, and this gives it the things tokens cannot express — a hero with an ornament,
+ * a grain layer, photographed edges on the gallery, and a guestbook button that looks pressed rather
+ * than borrowed from a desktop toolkit. It is scoped to `body.style-keepsake`, so no other design
+ * inherits a single rule.
+ */
+function styleCss(style: string): string {
+  return style === 'keepsake' ? KEEPSAKE_CSS : ''
+}
+
+const STAR_ORNAMENT = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.4l2.2 7.4 7.4 2.2-7.4 2.2L12 20.6l-2.2-7.4L2.4 11l7.4-2.2z' fill='%23b4553f'/%3E%3C/svg%3E")`
+
+const KEEPSAKE_CSS = `
+/* One sheet of paper on a warm table. The homepage is not a dashboard of cards: the page itself is the
+   object, and the writing on it is separated by rules, not by boxes. */
+body.style-keepsake{background:radial-gradient(120% 70% at 50% -12%,#f3e4c9 0%,#eeddc0 40%,#e8d6b6 72%,#e2cfae 100%) fixed;color:#2b2620;-webkit-font-smoothing:antialiased}
+body.style-keepsake::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;mix-blend-mode:multiply;background-image:repeating-linear-gradient(0deg,rgba(120,98,66,.05) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(120,98,66,.028) 0 1px,transparent 1px 5px),radial-gradient(120% 90% at 50% 0%,transparent 55%,rgba(120,96,60,.13) 100%)}
+body.style-keepsake .wrap{position:relative;z-index:1;max-width:1000px;margin:34px auto;padding:0 56px 44px;background:linear-gradient(180deg,#fffdf7,#fdf8ee 60%,#fbf4e7);border:1px solid rgba(176,150,112,.4);border-radius:3px;box-shadow:0 2px 0 rgba(255,255,255,.9) inset,0 44px 80px -52px rgba(74,52,24,.75),0 10px 24px -18px rgba(74,52,24,.35)}
+body.style-keepsake .site-header{padding:52px 0 26px;margin:0 0 34px;border-bottom:1px solid #d9c7a7;text-align:center}
+body.style-keepsake .site-header::before{content:"";display:block;width:26px;height:26px;margin:0 auto 18px;background:${STAR_ORNAMENT} center/contain no-repeat;opacity:.85}
+body.style-keepsake .site-title{font-family:var(--hfont);font-size:clamp(34px,6.6vw,var(--title));line-height:.98;font-weight:600;letter-spacing:-.028em}
+body.style-keepsake .site-title a{color:#241f19;text-decoration:none}
+body.style-keepsake .tagline{margin:16px 0 0;font-family:var(--font);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#937d5c}
+body.style-keepsake .site-nav{margin:18px 0 0;justify-content:center;gap:8px 26px;font-family:var(--font)}
+body.style-keepsake .site-nav a{padding:4px 0;font:600 10.5px/1 var(--font);letter-spacing:.2em;text-transform:uppercase;color:#8a6a4a;text-decoration:none}
+body.style-keepsake .site-nav a[aria-current=page]{color:#b4553f;text-decoration:none;border-bottom:1px solid #d9a48f}
+body.style-keepsake .w{padding:0 0 6px;background:transparent;border:0;box-shadow:none;border-radius:0}
+body.style-keepsake .w h2{font-family:var(--hfont);font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#a4705a;margin:0 0 16px;font-weight:600}
+body.style-keepsake .w h2::after{width:22px;height:1px;background:#cdae8b;opacity:.95;margin-top:12px}
+body.style-keepsake .w p{font-size:16.5px;line-height:1.76;color:#3a332b}
+body.style-keepsake .w.t-welcome{padding:0 4px 24px}
+body.style-keepsake .w.t-welcome h2{display:none}
+body.style-keepsake .w.t-welcome p{font-family:var(--hfont);font-size:clamp(18px,2.3vw,24px);line-height:1.55;color:#3b332a;max-width:32ch;margin:0 auto;text-align:center;font-style:italic}
+body.style-keepsake .w.t-gallery{padding:0 0 10px}
+body.style-keepsake .gallery{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+body.style-keepsake .gallery img{aspect-ratio:4/5;object-fit:cover;border:7px solid #fffdf8;border-bottom-width:26px;border-radius:1px;box-shadow:0 18px 28px -20px rgba(72,50,24,.7)}
+body.style-keepsake .about-photo{aspect-ratio:3/4;object-fit:cover;max-width:168px;border-radius:2px;box-shadow:0 14px 22px -18px rgba(72,50,24,.7)}
+body.style-keepsake .entries li{border-top:1px solid #e8dcc4;padding:13px 0}
+body.style-keepsake .entries li:first-child{border-top:0;padding-top:0}
+body.style-keepsake .entry-title{font-family:var(--hfont);font-size:1.05em;color:#7b3b2a}
+body.style-keepsake .entry time,body.style-keepsake .gb-list time{color:#a28d70;font-size:.76em;letter-spacing:.06em}
+body.style-keepsake .entry img{border-radius:1px;box-shadow:0 12px 20px -14px rgba(72,50,24,.6)}
+body.style-keepsake .w.t-divider{padding:0;position:relative}
+body.style-keepsake .dv-line{height:1px;margin:20px 0;background:linear-gradient(90deg,transparent,#cdb794 22%,#cdb794 78%,transparent)}
+body.style-keepsake .w.t-divider::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;background:${STAR_ORNAMENT} center/contain no-repeat;opacity:.7}
+body.style-keepsake .gb-form{gap:8px}
+body.style-keepsake .gb-form input,body.style-keepsake .gb-form textarea{background:#fffdf7;border:1px solid #dccaa9;border-radius:6px;color:#2b2620;font-family:var(--font)}
+body.style-keepsake .gb-form input:focus,body.style-keepsake .gb-form textarea:focus{outline:2px solid #c99a7d;outline-offset:1px}
+body.style-keepsake .gb-form button,body.style-keepsake .copy-btn{background:#b4553f;color:#fff8ee;border:0;border-radius:999px;padding:11px 22px;font:600 12px/1 var(--font);letter-spacing:.12em;text-transform:uppercase;box-shadow:0 10px 18px -12px rgba(120,50,30,.9)}
+body.style-keepsake .ring-btn{background:transparent;border:1px solid #cbae8a;color:#8a5237;border-radius:999px;padding:9px 15px;font:600 10.5px/1 var(--font);letter-spacing:.16em;text-transform:uppercase}
+body.style-keepsake .ring-btn:hover{background:#f7e6cf}
+body.style-keepsake .gb-list li{border-top:1px solid #e8dcc4;padding:12px 0}
+body.style-keepsake .links-list li{margin:7px 0}
+body.style-keepsake .links-list a{text-decoration:none;border-bottom:1px solid #e0cbb0}
+body.style-keepsake .books li{border-left:2px solid #d3ae8c;padding-left:14px}
+body.style-keepsake .site-footer{margin-top:46px;padding:20px 0 0;border-top:1px solid #dccdb2;color:#9c886b;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+body.style-keepsake .site-footer a{color:#8a5237;text-decoration:none;border-bottom:1px solid #dcc0a0}
+body.style-keepsake .demo-banner{background:#f6e7cd;color:#7b4a33;border:1px solid #d7bb95;border-radius:999px;font:600 10.5px/1.4 var(--font);letter-spacing:.1em;text-transform:uppercase}
+body.style-keepsake .welcome-banner{border:0;border-top:1px solid #d9c7a7;border-bottom:1px solid #d9c7a7;color:#8a5237;font:400 11px/2.2 var(--font);letter-spacing:.2em;text-transform:uppercase;margin-top:18px}
+/* A section with nothing in it is not shown at all: an empty homepage should look quiet, not unfinished. */
+body.style-keepsake .w:has(> p.muted:last-child){display:none}
+@media (max-width:640px){
+  body.style-keepsake .wrap{margin:0;border:0;border-radius:0;padding:0 18px 26px}
+  body.style-keepsake .site-header{padding:38px 0 20px;margin-bottom:22px}
+  body.style-keepsake .site-header::before{width:20px;height:20px;margin-bottom:12px}
+  body.style-keepsake .w{padding:0 0 4px}
+  body.style-keepsake .w.t-welcome{padding:0 0 18px}
+  body.style-keepsake .gallery{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+  body.style-keepsake .gallery img{border-width:5px;border-bottom-width:18px}
+}
+`
 
 /** Width of the page column (px) for each page-width setting. */
 export const SITE_WIDTHS = { narrow: 700, normal: 980, wide: 1220 } as const

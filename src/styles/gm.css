@@ -81,6 +81,11 @@
 .skin-game .seg button.on, .deco .seg button.on { background: var(--accent-soft); color: var(--gm-warm); box-shadow: none; }
 .skin-game .badge-private { background: rgba(190, 170, 255, .18); color: #d9ccff; }
 .skin-game .badge-public { background: rgba(155, 227, 180, .16); color: #b9f0cb; }
+/* Inside the cream archive sheet the two visibility pills were pale-on-pale. In the journal they are
+   a small stamped word, not a control. */
+.skin-game .entry .badge-private, .skin-game .entry .badge-public { background: transparent; padding: 0; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+.skin-game .entry .badge-private { color: #8c6a9e; }
+.skin-game .entry .badge-public { color: #5f8168; }
 .skin-game .field select { background: rgba(10, 6, 20, .35); }
 .skin-game .swatch, .deco .swatch { border-color: rgba(255, 243, 220, .85); }
 .skin-game .swatch.selected, .deco .swatch.selected { box-shadow: 0 0 0 3px var(--gm-warm), 0 0 14px rgba(255, 210, 122, .5); }
@@ -166,7 +171,9 @@
 .skin-game .kind-tabs button, .skin-game .kind-chip, .skin-game .tag-chip { background: var(--gm-card); color: var(--gm-ink); border-color: var(--gm-line); }
 .skin-game .kind-tabs button.on, .skin-game .tag-chip.on, .skin-game .kind-chip:hover { background: var(--accent-soft); border-color: var(--gm-warm); color: var(--gm-warm); }
 .skin-game .kind-badge { background: rgba(255, 210, 122, .16); color: var(--gm-warm); }
-.skin-game .arc-month-title { background: rgba(40, 30, 56, .96); color: var(--gm-dim); }
+/* The month used to be a navy strip across the sheet, which read as a table header in a ticketing
+   tool. It is a rule under a date, like the rest of the journal. */
+.skin-game .arc-month-title { background: transparent; color: var(--gm-warm); }
 .skin-game [class*='-thumb'], .skin-game .arc-icon { background: rgba(255, 210, 122, .1); color: var(--gm-warm); }
 .skin-game .tag-add input { background: rgba(10, 6, 20, .35); }
 .skin-game .crt-main, .skin-game .crt-item, .skin-game .deco-sel, .deco .deco-sel, .skin-game .lib-item:hover, .skin-game .page-list li.on, .skin-game .outline li.on,

@@ -318,16 +318,24 @@ export function planBurst(o: BurstOpts = {}): BurstPlan {
     }
     default: {
       // peony: the round one. A white-gold flash, a coloured body, slow embers, a few heavy ones that fall with trails.
+      // Every layer is drawn a little larger than the last version: at 720p the old sparks were 3–4 px points, which
+      // read as confetti. The gold shell now carries short trails, so the burst is a sphere of streaks, not dots.
       pattern = 'peony'
       flashHue = hue
-      for (let i = 0; i < n(150); i++) add({ v: sphere(jitter(9.5 * sc)), life: 1.5 * (0.8 + rand() * 0.4), hue: 46, size: 1.5, grav: 1.4 })
-      for (let i = 0; i < n(130); i++) add({ v: sphere(jitter(6.5 * sc, 0.3)), life: 2.6 * (0.8 + rand() * 0.4), hue, size: 1.2, grav: 1.0 })
-      for (let i = 0; i < n(60); i++) add({ v: sphere(jitter(4.2 * sc, 0.3)), life: 3.6 * (0.8 + rand() * 0.4), hue: hue + 40, size: 0.9, grav: 0.5 })
-      for (let i = 0; i < n(14); i++) {
+      // the hot core: dies in half a second, and is the reason the burst "pops" before it spreads
+      for (let i = 0; i < n(54); i++) add({ v: sphere(jitter(2.8 * sc)), life: 0.55 + rand() * 0.25, hue: 48, size: 2.4, drag: 1.6, grav: 0.3 })
+      // the gold shell: bright, fast, short-lived, each spark dragging a streak behind it
+      for (let i = 0; i < n(170); i++) add({ v: sphere(jitter(9.5 * sc)), life: 1.7 * (0.8 + rand() * 0.4), hue: 44, size: 1.9, grav: 1.3, trail: rand() < 0.16, tr: 48 })
+      // the coloured body: slower, larger, the colour you actually name the firework by
+      for (let i = 0; i < n(130); i++) add({ v: sphere(jitter(6.4 * sc, 0.3)), life: 2.8 * (0.8 + rand() * 0.4), hue, size: 1.7, grav: 0.95, trail: rand() < 0.1, tr: 36 })
+      // the slow embers that hang in the air after the rest has gone
+      for (let i = 0; i < n(64); i++) add({ v: sphere(jitter(4.2 * sc, 0.3)), life: 4.2 * (0.8 + rand() * 0.4), hue: hue + 36, size: 1.1, drag: 0.75, grav: 0.38 })
+      // a handful of heavy comets that fall out of the shell and keep going
+      for (let i = 0; i < n(16); i++) {
         const th = rand() * Math.PI * 2, r = (3 + rand() * 3) * sc
-        add({ v: [Math.cos(th) * r, (2 + rand() * 3) * sc, Math.sin(th) * r], life: 3.2, hue: 36, size: 1.6, drag: 0.25, grav: 2.2, trail: true })
+        add({ v: [Math.cos(th) * r, (2 + rand() * 3) * sc, Math.sin(th) * r], life: 3.4, hue: 36, size: 2.0, drag: 0.25, grav: 2.2, trail: true, tr: 34 })
       }
-      lateCrackle(n(30), 2.6 * sc, hue)
+      lateCrackle(n(34), 2.6 * sc, hue)
       radius = 2.4 * sc
     }
   }

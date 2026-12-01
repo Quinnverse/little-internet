@@ -128,6 +128,14 @@ export function Guide(props: { compact?: boolean } = {}) {
 
   const t = (zh: string, en: string) => (lang === 'zh' ? zh : en)
 
+  useEffect(() => {
+    if (step) return
+    const id = window.setTimeout(() => guide.dismissToday(), 6000)
+    return () => window.clearTimeout(id)
+  }, [step?.id, step, guide])
+
+  // The day's list is finished: say so once, then get out of the way. A card that stays on the screen
+  // after there is nothing left to do is furniture, not help.
   if (!step) {
     return (
       <div class="guide guide-done" role="status">

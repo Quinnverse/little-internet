@@ -264,31 +264,34 @@ function bookNook(baseUrl: string): Project {
   const home = 'bn-home'
   const notes = 'bn-notes'
   const w = makeWidgets('bnw')
-  const tokens: ThemeTokens = { ...STARTER_TOKENS.literary, bg: '#f4efe4', accent: '#7a2e22', link: '#7a2e22', titleSize: 46, width: 'normal' }
+  const tokens: ThemeTokens = { ...STARTER_TOKENS.keepsake, titleSize: 56 }
+  // The nook is set in the keepsake style: one sheet of paper, photographs pinned with white borders,
+  // and the reading list treated as marginalia rather than as a table.
   const widgets = [
-    w(home, { type: 'welcome', heading: 'Welcome to the nook', text: 'Pull a chair close to the lamp. This is where I keep the books I am reading, the lines I underline, and the small things that happen on the way to the end of a chapter.' }, { span: 2 }),
-    w(home, { type: 'about', heading: 'About the reader', text: 'Librarian by day, slow reader by night. Fond of long Victorian novels, short Japanese ones, and anything with a map in the front.', assetId: 'bn-lamp' }, { span: 2 }),
-    w(home, { type: 'divider', pattern: 'line' }, { span: 4 }),
-    w(home, { type: 'diary', heading: 'From the notebook', mode: 'latest', postIds: [], count: 4, excerpts: true }, { span: 4 }),
+    w(home, { type: 'welcome', heading: 'Welcome to the nook', text: 'Pull a chair close to the lamp. This is where I keep the books I am reading, the lines I underline, and the small things that happen on the way to the end of a chapter.' }, { span: 4, align: 'center' }, { look: 'plain' }),
+    w(home, { type: 'gallery', heading: 'From the window seat', source: 'posts', assetIds: [], count: 8 }, { span: 4 }, { look: 'plain' }),
+    w(home, { type: 'divider', pattern: 'line' }, { span: 4 }, { look: 'plain' }),
+    w(home, { type: 'diary', heading: 'From the notebook', mode: 'latest', postIds: [], count: 4, excerpts: true }, { span: 2 }, { look: 'plain' }),
+    w(home, { type: 'about', heading: 'About the reader', text: 'Librarian by day, slow reader by night. Fond of long Victorian novels, short Japanese ones, and anything with a map in the front.', assetId: 'bn-lamp' }, { span: 2 }, { look: 'plain' }),
     w(home, { type: 'bookshelf', heading: 'On the shelf this season', books: [
       { id: 'b1', title: 'Middlemarch', author: 'George Eliot', note: 'Third reread. Still finding new rooms in it.' },
       { id: 'b2', title: 'To the Lighthouse', author: 'Virginia Woolf', note: 'For “Time Passes” alone.' },
       { id: 'b3', title: 'The Pillow Book', author: 'Sei Shōnagon', note: 'Lists of things that quicken the heart.' },
       { id: 'b4', title: 'Walden', author: 'Henry David Thoreau', note: 'Read one chapter, then go for a walk.' },
-    ] }, { span: 2 }),
-    w(home, { type: 'memories', heading: 'Kept on the shelf at home' }, { span: 2 }),
-    w(home, { type: 'divider', pattern: 'line' }, { span: 4 }),
-    w(home, { type: 'guestbook', heading: 'Leave a note in the margin', intro: 'Tell me what you are reading. I read every note before it appears here.', open: true }, { span: 2 }),
-    w(home, { type: 'links', heading: 'Neighbours', look: 'list' }, { span: 1, mobile: 'half' }),
-    w(home, { type: 'webring', heading: 'Webring' }, { span: 1, mobile: 'half' }),
-    w(home, { type: 'button', heading: 'Link to the nook' }, { span: 2 }),
-    w(home, { type: 'boo', heading: '' }, { span: 2, align: 'center' }),
-    w(notes, { type: 'text', heading: 'Reading notes', text: 'Longer notes on single books. Spoilers live here; you have been warned.' }, { span: 2 }),
-    w(notes, { type: 'diary', heading: '', mode: 'pick', postIds: ['bn-p3', 'bn-p1'], count: 2, excerpts: true }, { span: 2 }),
+    ] }, { span: 2 }, { look: 'plain' }),
+    w(home, { type: 'memories', heading: 'Kept on the shelf at home' }, { span: 2 }, { look: 'plain' }),
+    w(home, { type: 'divider', pattern: 'line' }, { span: 4 }, { look: 'plain' }),
+    w(home, { type: 'guestbook', heading: 'Leave a note in the margin', intro: 'Tell me what you are reading. I read every note before it appears here.', open: true }, { span: 2 }, { look: 'plain' }),
+    w(home, { type: 'links', heading: 'Neighbours', look: 'list' }, { span: 1, mobile: 'half' }, { look: 'plain' }),
+    w(home, { type: 'webring', heading: 'Webring' }, { span: 1, mobile: 'half' }, { look: 'plain' }),
+    w(home, { type: 'button', heading: 'Link to the nook' }, { span: 2 }, { look: 'plain' }),
+    w(home, { type: 'boo', heading: '' }, { span: 2, align: 'center' }, { look: 'plain' }),
+    w(notes, { type: 'text', heading: 'Reading notes', text: 'Longer notes on single books. Spoilers live here; you have been warned.' }, { span: 2 }, { look: 'plain' }),
+    w(notes, { type: 'diary', heading: '', mode: 'pick', postIds: ['bn-p3', 'bn-p1'], count: 2, excerpts: true }, { span: 2 }, { look: 'plain' }),
   ]
   return finish(p, {
     tokens,
-    style: 'literary',
+    style: 'keepsake',
     welcome: '',
     pages: [
       { id: home, slug: 'index', title: 'Home', nav: true, columns: 4 },

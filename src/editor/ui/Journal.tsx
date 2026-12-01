@@ -98,7 +98,9 @@ export function Journal(props: { ctx: Ctx; onClose: () => void; initialKind?: Po
       )}
 
       <div class="kind-tabs" role="tablist" aria-label={ta('arc.types')}>
-        {(['all', ...POST_KINDS] as const).map((k) => (
+        {/* A type nobody has written yet is not a filter, it is a row of zeros: the tabs only show the
+            kinds this archive actually holds. */}
+        {(['all', ...POST_KINDS.filter((k) => (counts[k] ?? 0) > 0)] as const).map((k) => (
           <button type="button" role="tab" key={k} aria-selected={filter.kind === k} class={filter.kind === k ? 'on' : ''} onClick={() => set({ kind: k })}>
             {k === 'all' ? ta('arc.all') : ta(`k.${k}`)} <span class="count">{counts[k]}</span>
           </button>

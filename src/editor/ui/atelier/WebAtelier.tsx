@@ -1241,9 +1241,16 @@ export function PublishDialog(props: { ctx: Ctx; onClose: () => void }) {
         </div>
         <div class="sheet-body">
           <p>{ta('pubm.body', { url: siteUrl(p.site.slug, server), e: pub.posts.length, p: pub.assets.length, h: hidden })}</p>
-          <Field label={ta('pubm.server')} hint={t('pub.serverHint')}>
-            <input value={server} inputMode="url" autocapitalize="off" placeholder={location.origin} onInput={(e) => setServer(e.currentTarget.value)} />
-          </Field>
+          {/* The address you are about to publish to, as a sentence, not as a form field. Almost nobody
+              needs to type a server here — showing the input made a one-click action look like a
+              settings screen. It is still there, one click away, for the people who need it. */}
+          <p class="pubm-where"><Icon name="globe" size={16} /> {siteUrl(p.site.slug, server)}</p>
+          <details class="pubm-advanced">
+            <summary>{ta('pubm.server')}</summary>
+            <Field label={ta('pubm.server')} hint={t('pub.serverHint')}>
+              <input value={server} inputMode="url" autocapitalize="off" placeholder={location.origin} onInput={(e) => setServer(e.currentTarget.value)} />
+            </Field>
+          </details>
           {error && <p class="error" role="alert">{error}</p>}
           {url ? (
             <div class="card">

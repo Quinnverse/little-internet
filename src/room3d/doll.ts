@@ -249,29 +249,35 @@ export function buildDoll(look: LookId): Doll {
     socket.position.set(side * 0.055, -0.014, 0.129)
     // A soft white almond, a dark iris that fills most of it, and one catchlight: readable as a face even up close.
     // Two highlights at this size read as four pupils, so there is one big and one small.
-    const sclera = mesh(new THREE.SphereGeometry(0.0325, 18, 14), M.white, false)
-    sclera.scale.set(0.99, 0.88, 0.20)
+    // Bigger and rounder than the first pass. At the distance the camera actually sits, a small eye
+    // becomes a dot and the whole face reads as a mannequin; the catchlight has to survive that too.
+    const sclera = mesh(new THREE.SphereGeometry(0.0355, 18, 14), M.white, false)
+    sclera.scale.set(1, 0.94, 0.20)
     sclera.position.z = 0.002
-    const eye = mesh(new THREE.SphereGeometry(0.0245, 18, 14), M.eye, false)
-    eye.scale.set(1, 1.06, 0.26)
+    const eye = mesh(new THREE.SphereGeometry(0.0272, 18, 14), M.eye, false)
+    eye.scale.set(1, 1.04, 0.26)
     eye.position.z = 0.013
-    const shine = mesh(new THREE.SphereGeometry(0.0082, 8, 6), M.shine, false)
-    shine.position.set(0.008, 0.011, 0.023)
-    const shine2 = mesh(new THREE.SphereGeometry(0.0032, 8, 6), M.shine, false)
-    shine2.position.set(-0.007, -0.007, 0.023)
+    const shine = mesh(new THREE.SphereGeometry(0.0094, 8, 6), M.shine, false)
+    shine.position.set(0.009, 0.012, 0.023)
+    const shine2 = mesh(new THREE.SphereGeometry(0.0036, 8, 6), M.shine, false)
+    shine2.position.set(-0.008, -0.008, 0.023)
     // A short upper lash line, which is what makes the eye look drawn rather than stuck on.
-    const lash = mesh(new THREE.TorusGeometry(0.0305, 0.0032, 6, 16, Math.PI * 0.9), M.eye, false)
-    lash.rotation.z = Math.PI * 0.05
+    const lash = mesh(new THREE.TorusGeometry(0.0335, 0.0036, 6, 16, Math.PI * 0.92), M.eye, false)
+    lash.rotation.z = Math.PI * 0.04
     lash.position.z = 0.012
-    socket.add(sclera, eye, shine, shine2, lash)
+    // A second, thinner line under the eye: it is what stops a painted eye from floating on the face.
+    const lower = mesh(new THREE.TorusGeometry(0.0318, 0.0018, 6, 16, Math.PI * 0.55), M.hairDark, false)
+    lower.rotation.z = Math.PI * 1.06
+    lower.position.set(0, -0.002, 0.014)
+    socket.add(sclera, eye, shine, shine2, lash, lower)
     head.add(socket)
     eyes.push(socket)
   }
 
   for (const side of [-1, 1]) {
-    const brow = mesh(new THREE.BoxGeometry(0.034, 0.0065, 0.009), M.hairDark, false)
-    brow.position.set(side * 0.057, 0.058, 0.133)
-    brow.rotation.z = side * -0.14
+    const brow = mesh(new THREE.BoxGeometry(0.036, 0.0072, 0.009), M.hairDark, false)
+    brow.position.set(side * 0.058, 0.055, 0.135)
+    brow.rotation.z = side * -0.12
     head.add(brow)
   }
 
@@ -286,11 +292,18 @@ export function buildDoll(look: LookId): Doll {
   head.add(mouth)
 
   for (const side of [-1, 1]) {
-    const cheek = mesh(new THREE.CircleGeometry(0.019, 16), M.blush, false)
-    cheek.position.set(side * 0.088, -0.048, 0.132)
+    const cheek = mesh(new THREE.CircleGeometry(0.0225, 16), M.blush, false)
+    cheek.position.set(side * 0.086, -0.05, 0.132)
     cheek.rotation.y = side * 0.3
     head.add(cheek)
   }
+
+  // A very small fill in front of the face. The room is lit from the window and the lamp, which leaves
+  // the side of the face turned to the camera in shadow; at this scale that read as a dark oval with
+  // two dots. It costs one light and it is what makes the eyes visible in a wide shot.
+  const faceFill = new THREE.PointLight('#ffe7d2', 0.42, 1.1, 2)
+  faceFill.position.set(0, -0.01, 0.5)
+  head.add(faceFill)
 
   // The neck lives under the head, so a tilt carries it.
   const neck = mesh(new THREE.CylinderGeometry(0.038, 0.045, 0.09, 12), M.skin)

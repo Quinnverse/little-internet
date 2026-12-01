@@ -30,7 +30,10 @@ export const CSP = [
   "media-src 'self'",
   "style-src 'self'",
   "script-src 'self'",
-  "connect-src 'self'",
+  // `blob:` is what an exported copy uses to read its own bundled data when it is opened from a
+  // folder (`file://`): without it the door and the guestbook simply do not work offline, which is
+  // exactly the promise the zip makes.
+  "connect-src 'self' blob:",
   `frame-src ${VIDEO_FRAME_HOSTS.join(' ')}`,
   "base-uri 'none'",
   "form-action 'none'",

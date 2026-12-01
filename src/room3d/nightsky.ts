@@ -11,6 +11,9 @@ import { planBurst, type BurstOpts, type PatternId } from '../gesture/patterns.t
 type Spark = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; hue: number; size: number; drag: number; grav: number; tw: number; warm: number; trail: boolean; still: boolean; tr?: number; guide?: boolean }
 
 const WHITE = new THREE.Color('#fff6e0')
+/** How many line segments the glowing stroke can hold at once (four vertices each). */
+const RIBBON_SEGMENTS = 900
+
 
 export class NightSky {
   readonly group = new THREE.Group()
@@ -67,7 +70,7 @@ export class NightSky {
           col += vec3(1.0,0.94,0.82)*s*smoothstep(0.02,0.25,y);
           // a firework lights the sky around it, and a little of the whole sky
           float fg = pow(max(dot(normalize(vDir), uFlashDir), 0.0), 5.0);
-          col += uFlashCol * uFlash * (0.42 * fg + 0.07);
+          col += uFlashCol * uFlash * (0.3 * fg + 0.028);
           gl_FragColor = vec4(col,1.0);
         }`,
     })
@@ -75,12 +78,17 @@ export class NightSky {
     this.group.add(this.dome)
 
     // --- the moon, a soft disc with a halo sprite behind it.
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(2.6, 32, 24), new THREE.MeshBasicMaterial({ color: '#fff4d8', fog: false }))
-    moon.position.set(-34, 46, -72)
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 32, 24), new THREE.MeshBasicMaterial({ color: '#fff6e2', fog: false }))
+    // Upper left, inside the frame: the header sits in the top-left corner, so the moon is lifted clear of it
+    // and kept well away from the middle, where a firework goes off.
+    moon.position.set(-38, 33, -76)
     this.group.add(moon)
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex(), color: '#ffe9b8', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }))
-    halo.position.copy(moon.position); halo.scale.setScalar(30)
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex(), color: '#ffe9b8', transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }))
+    halo.position.copy(moon.position); halo.scale.setScalar(26)
     this.group.add(halo)
+    const moonHalo2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex(), color: '#cfd4ff', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }))
+    moonHalo2.position.copy(moon.position); moonHalo2.scale.setScalar(54)
+    this.group.add(moonHalo2)
 
     // --- three ridgelines, each a little lighter and bluer than the one in front of it.
     const ridge = (z: number, height: number, col: string, seed: number, w = 260) => {
@@ -131,6 +139,67 @@ export class NightSky {
     const lawn = new THREE.Mesh(new THREE.CircleGeometry(120, 64), new THREE.MeshBasicMaterial({ color: '#ffffff', map: lawnTex }))
     lawn.rotation.x = -Math.PI / 2; lawn.position.y = -2.2
     this.group.add(lawn)
+
+    // --- the field you are sitting in. Without a near silhouette the lawn is a flat green band between the
+    // player and the mountains, and the bottom third of the screen is empty paint. Two camera-fixed fringes
+    // of grass stand in front, one dark and close, one lighter and further, which gives the hill a depth the
+    // lawn alone cannot: the near blades read as "you are lying in the grass", the far ones hide the seam.
+    const fringe = (seed: number, tone: string, opacity: number, distance: number, height: number, blades: number) => {
+      const c = document.createElement('canvas')
+      c.width = 1024; c.height = 256
+      const g = c.getContext('2d')!
+      g.clearRect(0, 0, c.width, c.height)
+      let s = seed
+      const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
+      g.fillStyle = tone
+      for (let i = 0; i < blades; i++) {
+        const x = rnd() * c.width
+        const h = 40 + rnd() * (rnd() < 0.18 ? 200 : 120)
+        const lean = (rnd() - 0.5) * 34
+        const w = 2 + rnd() * 4
+        g.beginPath()
+        g.moveTo(x - w, c.height)
+        g.quadraticCurveTo(x + lean * 0.4, c.height - h * 0.6, x + lean, c.height - h)
+        g.quadraticCurveTo(x + lean * 0.4 + w * 0.8, c.height - h * 0.55, x + w, c.height)
+        g.closePath(); g.fill()
+      }
+      // a few seed heads, so the fringe is not a comb of identical blades
+      for (let i = 0; i < blades / 6; i++) {
+        const x = rnd() * c.width, y = c.height - (60 + rnd() * 120)
+        g.beginPath(); g.ellipse(x, y, 2.4, 8 + rnd() * 6, (rnd() - 0.5) * 0.5, 0, Math.PI * 2); g.fill()
+      }
+      const tex = new THREE.CanvasTexture(c)
+      tex.colorSpace = THREE.SRGBColorSpace
+      tex.userData.roomOwned = true
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity, depthWrite: false, depthTest: false, fog: false })
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat)
+      // Camera space: bottom edge of the frame, whatever the camera does. `distance` sets the parallax layer.
+      const halfH = Math.tan((this.camera.fov * Math.PI) / 360) * distance
+      mesh.position.set(0, -halfH + height / 2, -distance)
+      mesh.scale.set(2 * halfH * 1.9, height, 1)
+      mesh.renderOrder = 2
+      mesh.frustumCulled = false
+      this.camera.add(mesh)
+    }
+    fringe(11, '#0a0c14', 0.96, 3.0, 0.62, 220)
+    fringe(29, '#121423', 0.85, 7.5, 0.86, 260)
+    fringe(47, '#1c1a2e', 0.6, 15, 1.1, 240)
+
+    // --- far lights: a village in the valley under the ridge. Three or four warm pinpricks say "other people
+    // live out here" better than another hill, and they give the eye a sense of distance at night.
+    const villageGeo = new THREE.BufferGeometry()
+    const vpos: number[] = []
+    let vse = 99
+    const vr = () => { vse = (vse * 48271) % 2147483647; return vse / 2147483647 }
+    for (let i = 0; i < 34; i++) {
+      const x = (vr() - 0.5) * 90
+      const y = -1.4 + vr() * 1.4
+      vpos.push(x, y, -40 - vr() * 8)
+    }
+    villageGeo.setAttribute('position', new THREE.Float32BufferAttribute(vpos, 3))
+    const village = new THREE.Points(villageGeo, new THREE.PointsMaterial({ size: 0.16, map: radialTex(), color: '#ffc98a', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }))
+    village.frustumCulled = false
+    this.group.add(village)
 
     // --- grass in the near field. Without it the lawn is a flat plane with a hard seam against the ridge, which reads
     // as a table rather than a hilltop. Two silhouetted rows of blades, close and closer, stand in for the field you
@@ -198,6 +267,51 @@ export class NightSky {
     this.group.add(this.points)
     this.sparkMat = mat
 
+    // --- The stroke itself. Sparks alone read as a dotted line: each dot is 1–2 px, and between two of them
+    // the sky is empty, so a drawn star looked like a pencil sketch instead of light. The ribbon is a quad
+    // strip rebuilt every frame from the last few seconds of the stroke, brightest in the middle and fading
+    // at both ends, so the line holds a soft glow and then dissolves instead of blinking out.
+    const maxVerts = RIBBON_SEGMENTS * 6
+    this.ribbonPos = new Float32Array(maxVerts * 3)
+    this.ribbonUv = new Float32Array(maxVerts * 2)
+    this.ribbonA = new Float32Array(maxVerts)
+    const rgeo = new THREE.BufferGeometry()
+    rgeo.setAttribute('position', new THREE.BufferAttribute(this.ribbonPos, 3).setUsage(THREE.DynamicDrawUsage))
+    rgeo.setAttribute('aUv', new THREE.BufferAttribute(this.ribbonUv, 2).setUsage(THREE.DynamicDrawUsage))
+    rgeo.setAttribute('aA', new THREE.BufferAttribute(this.ribbonA, 1).setUsage(THREE.DynamicDrawUsage))
+    rgeo.setDrawRange(0, 0)
+    const rmat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: new THREE.Color('#ffdca6') }, uHue: { value: new THREE.Color('#ff9ad5') }, uHot: { value: 1 } },
+      vertexShader: /* glsl */ `attribute vec2 aUv; attribute float aA; varying vec2 vUv; varying float vA;
+        void main(){ vUv = aUv; vA = aA; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: /* glsl */ `varying vec2 vUv; varying float vA; uniform vec3 uColor; uniform vec3 uHue; uniform float uHot;
+        void main(){
+          float d = abs(vUv.y*2.0-1.0);
+          // Three layers across the ribbon: a white-hot filament, a gold body, a wide violet halo.
+          // The falloff is a power curve rather than a gaussian: a gaussian narrow enough to look like a
+          // filament leaves nothing but a 1 px line, which is exactly the pencil sketch this replaces.
+          float e = max(1.0 - d, 0.0);
+          float core = pow(e, 12.0);
+          float body = pow(e, 2.4);
+          float halo = pow(e, 1.15);
+          vec3 c = mix(uHue, uColor, clamp(body,0.0,1.0));
+          c = mix(c, vec3(1.0,0.97,0.90), clamp(core*0.95*uHot,0.0,1.0));
+          float a = (core*0.9 + body*0.55 + halo*0.38) * vA;
+          gl_FragColor = vec4(c, a);
+        }`,
+    })
+    this.ribbon = new THREE.Mesh(rgeo, rmat)
+    this.ribbon.frustumCulled = false
+    this.ribbon.renderOrder = 3
+    this.group.add(this.ribbon)
+
+    // The pen: a small hot star that sits under the fingertip while the stroke is being made.
+    this.pen = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTex(), color: '#ffe6b8', transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }))
+    this.pen.renderOrder = 4
+    this.pen.scale.setScalar(1.1)
+    this.group.add(this.pen)
+
     // --- the catchable fireflies and the hand cursor: a few dozen points, rewritten by `setFlies`.
     const fgeo2 = new THREE.BufferGeometry()
     fgeo2.setAttribute('position', new THREE.BufferAttribute(this.flyPos, 3).setUsage(THREE.DynamicDrawUsage))
@@ -228,8 +342,11 @@ export class NightSky {
     this.core.visible = false
     this.group.add(this.core)
 
-    this.camera.position.set(0, 1.6, 6)
-    this.camera.lookAt(0, 4, -40)
+    // The hill is a stage for the sky, not a lawn with a sky on top. The camera looks up enough that the
+    // horizon sits about a quarter from the bottom, which leaves room for a firework to open without
+    // leaving its top half outside the frame. The grass fringe (below) then closes the bottom edge.
+    this.camera.position.set(0, 2.2, 7)
+    this.camera.lookAt(0, 11.5, -40)
   }
   private ridgeMats: { mat: THREE.MeshBasicMaterial; base: THREE.Color }[] = []
   private flashLight!: THREE.PointLight
@@ -249,6 +366,14 @@ export class NightSky {
   private flyCol = new Float32Array(48 * 3)
   private flySiz = new Float32Array(48)
   private sparkMat!: THREE.ShaderMaterial
+  private ribbon!: THREE.Mesh
+  private ribbonPos!: Float32Array
+  private ribbonUv!: Float32Array
+  private ribbonA!: Float32Array
+  private pen!: THREE.Sprite
+  /** The strokes still glowing, newest last. Each point keeps the clock time it was laid down. */
+  private strokes: { hue: number; pts: { p: THREE.Vector3; t: number; w: number }[] }[] = []
+  private penUntil = 0
 
   resize(w: number, h: number, dpr: number) {
     this.camera.aspect = w / h
@@ -260,23 +385,45 @@ export class NightSky {
   draw(nx: number, ny: number, strength = 1) {
     const now = performance.now()
     const p = this.screenToWorld(nx, ny, 9)
-    if (this.trail && now - this.lastTrail < 120) {
+    // A stroke that resumes after a pause is a new stroke: the glow must not jump across the gap.
+    const joining = this.trail !== null && now - this.lastTrail < 150
+    if (!joining || !this.strokes.length) this.strokes.push({ hue: 34 + Math.random() * 14, pts: [] })
+    const cur = this.strokes[this.strokes.length - 1]!
+    if (this.trail && joining) {
       // Fill between the last point and this one so a fast stroke is a line, not a row of dots.
-      const a = this.trail, n = this.guideOn ? 5 : 8
+      const a = this.trail, n = this.guideOn ? 3 : 4
       for (let i = 0; i < n; i++) {
         const t = (i + 1) / n
         const x = a.x + (p.x - a.x) * t, y = a.y + (p.y - a.y) * t, z = a.z + (p.z - a.z) * t
-        this.spawn(x, y, z, 0, 0, 0, this.guideOn ? 9 : 6.5, 30 + Math.random() * 22, this.guideOn ? 0.75 : 0.52, 0.2, 0, false, true)
+        this.pushPoint(cur, x, y, z)
+        // The ribbon carries the light; the sparks are the embers coming off it.
+        if (i % 2 === 0) this.spawn(x, y, z, (Math.random() - 0.5) * 0.2, 0.04 + Math.random() * 0.18, (Math.random() - 0.5) * 0.1, (this.guideOn ? 6 : 2.4) * (0.5 + Math.random() * 0.7), 34 + Math.random() * 26, 0.28 + Math.random() * 0.26, 0.55, 0.14, false, true)
         if (this.guideOn) this.sparks[this.sparks.length - 1]!.guide = true
-        if (!this.guideOn && Math.random() < 0.5) this.spawn(x, y, z, (Math.random() - 0.5) * 0.6, Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 1.2 + Math.random(), 30 + Math.random() * 20, 0.6, 0.8, 0.3)
+        if (!this.guideOn && Math.random() < 0.3) this.spawn(x, y, z, (Math.random() - 0.5) * 1.1, -Math.random() * 0.7, (Math.random() - 0.5) * 0.5, 1.4 + Math.random() * 1.4, 30 + Math.random() * 24, 1.3 + Math.random(), 0.7, 0.9, false, false)
       }
     } else {
-      this.spawn(p.x, p.y, p.z, 0, 0, 0, this.guideOn ? 9 : 6.5, 34 + Math.random() * 18, this.guideOn ? 0.8 : 0.55, 0.2, 0, false, true)
+      this.pushPoint(cur, p.x, p.y, p.z)
+      this.spawn(p.x, p.y, p.z, 0, 0, 0, this.guideOn ? 8 : 2.4, 36 + Math.random() * 20, 0.45 + Math.random() * 0.35, 0.4, 0.1, false, true)
       if (this.guideOn) this.sparks[this.sparks.length - 1]!.guide = true
     }
     this.trail = p
     this.lastTrail = now
-    void strength
+    this.pen.position.copy(p)
+    this.pen.visible = true
+    this.pen.scale.setScalar(0.55 + 0.35 * Math.min(1, strength))
+    ;(this.pen.material as THREE.SpriteMaterial).opacity = 0.9
+    this.penUntil = this.t + 0.12
+  }
+
+  /** One sample of the glowing line. Width follows how fast the hand is moving: slow = thick and bright. */
+  private pushPoint(cur: { hue: number; pts: { p: THREE.Vector3; t: number; w: number }[] }, x: number, y: number, z: number) {
+    const last = cur.pts[cur.pts.length - 1]
+    if (last && Math.hypot(x - last.p.x, y - last.p.y, z - last.p.z) < 0.012) return
+    const speed = last ? Math.hypot(x - last.p.x, y - last.p.y, z - last.p.z) / Math.max(0.008, (performance.now() - last.t) / 1000) : 0
+    const w = Math.max(0.032, Math.min(0.1, 0.1 - speed * 0.0028))
+    cur.pts.push({ p: new THREE.Vector3(x, y, z), t: performance.now(), w })
+    // The tail is trimmed by age in update(); this cap only stops a scribble from growing without bound.
+    while (cur.pts.length > RIBBON_SEGMENTS) cur.pts.shift()
   }
 
   /**
@@ -359,6 +506,7 @@ export class NightSky {
   /** The hand left the sky (or changed what it is doing): the next stroke starts fresh instead of joining the last one. */
   lift() {
     this.trail = null
+    this.pen.visible = false
   }
 
   /** A closed fist collecting light: sparks fall inward and a core grows. `level` is 0..1. */
@@ -490,14 +638,75 @@ export class NightSky {
     }
     if (this.trailQ.length && s.length < this.max) {
       const q = this.trailQ
-      for (let k = 0; k + 3 < q.length && s.length < this.max; k += 4) this.spawn(q[k], q[k + 1], q[k + 2], 0, 0, 0, 0.45, q[k + 3], 0.7, 0.1, 0.1)
+      for (let k = 0; k + 3 < q.length && s.length < this.max; k += 4) this.spawn(q[k], q[k + 1], q[k + 2], 0, 0, 0, 0.42, q[k + 3], 0.62, 0.1, 0.06)
     }
     this.trailQ.length = 0
+    this.updateRibbon()
     const geo = this.points.geometry
     geo.attributes.position.needsUpdate = true
     geo.attributes.aColor.needsUpdate = true
     geo.attributes.aSize.needsUpdate = true
     geo.setDrawRange(0, i)
+  }
+
+  private updateRibbon() {
+    const now = performance.now()
+    const life = (this.guideOn ? 9000 : 7000)
+    const pos = this.ribbonPos, uv = this.ribbonUv, al = this.ribbonA
+    let v = 0
+    const cap = RIBBON_SEGMENTS * 6
+    const dir = new THREE.Vector3(), toCam = new THREE.Vector3(), side = new THREE.Vector3()
+    const pa = new THREE.Vector3(), pb = new THREE.Vector3()
+    let newest = 0
+    for (const st of this.strokes) {
+      while (st.pts.length && now - st.pts[0]!.t > life) st.pts.shift()
+      const n = st.pts.length
+      if (n < 2) continue
+      newest = st.hue
+      const fadeAt = (k: number) => {
+        const head = Math.min(1, k / 3), tail = Math.min(1, (n - 1 - k) / 3)
+        return head * head * (3 - 2 * head) * (tail * tail * (3 - 2 * tail))
+      }
+      for (let i = 0; i < n - 1 && v + 6 <= cap; i++) {
+        const a = st.pts[i]!, b = st.pts[i + 1]!
+        const fa = fadeAt(i), fb = fadeAt(i + 1)
+        const ageA = Math.max(0, 1 - (now - a.t) / life), ageB = Math.max(0, 1 - (now - b.t) / life)
+        const aa = Math.pow(ageA, 1.35) * fa, ab = Math.pow(ageB, 1.35) * fb
+        if (aa < 0.01 && ab < 0.01) continue
+        pa.copy(a.p); pb.copy(b.p)
+        dir.subVectors(pb, pa)
+        if (dir.lengthSq() < 1e-8) continue
+        toCam.subVectors(this.camera.position, pa)
+        side.crossVectors(dir, toCam).normalize()
+        const wa = a.w * (0.25 + 0.75 * fa), wb = b.w * (0.25 + 0.75 * fb)
+        // six vertices, two triangles: A-, A+, B+, then A-, B+, B-
+        const quad = [
+          [pa, -1, wa, aa], [pa, 1, wa, aa], [pb, 1, wb, ab],
+          [pa, -1, wa, aa], [pb, 1, wb, ab], [pb, -1, wb, ab],
+        ] as const
+        for (const [p, s2, w, alpha] of quad) {
+          pos[v * 3] = p.x + side.x * s2 * w
+          pos[v * 3 + 1] = p.y + side.y * s2 * w
+          pos[v * 3 + 2] = p.z + side.z * s2 * w
+          uv[v * 2] = 0
+          uv[v * 2 + 1] = s2 > 0 ? 1 : 0
+          al[v] = alpha
+          v++
+        }
+      }
+    }
+    const m = this.ribbon.material as THREE.ShaderMaterial
+    m.uniforms.uHue.value.setHSL(newest / 360, 0.62, 0.7)
+    const geo = this.ribbon.geometry
+    geo.attributes.position.needsUpdate = true
+    geo.attributes.aUv.needsUpdate = true
+    geo.attributes.aA.needsUpdate = true
+    geo.setDrawRange(0, v)
+    if (this.pen.visible && this.t > this.penUntil) {
+      const mat = this.pen.material as THREE.SpriteMaterial
+      mat.opacity = Math.max(0, mat.opacity - 0.12)
+      if (mat.opacity <= 0.01) this.pen.visible = false
+    }
   }
 
   private updateLight(dt: number) {
@@ -508,19 +717,19 @@ export class NightSky {
     u.uFlash.value = f
     u.uFlashCol.value.copy(this.flashColor)
     this.flashLight.color.copy(this.flashColor)
-    this.flashLight.intensity = f * 900
-    for (const r of this.ridgeMats) r.mat.color.copy(r.base).lerp(this.flashColor, Math.min(0.45, f * 0.3))
+    this.flashLight.intensity = f * 380
+    for (const r of this.ridgeMats) r.mat.color.copy(r.base).lerp(this.flashColor, Math.min(0.16, f * 0.11))
     this.bloom.visible = f > 0.02
     if (this.bloom.visible) {
       this.bloom.scale.setScalar(7 + 15 * (1.5 - Math.min(1.5, f)) * (this.reduced ? 0.3 : 1) + 6 * f)
       const m = this.bloom.material as THREE.SpriteMaterial
       m.color.copy(this.flashColor)
-      m.opacity = Math.min(0.75, f * 0.5) * (this.reduced ? 0.5 : 1)
+      m.opacity = Math.min(0.44, f * 0.3) * (this.reduced ? 0.5 : 1)
     }
     if (this.core.visible && this.t > this.coreUntil) this.core.visible = false
   }
 
-  clear() { this.sparks = []; this.later = []; this.trail = null }
+  clear() { this.sparks = []; this.later = []; this.trail = null; this.strokes = [] }
   private chargeLevel = 0
   set charging(v: number) { this.chargeLevel = v }
   get charge() { return this.chargeLevel }

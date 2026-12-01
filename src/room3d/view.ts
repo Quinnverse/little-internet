@@ -1692,16 +1692,19 @@ export class RoomView {
     this.ambient.intensity = lerp(0.16, 0.1 + outdoor * 0.08)
     this.rim.intensity = lerp(0.62, 0.42)
     this.rim.color.set(n > 0.5 ? '#6c86c8' : '#b9d4ee')
-    this.renderer.toneMappingExposure = lerp(1.62, 1.5)
+    // Night used to run at 1.6 stops of gain: with a table lamp at arm's length the desk went to pure white
+    // and the wall behind it lost the shelf. 1.4 keeps the room warm and lets the CRT, the paper and the
+    // wood keep their detail.
+    this.renderer.toneMappingExposure = lerp(1.42, 1.36)
     for (const l of this.ctx.lamps) {
       const base = (l.userData.base as number) ?? 1
       const flick = l.userData.flicker ? 1 + Math.sin(performance.now() / 120) * 0.05 : 1
       // Lamps keep a low ember in daylight so the room never loses its warm pools.
       // A lamp whose stand is fading (it is between the camera and what is being looked at) gives less light and glow.
       const seen = this.fadeOf(l)
-      l.intensity = Number(this.lampsOn) * base * (0.3 + 0.7 * n) * 1.7 * flick * (0.35 + 0.65 * seen)
+      l.intensity = Number(this.lampsOn) * base * (0.3 + 0.7 * n) * 1.45 * flick * (0.35 + 0.65 * seen)
       const halo = l.userData.halo as THREE.Sprite | undefined
-      if (halo) (halo.material as THREE.SpriteMaterial).opacity = Number(this.lampsOn) * (0.06 + 0.5 * n) * seen
+      if (halo) (halo.material as THREE.SpriteMaterial).opacity = Number(this.lampsOn) * (0.05 + 0.36 * n) * seen
     }
     for (const g of this.ctx.glows) g.mat.emissiveIntensity = lerp(g.day, g.night)
     if (this.dust) (this.dust.material as THREE.PointsMaterial).opacity = lerp(0.11, 0.34)

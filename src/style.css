@@ -463,6 +463,9 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .style-swatch.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .sw-art { display: block; height: 54px; border-radius: 8px; }
 .sw-name { font-weight: 700; font-size: 0.85rem; }
+.sw-keepsake .sw-art { background: radial-gradient(120% 80% at 50% 0%, #fffdf6, #f4e6ce 70%, #ecdcbf), #f7eeda; position: relative; }
+.sw-keepsake .sw-art::after { content: ""; position: absolute; left: 50%; top: 10px; width: 18px; height: 18px; margin-left: -9px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.4l2.2 7.4 7.4 2.2-7.4 2.2L12 20.6l-2.2-7.4L2.4 11l7.4-2.2z' fill='%23b4553f'/%3E%3C/svg%3E") center/contain no-repeat; opacity: .85; }
+.sw-keepsake .sw-art::before { content: ""; position: absolute; left: 16%; right: 16%; bottom: 12px; height: 1px; background: #cdb794; }
 .sw-retro .sw-art { background: radial-gradient(#fff27a 1px, transparent 1.6px) 0 0/12px 12px, linear-gradient(transparent 60%, #c0c0c0 60% 64%, transparent 64%), #0b0b3b; box-shadow: inset 0 0 0 3px #c0c0c0; }
 .sw-scrapbook .sw-art { background: linear-gradient(-4deg, transparent 40%, #fffaf0 40% 78%, transparent 78%), repeating-linear-gradient(0deg, transparent 0 9px, #d8c6a3 9px 10px), #efe2c8; }
 .sw-literary .sw-art { background: linear-gradient(#211d18 0 0) 12px 14px/50% 4px no-repeat, linear-gradient(#bdb3a2 0 0) 12px 26px/70% 2px no-repeat, linear-gradient(#bdb3a2 0 0) 12px 34px/64% 2px no-repeat, #f7f3ea; border: 1px solid #e0d8c6; }
@@ -2278,3 +2281,41 @@ body:has(.gesture-heart) .guide { display: none }
 
 /* The string you actually touched, and the ones it plays back to you a moment later. */
 .qin-string.is-sounding i { background: linear-gradient(#ffe6a8, #e8b25f); box-shadow: 0 0 12px rgba(255, 206, 128, .75); transform: scaleY(1.04); }
+
+
+/* Life Archive, browsed like a notebook rather than a table.
+   The archive is the screen the film spends the most time on, and it used to read as a ticketing tool:
+   rounded cards, pill filters, a highlighted month strip. Same data, set like a journal — a rule under
+   each month, entries separated by hairlines, the title in the serif the rest of the product uses. */
+.arc-month-title { font-family: var(--serif); font-size: 1.04rem; font-weight: 600; letter-spacing: .01em;
+  color: var(--accent); margin: 20px 0 6px; padding: 0 0 7px; background: transparent;
+  border-bottom: 1px solid var(--line); position: static; }
+.entry { background: transparent; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  border-radius: 0; margin: 0; overflow: visible; }
+.entry:last-child { border-bottom: 0; }
+.entry:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.entry-main { padding: 13px 6px; gap: 14px; }
+.entry-cover { width: 56px; height: 56px; border-radius: 5px; }
+.entry-cover-empty { background: transparent; color: color-mix(in srgb, var(--muted) 70%, transparent); }
+.entry-text strong { font-family: var(--serif); font-weight: 600; font-size: 1.03rem; letter-spacing: .005em; }
+.entry-meta { gap: 8px; }
+.kind-badge { background: transparent; color: var(--muted); padding: 0; font-weight: 600; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; }
+.entry-door { min-width: 72px; border-left: 0; }
+.kind-tabs { gap: 18px; border-bottom: 1px solid var(--line); padding: 0 0 0; margin-bottom: 6px; }
+.kind-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent;
+  padding: 8px 0 9px; min-height: 0; font-weight: 500; font-size: .84rem; color: var(--muted); letter-spacing: .01em; }
+.kind-tabs button.on { background: transparent; border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
+.kind-tabs .count { background: transparent; opacity: .55; margin-left: 3px; padding: 0; font-size: .76em; }
+.journal-tools { margin: 6px 0 4px; }
+.journal-tools .btn { background: transparent; border-color: transparent; color: var(--muted); padding-left: 8px; padding-right: 8px; }
+.journal-tools .btn:hover { color: var(--ink); }
+.journal-bar .btn-primary { border-radius: 999px; }
+
+
+/* The publish sheet: the address is the thing being made, so it is set as a line of text. */
+.pubm-where { display: flex; align-items: center; gap: 8px; margin: 4px 0 18px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-family: var(--serif);
+  font-size: 1rem; letter-spacing: .01em; overflow-wrap: anywhere; }
+.pubm-advanced { margin: 0 0 16px; }
+.pubm-advanced summary { cursor: pointer; color: var(--muted); font-size: .84rem; }
+.pubm-advanced[open] summary { margin-bottom: 10px; }

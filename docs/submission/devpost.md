@@ -1,123 +1,119 @@
-# Little Internet: Your Personal Corner of the Web
+# Little Internet: the internet used to be a place we called home
 
-## Project Name
-Little Internet
+**Kiroween / Resurrection — submission copy**
 
-## Tagline
-A quiet corner of the internet, just for you.
-
-## Inspiration
-We're witnessing the decline of personal websites in the era of social media giants. Remember GeoCities? Personal homepages? The web used to be filled with unique, creative spaces built by individuals. Little Internet brings that spirit back with modern technology - real-time 3D spaces, hand gestures, and privacy-first design.
-
-## What it does
-Little Internet is a complete personal internet platform where you can:
-
-1. **Build your digital home** - A cozy 3D room with furniture, decorations, and personal touches
-2. **Grow a little garden** - Plant seeds that grow with real time, discover daily finds
-3. **Create with your hands** - Use hand gestures to draw starlight, create heart keepsakes, and make fog window art
-4. **Meet others** - Visit public spaces with real-time WebSocket presence, wave, light lanterns together
-5. **Publish your website** - A drag-and-drop editor that exports to clean, independent HTML/CSS/RSS
-
-## How we built it
-- **Frontend**: TypeScript + Preact + Three.js for 3D rendering
-- **Real-time**: WebSocket server for multiplayer presence
-- **Hand Tracking**: MediaPipe + WebWorker optimization
-- **Privacy**: Complete data separation - private stays private, public exports are clean
-- **Export System**: Self-contained HTML/CSS that works anywhere
-
-## Challenges we ran into
-1. **Performance**: Maintaining 60fps while rendering complex 3D scenes with hand tracking
-2. **Privacy**: Ensuring private data (gardens, personal photos) never leaks to public exports
-3. **Cross-platform**: Making gesture control work equally well on desktop and mobile
-4. **Real-time sync**: Handling WebSocket connections, graceful disconnects, and presence state
-
-## Accomplishments that we're proud of
-✅ **Complete privacy** - Your private garden, photos, and keepsakes never appear in website exports
-✅ **Real multiplayer** - Wave to others, light lanterns together, see who's in the same space
-✅ **Touch & gesture** - Works equally well with mouse, touch, and hand tracking
-✅ **Independent exports** - Your website is truly yours, no platform lock-in
-✅ **699 passing tests** - Comprehensive testing for privacy, export fidelity, and user experience
-
-## What we learned
-- Modern browsers are powerful enough for complex 3D experiences without plugins
-- People still crave personal, non-commercial spaces on the internet
-- Privacy can be a feature, not a limitation
-- The joy of creating something by hand (literally!) still matters
-
-## What's next for Little Internet
-1. **Mobile apps** - Native iOS/Android for better performance
-2. **More public spaces** - Libraries, cafes, concert halls
-3. **Voice integration** - Natural conversation with your digital companion
-4. **Creator tools** - Let users design their own furniture and decorations
-5. **Federation** - Connect multiple Little Internet instances together
-
-## Built With
-- TypeScript
-- Preact
-- Three.js
-- WebSocket
-- MediaPipe
-- Vite
-- Node.js
-- SQLite
-
-## Try it out
-**Live Demo**: https://preview-little.quinnverse.tech  
-**Source Code**: https://github.com/Quinnverse/little-internet  
-**Video Demo**: https://youtu.be/[video-id]  
-
-## For Hackathon Judges
-We recommend trying:
-1. **New user experience**: `/#new` - Create your character and home
-2. **Hand gestures**: Enable camera in Settings, try "star picker" gesture
-3. **Multiplayer**: Go to Sky Hill (`/#sky`) and wave to others
-4. **Website editing**: Open Computer → Website to design your site
-5. **Export**: Publish your site and download the HTML
+| | |
+|---|---|
+| Live app (judges) | https://circus-twenty-acre-pharmacies.trycloudflare.com |
+| A home someone published | https://circus-twenty-acre-pharmacies.trycloudflare.com/@my-the-book-nook-5677bcfe/ |
+| Film (2 min 17 s) | `docs/v8.2/final-film/v3/Little-Internet-Film-v3.mp4` |
+| Source | this repository, branch `v8.2/final-experience` |
+| Run it yourself | `npm ci && npm run build && PORT=8787 DATA_DIR=data APP_DIR=dist node server/index.ts` → http://localhost:8787 |
 
 ---
 
-## 中文版 (Chinese Version)
+## Inspiration
 
-# Little Internet：属于你的互联网小角落
+GeoCities is gone, and with it the idea that a person could own a *place* on the web: a homepage
+with a guestbook, a webring, a photograph of your desk, a diary nobody indexed. What replaced it is
+a profile — rented, ranked, and identical for everyone.
 
-## 项目名称
-Little Internet
+I wanted to rebuild the thing that was lost, not the look of it. So Little Internet is a room you
+can walk into, and the room is the editor for a website you actually own: one file you can download
+and open on a laptop with the wifi off.
 
-## 标语
-互联网上一个安静的小角落，只属于你。
+## What it does
 
-## 灵感来源
-我们正在目睹个人网站在社交媒体巨头时代的衰落。还记得GeoCities吗？个人主页？互联网曾经充满了个人建立的独特创意空间。Little Internet用现代技术重新带回这种精神 - 实时3D空间、手势控制和隐私至上的设计。
+**A room.** You arrive at a door, and it opens into a small cabin at night: a CRT, a desk lamp, a
+window onto a hill, a bookshelf, a bed. Everything you make ends up on these walls.
 
-## 功能亮点
-1. **建造数字家园** - 温馨的3D房间，家具装饰，个人风格
-2. **培育小花园** - 种植随时间真实生长的植物，每日发现小物品
-3. **用手创造** - 手势绘制星光，制作心形纪念品，创造雾窗艺术
-4. **与他人相遇** - 实时WebSocket公共空间，挥手，一起点亮灯笼
-5. **发布个人网站** - 拖拽编辑器，导出干净独立的HTML/CSS/RSS
+**A sky you draw in.** Outside, at night, your hand is the brush. The camera tracks your hand
+(MediaPipe, on-device, nothing uploaded); the index finger lays a ribbon of light across the sky, a
+closed fist gathers light and then opens into a firework, two hands make a heart. What you draw
+becomes a keepsake, and a keepsake can be hung in the room. It is still there after a reload.
 
-## 技术架构
-- **前端**: TypeScript + Preact + Three.js 3D渲染
-- **实时通信**: WebSocket多人服务器
-- **手势追踪**: MediaPipe + WebWorker优化
-- **隐私保护**: 完全数据分离 - 私密数据绝不公开
-- **导出系统**: 独立HTML/CSS，随处可运行
+**A journal with a private side.** The Life Archive is a notebook, not a table: serif titles,
+hairlines, a month rule, a stamped "private". A private entry stays on your machine — the public
+site, the public API and the exported ZIP are all built from a *public projection* that never
+contains it.
 
-## 技术成就
-✅ **完整隐私保护** - 你的花园、照片、纪念品从不进入网站导出
-✅ **真实多人互动** - 向他人挥手，一起点亮灯笼，看见同在空间的人
-✅ **触控与手势** - 鼠标、触摸、手势控制同等优秀
-✅ **独立导出** - 你的网站真正属于你，无平台锁定
-✅ **699项测试通过** - 隐私保护、导出保真度、用户体验全面测试
+**A website, in five looks.** The Web Atelier edits the same project the room does: blocks, colours,
+fonts, pages, a phone preview. The `keepsake` look is the one in the film — warm paper, one accent,
+photographs with white borders, a hero that names the owner.
 
-## 立即体验
-**在线演示**: https://preview-little.quinnverse.tech  
-**源代码**: https://github.com/Quinnverse/little-internet  
-**视频演示**: https://youtu.be/[video-id]  
+**A page that leaves.** `Move my home → Download website ZIP` gives you a folder with
+`index.html`, `style.css`, `site.js`, `room.js`, `site.json`, `feed.xml`, every post and every photo.
+It is generated for `file://`: open `index.html` from your Downloads folder, with no server running,
+and the site — including the little house and the guestbook — works.
 
-**推荐体验路径**：
-1. 创建新家：`/#new`
-2. 尝试手势：设置中启用摄像头，试试"摘星"手势
-3. 多人互动：前往星空山丘(`/#sky`)向他人挥手
-4. 网站编辑：打开电脑 → 网站设计你的页面
-5. 导出发布：发布网站并下载HTML文件
+**Other people.** Published homes are real addresses (`/@your-name/`), with a webring, a
+neighbourhood walk and a guestbook where the owner approves every note.
+
+## How it was built
+
+- **Preact + TypeScript + Three.js.** The site generator is pure functions that return strings,
+  which is why the export is genuinely static.
+- **MediaPipe hand landmarker**, served from the app's own `/vision` folder and run in a worker. The
+  camera frames never leave the browser.
+- **One Node process** (`server/index.ts`): static files, `/api`, `/@slug/` published sites, and a
+  WebSocket presence channel. Storage is a single SQLite file via the built-in `node:sqlite`.
+- **A strict CSP on every exported page** (`default-src 'none'`), so "self-contained" is enforced by
+  the browser rather than promised by me.
+
+## The Kiro part
+
+The repository is spec-first. `.kiro/specs/` holds twelve feature specs — `site-core`, `room3d`,
+`web-atelier`, `boo-interaction`, `multimodal-perception`, `final-polish` and others — each with
+`requirements.md`, `design.md` and `tasks.md`, and `.kiro/hooks/` runs the type checker before an
+agent is allowed to stop. This final round added `final-polish`: requirements written before the
+changes, tasks ticked as each change landed. The film shows those files as they are on disk — the
+panel is read out of the repository at record time, not drawn.
+
+## Challenges
+
+**A ribbon, not a pencil line.** The first starlight was a trail of additive quads that read as a
+dotted line. A gaussian falloff narrow enough to look like a filament is one pixel wide. The fix was
+to rebuild the stroke as a strip with three power curves in the fragment shader (`pow(e,12)` core,
+`pow(e,2.4)` body, `pow(e,1.15)` halo), width driven by hand speed, and a stroke that breaks when the
+hand pauses so two drawings never join.
+
+**An export that actually runs offline.** The ZIP was complete and still broken: the exported page's
+CSP said `connect-src 'self'`, which does not include `blob:` on `file://`, so the house and the
+guestbook silently failed. One keyword — `blob:` — is the difference between "there is a zip" and
+"the zip works".
+
+**A firework that did not erase the night.** The burst's flash lifted the sky, bleached the ridges
+and washed out the frame at the moment the film needed it. Sky lift, ridge tint, burst light and
+bloom are now separate numbers, tuned so the night stays night.
+
+**Making privacy structural.** Private content is removed by one projection function that the site
+generator, the publish API and the exporter all share — not by remembering to filter at each call
+site. Property tests (`web-privacy.pbt`, `export-independence`, `portability.pbt`) generate random
+projects and assert that no private text reaches an export, a public site or a published copy.
+
+## What is verified, and what is not
+
+Verified on the live URL: HTTPS; the WebSocket presence handshake (`welcome` in room `hill`); the
+on-device model files served from the app (`face_landmarker.task`, `hand_landmarker.task`, 200); a
+real publish (the Book Nook above); the published page loading for an anonymous visitor; the private
+entry "A letter I am not sending" absent from the public `site.json` and the published HTML; and the
+data still served after the container was restarted.
+
+Not verified, and not faked:
+
+- **Real hand footage.** The camera entry ships (`Paint with your hands`), but no film of a human
+  hand tracking against the screen is included — the machine that built this had no one in front of
+  it. The gesture beats in the film are the app's real input path driven by the same events a hand
+  produces, and they are labelled as such, never presented as camera footage.
+- **A phone camera.** The layout is checked at phone width; the rear camera on a real handset was not
+  tested.
+- **Access from outside mainland China.** Not tested from a non-mainland network.
+- **The judge URL is a tunnel.** It is a real public HTTPS address served from the Tencent Cloud box,
+  but it depends on the `cloudflared` container staying up. `docs/v8.2/DEPLOY.md` has the commands
+  for the permanent hostname (`little.quinnverse.tech`), which needs one DNS A record.
+
+## What's next
+
+A permanent home for the deployed app; a second and third homepage look to match `keepsake`; and a
+"print my whole internet" export that bundles the room, the journal and the site as one folder you
+could hand to someone on a USB stick.

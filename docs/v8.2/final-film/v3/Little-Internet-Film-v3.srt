@@ -1,0 +1,84 @@
+1
+00:00:01,240 --> 00:00:04,380
+A small internet, for one person at a time.
+
+2
+00:00:08,560 --> 00:00:12,090
+You arrive at a door. It opens into a room you can arrange.
+
+3
+00:00:13,240 --> 00:00:16,740
+A lamp, a CRT, and a window onto the hill.
+
+4
+00:00:17,340 --> 00:00:19,800
+The room remembers everything you put in it.
+
+5
+00:00:25,090 --> 00:00:28,220
+Outside, at night, you draw with your hand.
+
+6
+00:00:28,970 --> 00:00:31,750
+Light gathers, and leaves a ribbon in the air.
+
+7
+00:00:33,720 --> 00:00:35,950
+A fist opens into a firework.
+
+8
+00:00:37,100 --> 00:00:40,230
+What you made is a keepsake. Hang it on the wall.
+
+9
+00:00:42,910 --> 00:00:45,900
+It is still there after a reload. It is yours.
+
+10
+00:00:49,050 --> 00:00:52,350
+Every evening is written down here, in your own words.
+
+11
+00:00:55,370 --> 00:00:59,320
+One entry stays private. That is a choice, not a setting.
+
+12
+00:01:03,470 --> 00:01:05,810
+The website is built in the same room.
+
+13
+00:01:16,480 --> 00:01:19,940
+Change the style, move a block, and it follows.
+
+14
+00:01:19,540 --> 00:01:21,240
+It holds up on a phone.
+
+15
+00:01:25,820 --> 00:01:28,460
+Publish, and the page has an address.
+
+16
+00:01:28,680 --> 00:01:30,650
+This is what a visitor types.
+
+17
+00:01:33,760 --> 00:01:36,160
+Same page, from the outside.
+
+18
+00:01:46,970 --> 00:01:50,150
+And then it leaves the platform entirely: a zip.
+
+19
+00:01:52,770 --> 00:01:55,910
+Opened from a folder, with no server anywhere.
+
+20
+00:02:04,260 --> 00:02:06,850
+The repository it was specified in.
+
+21
+00:02:17,250 --> 00:02:21,380
+Little Internet. You own the house, the page, and the file.
+

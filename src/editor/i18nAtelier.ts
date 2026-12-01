@@ -51,6 +51,7 @@ const en = {
   'k.memo': 'Memo',
   'k.photo': 'Photo',
   'k.travel': 'Travel',
+  'k.gift': 'Keepsake',
   'boo.intro': 'Hi, I\'m {name}. Ask me about anything you have written, in your own words. I only change things after you say yes.',
   'boo.log': 'Conversation with Boo',
   'boo.try': 'Things to try',
@@ -87,6 +88,8 @@ const en = {
   'demo.badge': 'Demo home',
   'demo.copyNote': 'This is your private copy of a demo home. Nothing you change here affects the public demo sites.',
 
+  'style.keepsake': 'Keepsake',
+  'style.keepsake.d': 'Warm paper, one accent, a hand-set hero: a personal homepage that looks printed.',
   'style.retro': 'Retro Internet',
   'style.scrapbook': 'Scrapbook',
   'style.literary': 'Literary Journal',
@@ -302,7 +305,7 @@ const en = {
   'site.removeDecoration': 'Remove {name} from the website',
 
   'pubm.title': 'Publish your website',
-  'pubm.body': 'Visitors will see this draft at {url}. {e} public entries, {p} photos. {h} private entries stay on this device.',
+  'pubm.body': '{e} public entries and {p} photos. {h} private entries stay on this device.',
   'pubm.server': 'Server',
   'pubm.go': 'Publish now',
   'pubm.working': 'Publishing…',
@@ -613,6 +616,7 @@ const zh: Record<AtelierKey, string> = {
   'k.memo': '备忘',
   'k.photo': '照片',
   'k.travel': '旅行',
+  'k.gift': '纪念物',
   'boo.intro': '嗨，我是{name}。用你自己的话问我写过的任何事。只有你点头，我才会改动东西。',
   'boo.log': '和 Boo 的对话',
   'boo.try': '可以试试',
@@ -649,6 +653,8 @@ const zh: Record<AtelierKey, string> = {
   'demo.badge': '示范家园',
   'demo.copyNote': '这是示范家园的私人副本。你在这里做的修改不会影响公开的示范网站。',
 
+  'style.keepsake': '珍藏册',
+  'style.keepsake.d': '暖纸、单色点缀、手工排版的首页，像一本印出来的小书。',
   'style.retro': '复古互联网',
   'style.scrapbook': '手账拼贴',
   'style.literary': '文学刊物',
@@ -864,7 +870,7 @@ const zh: Record<AtelierKey, string> = {
   'site.removeDecoration': '从网站移除 {name}',
 
   'pubm.title': '发布你的网站',
-  'pubm.body': '访客会在 {url} 看到这份草稿。公开日记 {e} 篇，照片 {p} 张。{h} 篇私密日记留在这台设备上。',
+  'pubm.body': '公开日记 {e} 篇，照片 {p} 张。{h} 篇私密日记留在这台设备上。',
   'pubm.server': '服务器',
   'pubm.go': '立即发布',
   'pubm.working': '发布中…',

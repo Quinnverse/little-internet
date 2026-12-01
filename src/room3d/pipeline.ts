@@ -128,7 +128,7 @@ export function createPipeline(renderer: THREE.WebGLRenderer, scene: THREE.Scene
   if (bokeh) composer.addPass(bokeh)
 
   // Light has to be allowed to exceed white before it bleeds, or every lamp turns into a white blob.
-  const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), opts.lowPower ? 0.18 : 0.26, 0.55, 1.16)
+  const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), opts.lowPower ? 0.16 : 0.23, 0.5, 1.34)
   composer.addPass(bloom)
 
   const output = new OutputPass()
