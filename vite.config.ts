@@ -97,4 +97,10 @@ export default defineConfig(({ command }) => ({
   // Relative base so the editor works from any path on any static host.
   base: './',
   plugins: [preact(), hashedVision(), devVision()],
+  // Dev-only: let the app talk to the real presence server (`node server/index.ts`, PORT=8787)
+  // from the Vite origin, so a recording can show two people in the same room without
+  // serving a production build. Preview/static builds are unaffected.
+  server: { proxy: { '/presence': { target: 'http://localhost:8787', ws: true, changeOrigin: true } } },
+  // The recorded build talks to the same server: a preview of `dist` with the presence socket proxied.
+  preview: { proxy: { '/presence': { target: 'http://localhost:8787', ws: true, changeOrigin: true } } },
 }))
