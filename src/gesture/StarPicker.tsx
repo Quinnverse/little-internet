@@ -32,9 +32,10 @@ export function StarPicker(props: {
    * Put "keep this" beside the panel instead of inside it. Out on the hill, the thing you just drew is the whole point,
    * and hiding the only way to keep it behind a button called "Fireworks · Peony" meant nobody found it.
    */
+  onNewDrawing?: () => void
   keepInTheOpen?: boolean
 }) {
-  useLang()
+  const zh = useLang() === 'zh'
   const m = props.magic
   const [, tick] = useState(0)
   const [open, setOpen] = useState(false)
@@ -42,13 +43,20 @@ export function StarPicker(props: {
   const [saved, setSaved] = useState<SavedCreation | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => { m.onChange = () => tick((n) => n + 1); return () => { m.onChange = null } }, [m])
+  useEffect(() => () => { if (saved?.ok) URL.revokeObjectURL(saved.url) }, [saved])
   const word = sizeWord(m.size)
   const name = tg(`star.p.${m.pattern}` as GestureKey)
   const keep = async () => {
     setKeeping(true); setFailed(false)
-    const r = await props.onKeep()
-    setKeeping(false)
-    if (r.ok) setSaved(r); else setFailed(true)
+    try {
+      const r = await props.onKeep()
+      if (r.ok) setSaved(r)
+      else setFailed(true)
+    } catch {
+      setFailed(true)
+    } finally {
+      setKeeping(false)
+    }
   }
   return (
     <div class={`gesture-picker is-${props.placement}`} data-testid="star-picker">
@@ -85,10 +93,15 @@ export function StarPicker(props: {
             <button type="button" class="chip" data-testid="star-keep" disabled={keeping} onClick={() => void keep()}>{keeping ? tg('star.keeping') : tg('star.keep')}</button>
             {props.onHeart && <button type="button" class="chip" data-testid="star-heart" onClick={props.onHeart}>{tg('heart.open')}</button>}
           </div>
-          {failed && <p class="gesture-note" role="alert">{tg('star.keepFail')}</p>}
+
           <p class="gesture-small">{tg('star.hint')}</p>
         </div>
       )}
+      {failed && <p class="gesture-note" role="alert">{tg('star.keepFail')}</p>}
+      {saved?.ok && props.onNewDrawing && <button type="button" class="chip" onClick={() => {
+        setSaved(null)
+        props.onNewDrawing?.()
+      }}>{zh ? '另画一幅' : 'Start a new drawing'}</button>}
       {saved?.ok && <SavedNote url={saved.url} keptKey="star.kept" altKey="star.alt" />}
     </div>
   )

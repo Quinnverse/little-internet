@@ -11,7 +11,7 @@ import type { Ctx } from './common.tsx'
 import { Icon } from './icons.tsx'
 import { primeSound, sfx, startAmbient, stopAmbient } from './sfx.ts'
 import { PastimeSheet } from './PastimeSheet.tsx'
-import { Sheet } from './common.tsx'
+import { GrowthSheet } from '../../growth/GrowthSheet.tsx'
 import type { PastimeId } from '../../room3d/outdoor.ts'
 
 /**
@@ -225,18 +225,7 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
           </p>
         </nav>
       )}
-      {bed && (
-        <Sheet title={zh ? '花圃' : 'The flower bed'} onClose={() => setBed(false)}>
-          <p class="pastime-blurb">
-            {zh
-              ? '土是松的，三个小牌子空着。种子在屋里——种下之后就自己长，不用你每天来看。'
-              : 'The soil is turned and three markers are waiting. The seeds are indoors; once planted, they grow without being watched.'}
-          </p>
-          <button type="button" class="btn btn-primary" onClick={() => props.onGo('home')}>
-            {zh ? '回屋里种' : 'Go in and plant'}
-          </button>
-        </Sheet>
-      )}
+      {bed && <GrowthSheet ctx={props.ctx} close={() => setBed(false)} />}
       {pastime && <PastimeSheet id={pastime} zh={zh} onClose={() => setPastime(null)} />}
       {props.place === 'garden' && <Breathing zh={zh} />}
       {props.place === 'lawn' && <Rhythm zh={zh} view={() => view.current} send={(p) => client.current?.burst(0, 0, p)} />}
