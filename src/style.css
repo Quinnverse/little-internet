@@ -2227,3 +2227,6 @@ body:has(.gesture-heart) .guide { display: none }
 @media (max-width: 460px){
   .hand-strip{bottom:calc(196px + var(--safe-bottom))}
 }
+/* The one second that matters: the float goes under, harder than the idle rocking. */
+.fw-float.is-nibbling { animation: fw-nibble .34s ease-in-out infinite; }
+@keyframes fw-nibble { 0%,100% { transform: translateY(0) } 50% { transform: translateY(9px) scaleY(.82) } }
