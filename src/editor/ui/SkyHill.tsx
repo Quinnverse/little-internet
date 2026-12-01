@@ -9,7 +9,9 @@ import { PLACES_DEF, type PlaceId } from '../../world/places.ts'
 import { useLang } from '../i18n.ts'
 import { PresenceClient, presenceName, type PresenceStatus } from '../presenceClient.ts'
 import { CameraControl } from './CameraControl.tsx'
-import type { Ctx } from './common.tsx'
+import { setPostObject } from '../commands.ts'
+import { randomId } from '../ids.ts'
+import { run, type Ctx } from './common.tsx'
 import { Icon } from './icons.tsx'
 import { primeSound, sfx, startAmbient, stopAmbient } from './sfx.ts'
 import { saveCreation, snapshotCanvas, type SavedCreation } from '../../gesture/creations.ts'
@@ -296,7 +298,8 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           <b>{kept}</b>
         </div>
       )}
-      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" keepInTheOpen={drew} keepLabel={drew ? (zh ? '收藏这幅星光' : 'Keep this starlight') : undefined} artworkName={drew ? { value: printTitle, change: setPrintTitle } : undefined} onNewDrawing={() => {
+      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" keepInTheOpen={drew} keepLabel={drew ? (zh ? '收藏这幅星光' : 'Keep this starlight') : undefined} artworkName={drew ? { value: printTitle, change: setPrintTitle } : undefined} onHang={(postId) => run(ctxRef.current, setPostObject(postId, 'photo', randomId(), true))}
+        onNewDrawing={() => {
         setPrintTitle('')
         paper.current.clear()
         magic.current.clearShape(sky.current)

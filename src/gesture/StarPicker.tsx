@@ -34,6 +34,7 @@ export function StarPicker(props: {
    */
   keepLabel?: string
   artworkName?: { value: string; change: (value: string) => void }
+  onHang?: (postId: string) => boolean
   onNewDrawing?: () => void
   keepInTheOpen?: boolean
 }) {
@@ -43,6 +44,7 @@ export function StarPicker(props: {
   const [open, setOpen] = useState(false)
   const [keeping, setKeeping] = useState(false)
   const [saved, setSaved] = useState<SavedCreation | null>(null)
+  const [hung, setHung] = useState(false)
   const [failed, setFailed] = useState(false)
   useEffect(() => { m.onChange = () => tick((n) => n + 1); return () => { m.onChange = null } }, [m])
   useEffect(() => () => { if (saved?.ok) URL.revokeObjectURL(saved.url) }, [saved])
@@ -52,7 +54,7 @@ export function StarPicker(props: {
     setKeeping(true); setFailed(false)
     try {
       const r = await props.onKeep()
-      if (r.ok) setSaved(r)
+      if (r.ok) { setHung(false); setSaved(r); setOpen(false) }
       else setFailed(true)
     } catch {
       setFailed(true)
@@ -108,6 +110,11 @@ export function StarPicker(props: {
         </div>
       )}
       {failed && <p class="gesture-note" role="alert">{tg('star.keepFail')}</p>}
+      {saved?.ok && props.onHang && (
+        <button type="button" class="chip" disabled={hung} onClick={() => setHung(props.onHang?.(saved.postId) ?? false)}>
+          {hung ? (zh ? '已挂在家里' : 'Hanging at home') : (zh ? '挂到家里' : 'Hang at home')}
+        </button>
+      )}
       {saved?.ok && props.onNewDrawing && <button type="button" class="chip" onClick={() => {
         setSaved(null)
         props.onNewDrawing?.()

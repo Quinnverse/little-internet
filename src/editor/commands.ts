@@ -465,19 +465,19 @@ export const removeDecor =
  * keeping its slot when the new kind may sit there. Throws when no slot is free.
  */
 export const setPostObject =
-  (postId: string, kind: MemoryKind | null, objectId: string): Command =>
+  (postId: string, kind: MemoryKind | null, objectId: string, wallOnly = false): Command =>
   (p) => {
     if (!p.posts.some((x) => x.id === postId)) throw new Error('No such entry')
     const old = p.room.memory.find((m) => m.postId === postId)
     const rest = p.room.memory.filter((m) => m.postId !== postId)
     if (kind === null) return { ...p, room: { ...p.room, memory: rest } }
-    if (old?.kind === kind) return p
+    if (old?.kind === kind && (!wallOnly || old.slot.startsWith('wall-'))) return p
     const base = { ...p.room, memory: rest }
     const keep = old && freeSlotsFor(base, kind).includes(old.slot) ? old.slot : undefined
     // "Hang in the room" means on a wall. autoSlot scans wall → desk → shelf, so a room whose wall spots are already
     // taken would quietly put the picture flat on the desk instead of hanging it; say what the person asked for first.
     const onWall = kind === 'photo' ? freeSlotsFor(base, kind).find((s) => s.startsWith('wall-')) : undefined
-    const slot = keep ?? onWall ?? autoSlot(base, kind)
+    const slot = wallOnly ? onWall : keep ?? onWall ?? autoSlot(base, kind)
     if (!slot) throw new Error('There is no free spot for that object')
     const newId = old?.id ?? objectId
     if (rest.some((m) => m.id === newId)) throw new Error('Duplicate id')
