@@ -484,6 +484,23 @@ export class RoomView {
     }
     return best
   }
+  /** Where I am standing, in world cell coordinates. Used by the framing checks. */
+  selfCell() {
+    const p = this.avatar?.group.position
+    return p ? { x: +p.x.toFixed(2), z: +p.z.toFixed(2) } : null
+  }
+
+  /** Every floor cell, where it lands on screen, and whether a person may stand there. */
+  cellMap() {
+    const out: { x: number; z: number; free: boolean; sx: number; sy: number }[] = []
+    for (let z = 0; z < FLOOR_SIZE; z++)
+      for (let x = 0; x < FLOOR_SIZE; x++) {
+        const p = new THREE.Vector3(x, 0.9, z).project(this.camera)
+        out.push({ x, z, free: this.standable(x, z), sx: Math.round(((p.x + 1) / 2) * window.innerWidth), sy: Math.round(((1 - p.y) / 2) * window.innerHeight) })
+      }
+    return out
+  }
+
   /** Test helper: where a piece of furniture is on screen (CSS pixels in the page), or null. */
   decorScreen(kind: DecorKind) {
     const d = this.data?.decor.find((x) => x.kind === kind)
@@ -1153,6 +1170,11 @@ export class RoomView {
     if (import.meta.env.DEV) {
       // Where each floor cell lands on screen, and whether a person may stand there. Used only while framing the room.
       ;(window as unknown as { __liCam?: () => unknown }).__liCam = () => this.camState()
+      // Where I am standing, in cell coordinates. Only for framing and for the walk-to-furniture check.
+      ;(window as unknown as { __liSelf?: () => unknown }).__liSelf = () => {
+        const g = this.avatar?.group.position
+        return g ? { x: +g.x.toFixed(2), z: +g.z.toFixed(2) } : null
+      }
       ;(window as unknown as { __liCells?: () => unknown }).__liCells = () => {
         const out: { x: number; z: number; free: boolean; sx: number; sy: number }[] = []
         for (let z = 0; z < FLOOR_SIZE; z++)
@@ -1608,8 +1630,15 @@ export class RoomView {
           const again = now - this.lastFloor.at < 420 && Math.abs(this.lastFloor.x - x) <= 1 && Math.abs(this.lastFloor.z - z) <= 1
           this.lastFloor = { at: now, x, z }
           if(this.decorMode) this.opts.onCell?.(x,z)
-          else if (again && !isReservedCell(x,z)) this.afterStanding(()=>{this.teleportTo(x,z)})
-          else if (!isReservedCell(x,z) && !this.covered(x,z)) this.afterStanding(()=>{this.walkTo(x,z)})
+          else if (this.standable(x, z)) {
+            if (again) this.afterStanding(() => { this.teleportTo(x, z) })
+            else this.afterStanding(() => { this.walkTo(x, z) })
+          } else {
+            // Somebody tapped the bed, or the rug under the table. Standing still reads as "this is not a place",
+            // which is the opposite of what a room wants to say, so walk to the nearest edge of it instead.
+            const near = this.nearestStandable(x, z)
+            if (near) this.afterStanding(() => { this.walkTo(near.x, near.z) })
+          }
           this.dirty=true
         }
       }

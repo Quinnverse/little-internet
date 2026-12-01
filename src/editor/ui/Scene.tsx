@@ -66,7 +66,9 @@ export function toHomeData(p: Project): HomeData {
 
 export function hotspotLabel(id: string, titles: Map<string, string>): string {
   if (id.startsWith('memory:')) return titles.get(id.slice(7)) ?? t('kind.book')
-  if(['records','wall','calendar'].includes(id))return ({records:'唱片机 · Records',wall:'照片墙 · Album',calendar:'日历 · Calendar'})[id]??id
+  // What each one is for, not just what it is called: the right wall was a row of objects nobody could name a use for.
+  if (['records', 'wall', 'calendar'].includes(id))
+    return ({ records: '放一张唱片 · Records', wall: '把画挂上去 · Album', calendar: '看看今天 · Calendar' })[id] ?? id
   return t(`hot.${id}` as Key)
 }
 
@@ -148,6 +150,7 @@ export function Scene(props: SceneProps) {
       return () => {}
     }
     viewRef.current = view
+    if (import.meta.env.DEV) (window as unknown as { __liView?: RoomView }).__liView = view
     view.setData(latest.current.data)
     if (props.entrance) {
       // The doorstep reads the same world clock as the room behind the door, so it is never night outside and afternoon inside.
