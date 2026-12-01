@@ -93,7 +93,9 @@ export function FogGlass(props: { ctx: Ctx; onClose: () => void; /** A picture o
   /** Brush radius in grid cells: finger-sized on any screen. */
   const radius = (pressure = 0.5, pen_ = false) => {
     const s = state.current!, el = canvas.current!
-    const px = Math.min(40, Math.max(22, Math.min(el.clientWidth, el.clientHeight) * 0.05))
+    // A finger leaves a slim line, not a mop. The old radius (36 px at 720p) turned every letter into a soft blob;
+    // thin enough to read as handwriting, wide enough to still clear the glass.
+    const px = Math.min(18, Math.max(9, Math.min(el.clientWidth, el.clientHeight) * 0.018))
     return ((px * s.field.w) / el.clientWidth) * (pen_ && pressure > 0 ? 0.7 + 0.6 * pressure : 1)
   }
   const cell = (cx: number, cy: number): Pt => {

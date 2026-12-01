@@ -10,6 +10,7 @@ import {MemoryWall} from './MemoryWall.tsx'
 import {ListeningRoom} from './ListeningRoom.tsx'
 import {NightWindow} from './NightWindow.tsx'
 import { FogGlass } from '../../gesture/FogGlass.tsx' // gesture: fog glass
+import { GestureStrip, type HandCard } from './GestureStrip.tsx' // gesture: the hand, in the room
 import { HeartKeepsake } from '../../gesture/HeartKeepsake.tsx' // gesture: heart keepsake
 import {MomentPlayer, MomentStudio} from './MomentStudio.tsx'
 import type { Moment } from '../../core/schema.ts'
@@ -522,6 +523,12 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       ],
     },
   ]
+  const handCards: HandCard[] = [
+    { id: 'write', icon: 'pen', en: 'Write on the fog', zh: '在雾上写字', hintEn: 'One finger on the glass; it fogs over again slowly', hintZh: '一根手指在玻璃上写，雾气会慢慢回来', preview: 'write', run: () => open({ kind: 'fog' }, 'window') },
+    { id: 'star', icon: 'star', en: 'Draw a sky', zh: '画一片星空', hintEn: 'Draw starlight from the window, keep the piece you like', hintZh: '在窗外画星光，喜欢的可以留住', preview: 'star', run: () => open({ kind: 'sky' }) },
+    { id: 'heart', icon: 'moon', en: 'Fold a heart', zh: '折一颗心', hintEn: 'Sketch a heart in the air and send it to someone', hintZh: '在半空画一颗心，寄给某个人', preview: 'heart', run: () => setPanel({ kind: 'heart' }) },
+  ]
+
   const trayGroup = navGroups.find((g) => g.id === tray) ?? null
 
   const flatMode = flat || !!(view === null && sceneFailed())
@@ -543,6 +550,10 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
         />
       )}
       {nudge && !panel && <p class="room-nudge" role="status">{nudge}</p>}
+      {/* The hand is part of the room, not a menu you have to find: three cards that open on press. */}
+      {!panel && !decorating && !immersed && !perceive && (
+        <GestureStrip zh={lang === 'zh'} cards={handCards} />
+      )}
 
       {perceive&&!panel&&!decorating&&<div class="home-perception">
         <CameraControl mode="boo" immersive softwareRenderer={!!view?.softwareRenderer} hint="Boo" onFace={cue=>view?.pet.faceCue(cue)} onAction={action=>{
