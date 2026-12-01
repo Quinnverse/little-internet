@@ -2189,3 +2189,11 @@ body:has(.gesture-heart) .guide { display: none }
 .album-inside{border:1px solid rgba(120,86,54,.3);background:linear-gradient(180deg,#fff8ea,#f3e4c8);color:#4a3520;
   border-radius:10px;padding:6px 12px;font-size:12px;cursor:pointer}
 .album-inside:hover{background:linear-gradient(180deg,#fffdf6,#f7ead2)}
+
+/* The album has a doorway now, so it needs an arrival: a short push forward into the dark rather than a cut. */
+@keyframes drift-in{from{opacity:0;transform:scale(.74)}to{opacity:1;transform:scale(1)}}
+.drift-stage{animation:drift-in .7s cubic-bezier(.2,.8,.25,1) both}
+.drift-letter{margin:14px auto 0;max-width:420px;text-align:left;color:#f4e8d2;background:rgba(255,246,229,.06);
+  border:1px solid rgba(255,226,180,.22);border-radius:8px;padding:12px 14px}
+.drift-letter-who{margin:0 0 6px;font-family:var(--ui);font-size:11px;letter-spacing:.08em;opacity:.7}
+.drift-letter-body{margin:0;font-family:var(--serif,Georgia);font-size:13.5px;line-height:1.65;white-space:pre-wrap}

@@ -3,7 +3,7 @@ import { createPortal } from 'preact/compat'
 import { assetUrl, type Ctx } from './common.tsx'
 import type { Asset } from '../../core/schema.ts'
 
-export type DriftItem = { id: string; text: string; asset?: Asset | undefined; letter?: boolean }
+export type DriftItem = { id: string; text: string; asset?: Asset | undefined; letter?: { name: string; message: string } | undefined }
 
 /**
  * Step inside the album.
@@ -32,7 +32,16 @@ export function MemoryDrift(props: { ctx: Ctx; items: DriftItem[]; onClose: () =
 
   // A sphere, so no two things sit in a line and there is always something behind what you are looking at.
   const n = Math.max(1, props.items.length)
+  // A handful of things read better as a shallow arc in front of you than as points on a big sphere — one item at a
+  // pole is a dot in the distance. The sphere only takes over once there is enough to fill it.
   const placed = props.items.map((item, i) => {
+    if (n <= 5) {
+      const spread = Math.min(1.5, 0.34 * (n - 1))
+      const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2
+      const a = t * (spread / 2)
+      const r = 300
+      return { item, x: Math.sin(a) * r, y: (i % 2 === 0 ? -1 : 1) * (n === 1 ? 0 : 26), z: -200 + Math.cos(a) * 60, ry: (-a * 180) / Math.PI * 0.6 }
+    }
     const k = i + 0.5
     const phi = Math.acos(1 - (2 * k) / n)
     const theta = Math.PI * (1 + Math.sqrt(5)) * k
@@ -95,6 +104,12 @@ export function MemoryDrift(props: { ctx: Ctx; items: DriftItem[]; onClose: () =
           <div class="drift-look-in">
             {picked.asset ? <img src={assetUrl(picked.asset)} alt={picked.text} /> : <p class="drift-word big">{picked.text}</p>}
             <p class="drift-look-cap">{picked.text}</p>
+            {picked.letter && (
+              <div class="drift-letter">
+                <p class="drift-letter-who">{picked.letter.name}</p>
+                <p class="drift-letter-body">{picked.letter.message}</p>
+              </div>
+            )}
           </div>
         </div>
       )}

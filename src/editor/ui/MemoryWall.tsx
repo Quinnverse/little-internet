@@ -46,7 +46,7 @@ export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLe
  onPointerCancel={e=>{drag.current=null;e.currentTarget.style.left=i.x+'%';e.currentTarget.style.top=i.y+'%'}}
  onPointerUp={e=>{if(drag.current)patch(i.id,{x:parseFloat(e.currentTarget.style.left),y:parseFloat(e.currentTarget.style.top)});drag.current=null}}>
  {i.moment&&'✉ '}{a&&<img draggable={false} src={assetUrl(a)} alt=""/>}{i.text}</button>})}</div>
- {drift&&<MemoryDrift ctx={ctx} items={pins.map(i=>({id:i.id,text:i.text,asset:p.assets.find(a=>a.id===i.assetId),letter:!!i.moment}))} onClose={()=>setDrift(false)}/>}
+ {drift&&<MemoryDrift ctx={ctx} items={pins.map(i=>({id:i.id,text:i.text,asset:p.assets.find(a=>a.id===i.assetId),letter:i.moment}))} onClose={()=>setDrift(false)}/>}
  {selected&&<div class="choice-row"><label>{zh?'大小':'Size'}<input type="range" min="10" max="70" value={selected.size} onInput={e=>patch(sel,{size:+e.currentTarget.value})}/></label>
  <label>{zh?'角度':'Angle'}<input type="range" min="-180" max="180" value={selected.rotation} onInput={e=>patch(sel,{rotation:+e.currentTarget.value})}/></label>
  {selected.moment&&<button onClick={()=>openLetter(selected.moment!)}>{zh?'拆开这封信':'Open this letter'}</button>}
