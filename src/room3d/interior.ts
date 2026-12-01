@@ -46,7 +46,7 @@ export function finishSurface(mat: THREE.MeshStandardMaterial) {
 /** Soft folded fabric pinched at the rail. Each side has its own hem. */
 export function windowDrapes() {
   const group=new THREE.Group()
-  const cloth=new THREE.MeshStandardMaterial({color:'#d8bba4',roughness:.94,side:THREE.DoubleSide,transparent:true})
+  const cloth=new THREE.MeshStandardMaterial({color:'#d8bba4',roughness:.99,metalness:0,side:THREE.DoubleSide,transparent:true})
   // Air. A room where nothing moves is a photograph of a room; the drapes are the cheapest place to
   // put a slow breath in the frame, and they anchor the window light to something physical.
   cloth.onBeforeCompile=shader=>{
@@ -55,21 +55,25 @@ export function windowDrapes() {
       `#include <begin_vertex>
       float wW=clamp((2.46-position.y)/1.55,0.0,1.0);
       wW*=wW;
-      transformed.z+=sin(uWind*1.15+position.y*2.1+position.x*1.4)*0.016*wW;
-      transformed.x+=sin(uWind*0.83+position.y*1.6)*0.007*wW;`)
+      transformed.z+=sin(uWind*0.55+position.y*1.8+position.x*1.2)*0.009*wW;
+      transformed.x+=sin(uWind*0.41+position.y*1.4)*0.004*wW;`)
   }
   cloth.userData.wind=true
   for(const side of [-1,1]){
-    const g=new THREE.PlaneGeometry(1,1,36,12),p=g.attributes.position!
+    const g=new THREE.PlaneGeometry(1,1,64,24),p=g.attributes.position!
     for(let i=0;i<p.count;i++){
       const u=p.getX(i)+.5,v=.5-p.getY(i)
       const width=.23+.15*v-.085*Math.sin(v*Math.PI)
-      const wave=Math.sin(u*Math.PI*8+side*.4*v)
-      p.setXYZ(i,3.2+side*(.64-width*u),2.46-v*(1.54+.024*wave),.065+.045*wave+.025*v*v)
+      // Four and a half folds across a 30 cm panel: eight was a corrugated barcode, and at this camera
+    // distance the thin folds crawled against each other every time the view drifted.
+      const wave=Math.sin(u*Math.PI*4.5+side*.4*v)
+      p.setXYZ(i,3.2+side*(.64-width*u),2.46-v*(1.54+.018*wave),.065+.026*wave+.02*v*v)
     }
     g.computeVertexNormals()
     const mesh=new THREE.Mesh(g,cloth)
-    mesh.castShadow=true
+    // Thin corrugated cloth in a shadow map is a flicker factory: it shades its own folds frame to frame.
+    mesh.castShadow=false
+    mesh.receiveShadow=true
     group.add(mesh)
   }
   return {group,cloth}

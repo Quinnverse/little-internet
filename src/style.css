@@ -88,6 +88,11 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .field-label { font-weight: 600; font-size: 0.92rem; }
 .field-hint { font-size: 0.8rem; color: var(--muted); }
 .choice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+/* These are hand-made buttons on a paper card, not browser defaults. They sat unstyled and grey under
+   the night sky, the only control row in the app that did not belong to the same room. */
+.choice-row button { appearance: none; border: 1px solid rgba(140, 104, 66, 0.4); background: rgba(255, 253, 246, 0.9); color: #3b2a1c; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 0.82rem; line-height: 1.2; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease; }
+.choice-row button:hover, .choice-row button:focus-visible { background: #fff; border-color: #b98d5c; }
+.choice-row button:active { transform: translateY(1px); }
 
 .chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px;
@@ -1319,8 +1324,33 @@ button.mail-row { cursor: pointer; }
 /* ================= arrival: the doorstep, first run only ================= */
 .arrival { position: fixed; inset: 0; overflow: hidden; background: #070914; color: #fbefd8; font-family: var(--serif); }
 .arrival .scene { position: absolute; inset: 0; }
-.arrival::after { content: ''; position: fixed; inset: 0; background: #05060d; opacity: 0; pointer-events: none; transition: opacity 1.8s ease; z-index: 20; }
-.arrival.is-dark::after { opacity: 1; }
+/* A painted night behind the canvas, so the first seconds are a picture rather than a black rectangle while the
+   models and the first frame arrive. The canvas covers it as soon as it has something to show. */
+.arrival .scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(42% 30% at 50% 68%, rgba(255, 196, 120, 0.16), rgba(255, 170, 90, 0.05) 45%, transparent 72%),
+    radial-gradient(70% 46% at 50% 108%, #2c2436 0%, #1b1724 42%, #0c0d17 72%),
+    radial-gradient(120% 80% at 50% 0%, #0a0c1d 0%, #0a0b17 40%, #120f1c 68%, #241a26 88%),
+    #070914;
+}
+.arrival .scene::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  z-index: 0;
+  background:
+    radial-gradient(30% 90% at 50% 100%, rgba(255, 178, 96, 0.18), transparent 70%);
+  pointer-events: none;
+}
+.arrival::after { content: ''; position: fixed; inset: 0; background: #05060d; opacity: 0; pointer-events: none; transition: opacity 0.9s ease; z-index: 20; }
+.arrival.is-dark::after { opacity: 0.85; }
 /* a low scrim so the words read over the lit window and the dark grass */
 .arrival::before { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 54%; background: linear-gradient(to top, rgba(5, 6, 13, 0.82), rgba(5, 6, 13, 0.42) 46%, rgba(5, 6, 13, 0.1) 78%, transparent); pointer-events: none; z-index: 2; }
 .arrival .lang-float { z-index: 6; }
@@ -1463,7 +1493,7 @@ button.mail-row { cursor: pointer; }
   border: 2px solid rgba(255, 240, 200, .55); box-shadow: 0 0 22px rgba(255, 224, 140, .35), inset 0 0 18px rgba(255, 224, 140, .25); }
 .hill-jar b { font: 700 clamp(1rem, 3.4vw, 1.5rem) system-ui, sans-serif; color: #fff3d6; text-shadow: 0 0 10px rgba(255, 214, 120, .9); }
 .place-chip.is-offer { background: linear-gradient(#f6b25d, #d98334); color: #2b1606; border-color: #ffdca0; animation: arrival-glow 2.4s ease-in-out infinite; }
-.place-hint { position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(12px + var(--safe-bottom)); margin: 0; text-align: center; font-size: .76rem; color: #d8c8a8; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); pointer-events: none; padding: 0 70px; }
+.place-hint { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--safe-bottom)); margin: 0; width: max-content; max-width: calc(100% - 24px); text-align: center; font-size: .8rem; line-height: 1.35; color: #ffefd2; text-shadow: 0 1px 2px rgba(0, 0, 0, .95); pointer-events: none; padding: 5px 14px; border-radius: 999px; background: rgba(14, 11, 18, .46); border: 1px solid rgba(255, 236, 205, .14); backdrop-filter: blur(6px); }
 .place-people { position: absolute; z-index: 6; top: 96px; left: 14px; width: min(320px, calc(100% - 28px)); padding: 12px 14px; border-radius: 16px; background: rgba(20, 16, 36, .9); border: 1px solid #5a4a66; backdrop-filter: blur(10px); }
 .place-people h2 { margin: 0 0 6px; font-size: .95rem; }
 .place-people ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
@@ -1591,12 +1621,17 @@ button.mail-row { cursor: pointer; }
 /* A quiet one-line answer to a tap that cannot be followed (e.g. a chair walled in by furniture). */
 .room-nudge { position: absolute; z-index: 5; left: 50%; bottom: 6.2rem; transform: translateX(-50%); margin: 0; max-width: min(24rem, 86vw); padding: .55rem 1rem; border-radius: 999px; border: 1px solid var(--gm-line); background: var(--gm-glass); color: var(--gm-ink); font: .9rem/1.3 var(--serif); text-align: center; backdrop-filter: blur(6px); pointer-events: none; animation: gm-in .25s var(--gm-ease) both; }
 @media (prefers-reduced-motion: reduce) { .room-nudge { animation: none; } }
-.worldmap-board .worldmap-node,.worldmap-board .worldmap-node:hover,.worldmap-board .worldmap-node.is-here{background:transparent;border:0;box-shadow:none;color:#352b20;min-width:44px;min-height:44px;align-items:center;justify-items:center;gap:0;padding:0;transform:translate(-50%,-57%)}
+.worldmap-board .worldmap-node,.worldmap-board .worldmap-node:hover,.worldmap-board .worldmap-node.is-here{background:transparent;border:0;box-shadow:none;color:#392a1d;display:grid;justify-items:center;gap:2px;min-width:44px;min-height:44px;padding:0;transform:translate(-50%,-100%);font-family:Georgia,'Songti SC','Noto Serif SC',serif}
 .worldmap-board .worldmap-node::before,.worldmap-board .worldmap-node::after,.worldmap-board .worldmap-node b::after{display:none}
-.worldmap-board .worldmap-node b,.worldmap-board .worldmap-node span{background:#f4e6c9;color:#49382c;border-radius:50%;padding:0 5px;text-shadow:none;opacity:1}
-.worldmap-board .worldmap-node.is-here svg{filter:drop-shadow(0 0 4px #ffb849)}
-.worldmap-board .worldmap-node:focus-visible{outline:2px solid #985735;outline-offset:2px}
-@media(max-width:460px){.worldmap-board .worldmap-node svg{width:38px;height:24px}.worldmap-board .worldmap-node{transform:translate(-50%,-65%)}}
+.worldmap-board .worldmap-node .pin{display:block;width:9px;height:9px;margin-bottom:-4px;border-radius:50%;background:#b8603c;border:2px solid #fdf3e0;box-shadow:0 0 0 2px rgba(90,55,30,.42),0 2px 4px rgba(0,0,0,.32);transition:transform .16s ease,box-shadow .16s ease}
+.worldmap-board .worldmap-node b{font-size:.72rem;font-weight:600;letter-spacing:.02em;color:#392a1d;background:rgba(250,241,222,.94);border:1px solid rgba(150,116,76,.35);border-radius:3px;padding:1px 6px;text-shadow:none;opacity:1;white-space:nowrap;box-shadow:0 1px 0 #fff8e8 inset,0 2px 4px rgba(60,40,20,.16)}
+.worldmap-board .worldmap-node span{font-size:.6rem;color:#7b6247;background:none;padding:0;text-shadow:none;opacity:.95;white-space:nowrap}
+.worldmap-board .worldmap-node.is-here .pin{background:#f2b23f;box-shadow:0 0 0 5px rgba(242,178,63,.24),0 0 0 2px rgba(120,70,30,.5),0 2px 5px rgba(0,0,0,.3)}
+.worldmap-board .worldmap-node.is-here b{background:#fff4da;border-color:#d59a4a;box-shadow:0 0 0 2px rgba(242,178,63,.18),0 2px 5px rgba(60,40,20,.18)}
+.worldmap-board .worldmap-node:hover .pin{transform:scale(1.3)}
+.worldmap-board .worldmap-node:hover b{background:#fff8e6}
+.worldmap-board .worldmap-node:focus-visible{outline:2px solid #985735;outline-offset:3px;border-radius:4px}
+@media(max-width:460px){.worldmap-board .worldmap-node b{font-size:.64rem;padding:1px 4px}.worldmap-board .worldmap-node span{font-size:.55rem}}
 
 /* ---------- The quest card: today's little jobs, one at a time ---------- */
 .guide {
@@ -1789,7 +1824,14 @@ body:has(.sheet) .guide, body:has(.sheet) .guide-ring, body:has(.sheet) .guide-a
   background: rgba(255, 255, 255, 0.52);
   border: 1px solid rgba(168, 132, 92, 0.22);
   box-shadow: inset 0 -2px 0 rgba(168, 132, 92, 0.16);
+  /* The paper tray is light at every hour, so the ink has to be dark at every hour: the old night rule
+     left cream text on a cream card and the Decorate menu became unreadable after dark. */
+  color: #3b2a1c;
 }
+.home:has(.scene.is-night) .tray-item .icon,
+.home .tray-item .icon { color: #a8543a; }
+.home:has(.scene.is-night) .tray-all,
+.home .tray-all { color: #7a4a2c; }
 .home .tray-item:hover, .home .tray-item:focus-visible {
   background: #fffdf7;
   border-color: #c9a778;

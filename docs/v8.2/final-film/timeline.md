@@ -1,0 +1,25 @@
+- 1.7s — title in
+- 10.7s — title out
+- 12.0s — doorstep
+- 17.2s — door
+- 20.6s — home
+- 30.4s — look around
+- 33.4s — star hill
+- 45.2s — drawn
+- 47.9s — firework
+- 51.3s — kept
+- 54.2s — hung
+- 59.8s — home again
+- 62.5s — reloaded
+- 68.0s — journal
+- 77.1s — public
+- 84.7s — website
+- 91.0s — site preview
+- 103.8s — atelier
+- 108.0s — phone
+- 119.5s — published
+- 125.0s — public url
+- 134.6s — visitor site
+- 145.4s — end home
+- 157.5s — end card
+- 167.4s — cut

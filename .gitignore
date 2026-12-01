@@ -56,3 +56,6 @@ docs/v8.1/experience-review/*/raw.webm
 docs/v8.1/experience-review/*/frames/
 .e2e-play/
 .e2e-ui/
+
+# v8.2 competition film: the mp4 ships, the raw browser recording stays local
+docs/v8.2/final-film/*.webm

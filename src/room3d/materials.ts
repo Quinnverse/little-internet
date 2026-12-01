@@ -86,6 +86,54 @@ function canvasTex(draw: (g: CanvasRenderingContext2D, s: number) => void, repea
   return t
 }
 
+let wallpaperMap: THREE.CanvasTexture | undefined
+
+/**
+ * A papered wall, not a plaster one. The photographed plaster tile read as bare concrete from across a
+ * six-metre room: grey, blotchy, and with no sign that anyone had ever chosen it. This is a quiet striped
+ * paper — white enough that the wall colour still owns the tone, with a thin seam every 17 cm and a
+ * scattered sprig so the surface has a scale the eye can hold on to.
+ */
+export function wallpaperTex(): THREE.Texture {
+  if (wallpaperMap) return wallpaperMap
+  wallpaperMap = canvasTex((g, s) => {
+    g.fillStyle = '#ffffff'
+    g.fillRect(0, 0, s, s)
+    // Two shafts per 32px: a warm half and a shade half, the way a stripe paper is printed.
+    for (let x = 0; x < s; x += 32) {
+      g.fillStyle = 'rgba(255, 244, 222, 0.55)'
+      g.fillRect(x, 0, 15, s)
+      g.fillStyle = 'rgba(126, 102, 74, 0.045)'
+      g.fillRect(x + 15, 0, 1, s)
+      g.fillStyle = 'rgba(255, 255, 255, 0.5)'
+      g.fillRect(x + 16, 0, 16, s)
+    }
+    // A sprig on the stripe, every other row, so the repeat does not read as a barcode.
+    g.fillStyle = 'rgba(138, 110, 78, 0.055)'
+    for (let x = 8; x < s; x += 64) {
+      for (let y = 16; y < s; y += 64) {
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2
+          g.beginPath()
+          g.ellipse(x + Math.cos(a) * 4.2, y + Math.sin(a) * 4.2, 2.5, 1.5, a, 0, Math.PI * 2)
+          g.fill()
+        }
+        g.beginPath()
+        g.arc(x, y, 1.4, 0, Math.PI * 2)
+        g.fill()
+      }
+    }
+    // Paper tooth: sparse, faint, so a close-up has grain without the wall looking dirty.
+    for (let i = 0; i < 2600; i++) {
+      const x = Math.random() * s, y = Math.random() * s
+      g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(120,96,70,0.035)'
+      g.fillRect(x, y, 1.2, 1.2)
+    }
+  }, 1)
+  wallpaperMap.userData.roomOwned = true
+  return wallpaperMap
+}
+
 const photoCache = new Map<string, THREE.Texture>()
 /**
  * Polyhaven CC0 surfaces, inlined as data URIs in `textures.generated.ts`. They ship inside the room

@@ -37,6 +37,18 @@ export class MirrorStage {
     const key = new THREE.DirectionalLight('#ffd9a8', 2.4)
     key.position.set(2.2, 3.4, 3.2)
     key.castShadow = true
+    // The stage is 1.25 units tall but the default shadow camera spans ten: at 512px that is a 2 cm
+    // texel, and the pinafore came out looking like wood grain. A tight camera at 1024 and a normal
+    // bias remove the acne instead of blurring the whole figure.
+    key.shadow.mapSize.set(1024, 1024)
+    key.shadow.camera.left = -1.4
+    key.shadow.camera.right = 1.4
+    key.shadow.camera.top = 2.2
+    key.shadow.camera.bottom = -0.6
+    key.shadow.camera.near = 0.5
+    key.shadow.camera.far = 9
+    key.shadow.bias = -0.0008
+    key.shadow.normalBias = 0.02
     this.scene.add(key)
     const rim = new THREE.PointLight('#9ab4ff', 3, 6)
     rim.position.set(-2, 1.8, -1.2)

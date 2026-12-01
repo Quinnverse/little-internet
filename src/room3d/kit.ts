@@ -318,10 +318,10 @@ function cloneMats(root: THREE.Object3D, recolor?: (name: string) => string | nu
             .replace('#include <common>', '#include <common>\nvarying vec3 vWallP;')
             .replace('#include <map_fragment>', `#include <map_fragment>
             float aoW=1.0;
-            aoW*=mix(0.52,1.0,smoothstep(0.0,0.55,vWallP.y));
-            aoW*=mix(0.60,1.0,1.0-smoothstep(2.55,3.16,vWallP.y));
+            aoW*=mix(0.72,1.0,smoothstep(0.0,0.55,vWallP.y));
+            aoW*=mix(0.74,1.0,1.0-smoothstep(2.55,3.16,vWallP.y));
             float eW=min(min(vWallP.x,6.0-vWallP.x),min(vWallP.z,6.0-vWallP.z));
-            aoW*=mix(0.68,1.0,smoothstep(0.0,0.55,eW));
+            aoW*=mix(0.82,1.0,smoothstep(0.0,0.55,eW));
             // A 512px plaster tile at 0.33 runs out of interest after three metres, and the same blotch
             // then shows up twice across a six metre wall — which the eye reads as a texture bug, not
             // as plaster. Two long sine fields anchored in world space drift the tone by +-6% so the
@@ -340,6 +340,66 @@ function cloneMats(root: THREE.Object3D, recolor?: (name: string) => string | nu
     m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material)
   })
   return out
+}
+
+/**
+ * Beadboard along the bottom of the walls. Paper alone still reads as a box; a chair rail over planks is
+ * the cheapest signal that a person finished the room. The planks are instanced, cast no shadow (thin
+ * boxes in a shadow map are a flicker factory at this scale) and belong to the wall group, so they fade
+ * with the wall when the camera stands behind it.
+ */
+function dressWalls(walls: { group: THREE.Group }[], wallId: WallId) {
+  const base = new THREE.Color(WALL_COLORS[wallId])
+  const plankMat = new THREE.MeshStandardMaterial({ color: base.clone().lerp(new THREE.Color('#f6ead8'), 0.2).multiplyScalar(0.9), roughness: 0.7 })
+  const railMat = new THREE.MeshStandardMaterial({ color: base.clone().multiplyScalar(1.03), roughness: 0.5 })
+  const skirtMat = new THREE.MeshStandardMaterial({ color: '#6b4a30', roughness: 0.6 })
+  const LEN = 6, BOT = 0.1, H = 0.76, STEP = 0.092, GAP = 0.007
+  walls.forEach((wall, i) => {
+    const alongX = i === 0 || i === 2
+    const count = Math.floor((LEN - 0.12) / STEP)
+    const geo = new THREE.BoxGeometry(STEP - GAP, H, 0.02)
+    const inst = new THREE.InstancedMesh(geo, plankMat, count)
+    inst.castShadow = false
+    inst.receiveShadow = true
+    const m = new THREE.Matrix4(), pos = new THREE.Vector3(), scale = new THREE.Vector3(1, 1, 1)
+    const quat = new THREE.Quaternion()
+    if (!alongX) quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2)
+    for (let k = 0; k < count; k++) {
+      const along = 0.06 + STEP * (k + 0.5)
+      // the left wall carries the door: leave the opening bare
+      const door = !alongX && i === 1 && along > 2.05 && along < 3.95
+      const depth = 0.012 + (k % 3) * 0.0018
+      if (alongX) pos.set(along, BOT + H / 2, i === 0 ? depth : LEN - depth)
+      else pos.set(i === 1 ? depth : LEN - depth, BOT + H / 2, along)
+      scale.set(1, door ? 0.0001 : 1, 1)
+      m.compose(pos, quat, scale)
+      inst.setMatrixAt(k, m)
+    }
+    inst.instanceMatrix.needsUpdate = true
+    wall.group.add(inst)
+
+    const railY = BOT + H + 0.028
+    const spans: [number, number][] = !alongX && i === 1 ? [[0.02, 2.05], [3.95, 5.98]] : [[0.02, 5.98]]
+    for (const [a, b] of spans) {
+      const len = b - a, mid = (a + b) / 2
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.052, 0.055), railMat)
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(len, 0.1, 0.042), skirtMat)
+      if (alongX) {
+        rail.position.set(mid, railY, i === 0 ? 0.036 : LEN - 0.036)
+        skirt.position.set(mid, 0.05, i === 0 ? 0.03 : LEN - 0.03)
+      } else {
+        rail.rotation.y = Math.PI / 2
+        skirt.rotation.y = Math.PI / 2
+        rail.position.set(i === 1 ? 0.036 : LEN - 0.036, railY, mid)
+        skirt.position.set(i === 1 ? 0.03 : LEN - 0.03, 0.05, mid)
+      }
+      for (const mesh of [rail, skirt]) {
+        mesh.castShadow = false
+        mesh.receiveShadow = true
+        wall.group.add(mesh)
+      }
+    }
+  })
 }
 
 export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: BuildCtx): Shell {
@@ -374,6 +434,7 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
     })
     return { group: g, inward: d.inward, point: d.point, mats: cloneMats(g, recolor), alpha: 1 }
   })
+  dressWalls(walls, wallId)
   // the window shows the sky by day; it is lit warm only from outside
   registerGlows(walls[0]!.group, ctx, 'day-room')
 
@@ -407,8 +468,13 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
   const glass = group.getObjectByName('window_glass')
   if (glass) {
     glass.userData.pick = 'window'
+    // The modelled glass sits within half a millimetre of the pane we drop in, and the muntins straddle
+    // both: three nearly coplanar surfaces in one place z-fight as the view drifts, which reads as the
+    // window twitching. The pane replaces the glass, so the old surface stops drawing.
+    const gm = (glass as THREE.Mesh).material
+    for (const m of Array.isArray(gm) ? gm : [gm]) m.visible = false
     const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.19,1.39),new THREE.MeshBasicMaterial({transparent:true}))
-    pane.name='view-through-window';pane.position.set(3.2,1.7,-.048);pane.userData.pick='window'
+    pane.name='view-through-window';pane.position.set(3.2,1.7,-.062);pane.userData.pick='window'
     walls[0]!.group.add(pane);walls[0]!.mats.push(pane.material)
     // A window without joinery is a poster: two muntins and a hint of haze give the opening a scale
     // and put the landscape behind glass instead of on it.

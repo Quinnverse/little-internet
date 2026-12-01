@@ -33,7 +33,7 @@ export function Arrival(props: { onDone: (p: Project) => Result<Project>; onMore
   useEffect(() => () => void (alive.current = false), [])
   // The scene fades up from black a moment after mount, so the first thing you see is the lit window, not a loading box.
   useEffect(() => {
-    const id = window.setTimeout(() => setDark(false), 350)
+    const id = window.setTimeout(() => setDark(false), 260)
     return () => window.clearTimeout(id)
   }, [])
 

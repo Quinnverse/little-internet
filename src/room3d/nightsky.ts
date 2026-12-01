@@ -132,8 +132,30 @@ export class NightSky {
     lawn.rotation.x = -Math.PI / 2; lawn.position.y = -2.2
     this.group.add(lawn)
 
+    // --- grass in the near field. Without it the lawn is a flat plane with a hard seam against the ridge, which reads
+    // as a table rather than a hilltop. Two silhouetted rows of blades, close and closer, stand in for the field you
+    // are sitting in and hide the seam at the same time.
+    // --- a band of haze sitting on the ridge line, so the field and the mountains meet in air instead of a cut.
+    const hazeTex = (() => {
+      const c = document.createElement('canvas')
+      c.width = 4; c.height = 128
+      const g = c.getContext('2d')!
+      const lg = g.createLinearGradient(0, 128, 0, 0)
+      lg.addColorStop(0, 'rgba(74,54,86,0.75)')
+      lg.addColorStop(0.45, 'rgba(58,42,72,0.35)')
+      lg.addColorStop(1, 'rgba(40,30,56,0)')
+      g.fillStyle = lg; g.fillRect(0, 0, 4, 128)
+      const tex = new THREE.CanvasTexture(c)
+      tex.colorSpace = THREE.SRGBColorSpace
+      tex.userData.roomOwned = true
+      return tex
+    })()
+    const haze = new THREE.Mesh(new THREE.PlaneGeometry(260, 9), new THREE.MeshBasicMaterial({ map: hazeTex, transparent: true, depthWrite: false, fog: false }))
+    haze.position.set(0, -0.6, -44)
+    this.group.add(haze)
+
     // --- fireflies: a few dozen slow drifting motes over the grass.
-    const n = this.reduced ? 0 : 90
+    const n = this.reduced ? 0 : 150
     const fpos = new Float32Array(n * 3), fseed = new Float32Array(n)
     for (let i = 0; i < n; i++) { fpos[i * 3] = (Math.random() - 0.5) * 40; fpos[i * 3 + 1] = -1.5 + Math.random() * 3; fpos[i * 3 + 2] = -10 - Math.random() * 30; fseed[i] = Math.random() * 6.28 }
     const fgeo = new THREE.BufferGeometry()
@@ -144,7 +166,7 @@ export class NightSky {
       uniforms: { uTime: { value: 0 }, uMap: { value: radialTex() } },
       vertexShader: /* glsl */ `attribute float aSeed; varying float vA; uniform float uTime;
         void main(){ vec3 p = position; p.x += sin(uTime*0.3+aSeed)*0.8; p.y += sin(uTime*0.7+aSeed*2.0)*0.4; p.z += cos(uTime*0.2+aSeed)*0.6;
-          vec4 mv = modelViewMatrix*vec4(p,1.0); gl_Position = projectionMatrix*mv; gl_PointSize = 26.0/(-mv.z);
+          vec4 mv = modelViewMatrix*vec4(p,1.0); gl_Position = projectionMatrix*mv; gl_PointSize = clamp(74.0/max(1.0,-mv.z), 1.6, 10.0);
           vA = 0.35+0.65*(0.5+0.5*sin(uTime*1.6+aSeed*3.0)); }`,
       fragmentShader: /* glsl */ `varying float vA; uniform sampler2D uMap;
         void main(){ vec4 t = texture2D(uMap, gl_PointCoord); gl_FragColor = vec4(0.95,0.9,0.55, t.a*vA*0.9); }`,
@@ -240,16 +262,16 @@ export class NightSky {
     const p = this.screenToWorld(nx, ny, 9)
     if (this.trail && now - this.lastTrail < 120) {
       // Fill between the last point and this one so a fast stroke is a line, not a row of dots.
-      const a = this.trail, n = this.guideOn ? 5 : 12
+      const a = this.trail, n = this.guideOn ? 5 : 8
       for (let i = 0; i < n; i++) {
         const t = (i + 1) / n
         const x = a.x + (p.x - a.x) * t, y = a.y + (p.y - a.y) * t, z = a.z + (p.z - a.z) * t
-        this.spawn(x, y, z, 0, 0, 0, this.guideOn ? 9 : 2.4, 40, 0.75, 0.2, 0, false, true)
+        this.spawn(x, y, z, 0, 0, 0, this.guideOn ? 9 : 6.5, 30 + Math.random() * 22, this.guideOn ? 0.75 : 0.52, 0.2, 0, false, true)
         if (this.guideOn) this.sparks[this.sparks.length - 1]!.guide = true
         if (!this.guideOn && Math.random() < 0.5) this.spawn(x, y, z, (Math.random() - 0.5) * 0.6, Math.random() * 0.5, (Math.random() - 0.5) * 0.3, 1.2 + Math.random(), 30 + Math.random() * 20, 0.6, 0.8, 0.3)
       }
     } else {
-      this.spawn(p.x, p.y, p.z, 0, 0, 0, this.guideOn ? 9 : 2.4, 40, 0.8, 0.2, 0, false, true)
+      this.spawn(p.x, p.y, p.z, 0, 0, 0, this.guideOn ? 9 : 6.5, 34 + Math.random() * 18, this.guideOn ? 0.8 : 0.55, 0.2, 0, false, true)
       if (this.guideOn) this.sparks[this.sparks.length - 1]!.guide = true
     }
     this.trail = p
