@@ -1972,7 +1972,10 @@ export class RoomView {
     const drift = Math.sin(nowMs * 0.00021) * 0.0135 + Math.sin(t * 0.00057) * 0.004
     const breath = Math.sin(nowMs * 0.00034) * 0.006
     this.cam.reduceMotion = !!this.opts.reduceMotion
-    const frame = this.cam.update(dt, { occluders: this.occluders(), room: this.roomBox(), owner: this.avatar?.group.visible ? this.avatar.position : null, azExtra: drift })
+    // The overview is a dollhouse shot: it has to stand outside the room to fit the room in frame, and the
+    // wall in the way fades (avoid: 'fade'). Every other mode is a body inside the room, so it stays inside.
+    const room = this.cam.mode === 'overview' ? null : this.roomBox()
+    const frame = this.cam.update(dt, { occluders: this.occluders(), room, owner: this.avatar?.group.visible ? this.avatar.position : null, azExtra: drift })
     const camChanged = before.some((v, i) => Math.abs(v - [this.az, this.pol, this.radius, this.tgt.x, this.tgt.y, this.tgt.z][i]!) > 1e-5) || this.cam.shifting
     this.framePos.copy(frame.position)
     this.camera.position.copy(frame.position)

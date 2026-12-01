@@ -6,14 +6,17 @@ import { mat } from './materials.ts'
  *
  * The KayKit adventurers are fine rogues and mages, but every one of them is a mascot with a hood where a face should
  * be; at one metre next to a sofa they read as a garden gnome. This doll is built the other way round: a four-and-a-half
- * head figure with a round face you can look at, a fringe, calm eyes, a knitted jumper, an A-line pinafore and tiny
- * shoes. Everything is rounded, everything shares one warm palette, and the silhouette reads from across the room.
+ * head figure with a round face you can look at, a fringe, calm eyes, a knitted jumper and an A-line pinafore. Everything
+ * is rounded, everything shares one warm palette, and the silhouette reads from across the room.
  *
- * Parts are handed back by name so Avatar can swing the arms, bend the knees, blink and breathe without knowing how the
- * doll is put together. Three palettes are offered; the mirror picks one.
+ * Five looks, each a colour story and its own hair (bob, buns, ponytail, long, crop), so the hall mirror is a real
+ * wardrobe and not a colour wheel. Parts are handed back by name so Avatar can swing the arms, bend the knees, blink,
+ * breathe and turn the head without knowing how the doll is put together.
  */
 
-export type LookId = 'moss' | 'clay' | 'lilac'
+export type LookId = 'oat' | 'ink' | 'plum' | 'rose' | 'sand'
+
+export type HairStyle = 'bob' | 'buns' | 'pony' | 'long' | 'crop'
 
 type Palette = {
   skin: string
@@ -27,23 +30,39 @@ type Palette = {
   shoe: string
   accent: string
   eye: string
+  hairStyle: HairStyle
 }
 
 export const LOOKS: Record<LookId, Palette> = {
-  moss: {
-    skin: '#f4d2b4', blush: '#e79c8f', hair: '#6d4a35', hairDark: '#553729',
-    sweater: '#f2e6d2', dress: '#6d7f5f', dressDark: '#5b6c4f', sock: '#f7f0e4', shoe: '#6b4632', accent: '#d9945c',
-    eye: '#3a2a24',
+  // Cream jumper, terracotta pinafore, honey bob. The default: warm, ordinary, easy to like.
+  oat: {
+    skin: '#f6d5b8', blush: '#e79b8d', hair: '#6b4530', hairDark: '#513325',
+    sweater: '#f7ecdb', dress: '#c2815d', dressDark: '#a96b4b', sock: '#fdf6ea', shoe: '#6b4a36', accent: '#8d5a3e',
+    eye: '#3a2a24', hairStyle: 'bob',
   },
-  clay: {
-    skin: '#f0c9a8', blush: '#e08a76', hair: '#332823', hairDark: '#241b17',
-    sweater: '#f8e0c8', dress: '#7c8ea5', dressDark: '#69798d', sock: '#f6ecdd', shoe: '#5e4030', accent: '#c06a48',
-    eye: '#2c2320',
+  // Navy pinafore, near-black hair in two small buns.
+  ink: {
+    skin: '#f2cdb0', blush: '#e08f82', hair: '#332b2d', hairDark: '#241d1f',
+    sweater: '#f4ecdf', dress: '#4f6280', dressDark: '#41526d', sock: '#f8f2e8', shoe: '#3b3a3d', accent: '#d9b26a',
+    eye: '#2b2325', hairStyle: 'buns',
   },
-  lilac: {
-    skin: '#f6d6bd', blush: '#e393a6', hair: '#3b2f3c', hairDark: '#2a2029',
-    sweater: '#efe6ef', dress: '#6e647f', dressDark: '#5b5269', sock: '#f7f0ea', shoe: '#59415a', accent: '#9c86a8',
-    eye: '#2f2433',
+  // Plum pinafore, dark hair in a loose ponytail.
+  plum: {
+    skin: '#f5d3b9', blush: '#e294a3', hair: '#45323f', hairDark: '#33242f',
+    sweater: '#f6eee6', dress: '#7a647f', dressDark: '#665270', sock: '#faf4ee', shoe: '#4b3a45', accent: '#c9a3b8',
+    eye: '#33262f', hairStyle: 'pony',
+  },
+  // Dusty rose pinafore, auburn hair worn long.
+  rose: {
+    skin: '#f7d8be', blush: '#e59287', hair: '#8a5233', hairDark: '#6d3f27',
+    sweater: '#f9efe0', dress: '#c98a94', dressDark: '#b0757f', sock: '#fdf5ec', shoe: '#6b4335', accent: '#f0d9c4',
+    eye: '#3d2a22', hairStyle: 'long',
+  },
+  // Sand pinafore, fair hair cut short.
+  sand: {
+    skin: '#f6d8bd', blush: '#e59f86', hair: '#b98a54', hairDark: '#9a6f40',
+    sweater: '#f8f0e2', dress: '#b8a07a', dressDark: '#9d8763', sock: '#fcf6ec', shoe: '#6a513c', accent: '#7d6b52',
+    eye: '#3b2c22', hairStyle: 'crop',
   },
 }
 
@@ -64,7 +83,7 @@ export type Doll = {
 
 const HIP_Y = 0.40
 const SHOULDER_Y = 0.745
-const HEAD_Y = 0.925
+const HEAD_Y = 0.930
 
 /** A rounded, tapered limb: a capsule reads softer than a cylinder at this size. */
 function capsule(r: number, len: number, m: THREE.Material, cap = 8) {
@@ -80,7 +99,7 @@ export function buildDoll(look: LookId): Doll {
   const body = new THREE.Group()
   root.add(body)
 
-  // Shared materials: one per cloth, so a look change is three colour assignments.
+  // Shared materials: one per cloth, so a look change is a handful of colour assignments.
   const M = {
     skin: mat(p.skin, { roughness: 0.9 }),
     hair: mat(p.hair, { roughness: 0.7 }),
@@ -115,16 +134,19 @@ export function buildDoll(look: LookId): Doll {
     thigh.position.y = -0.085
     const calf = capsule(0.044, 0.085, M.sock)
     calf.position.y = -0.212
+    // The turned-down top of a knee sock, so the leg is not one blank tube.
     const cuffTop = mesh(new THREE.TorusGeometry(0.049, 0.011, 8, 16), M.sock)
     cuffTop.rotation.x = Math.PI / 2
     cuffTop.position.y = -0.058
     const shoe = mesh(new THREE.SphereGeometry(0.07, 18, 14), M.shoe)
     shoe.scale.set(1.02, 0.56, 1.52)
     shoe.position.set(0, -0.352, 0.032)
+    const strap = mesh(new THREE.BoxGeometry(0.105, 0.012, 0.02), M.accent, false)
+    strap.position.set(0, -0.318, 0.03)
     const heel = mesh(new THREE.SphereGeometry(0.05, 14, 10), M.shoe)
     heel.scale.set(0.95, 0.6, 0.85)
     heel.position.set(0, -0.35, -0.038)
-    hip.add(thigh, calf, cuffTop, shoe, heel)
+    hip.add(thigh, calf, cuffTop, shoe, strap, heel)
     body.add(hip)
     legs.push(hip)
   }
@@ -152,7 +174,8 @@ export function buildDoll(look: LookId): Doll {
   bib.scale.set(0.88, 1.02, 0.42)
   bib.position.set(0, 0.660, 0.058)
 
-  const collar = mesh(new THREE.TorusGeometry(0.068, 0.014, 8, 22), M.accent)
+  // A soft roll-neck: a torus tucked into the jumper, so the head has something to sit on.
+  const collar = mesh(new THREE.TorusGeometry(0.068, 0.016, 8, 22), M.sweater)
   collar.rotation.x = Math.PI / 2
   collar.position.y = 0.787
 
@@ -177,20 +200,20 @@ export function buildDoll(look: LookId): Doll {
   const arms: THREE.Group[] = []
   for (const side of [-1, 1]) {
     const shoulder = new THREE.Group()
-    shoulder.position.set(side * 0.132, SHOULDER_Y, 0)
+    shoulder.position.set(side * 0.119, SHOULDER_Y, 0)
     shoulder.rotation.z = side * 0.1
     const capShoulder = mesh(new THREE.SphereGeometry(0.049, 14, 12), M.sweater)
     capShoulder.scale.set(1, 1.05, 1)
     capShoulder.position.y = -0.022
-    const sleeve = capsule(0.048, 0.125, M.sweater)
-    sleeve.position.y = -0.105
-    const cuff = mesh(new THREE.CylinderGeometry(0.05, 0.048, 0.032, 14), M.accent)
-    cuff.position.y = -0.19
-    const hand = mesh(new THREE.SphereGeometry(0.0415, 16, 12), M.skin)
+    const sleeve = capsule(0.045, 0.095, M.sweater)
+    sleeve.position.y = -0.088
+    const cuff = mesh(new THREE.CylinderGeometry(0.047, 0.045, 0.028, 14), M.accent)
+    cuff.position.y = -0.158
+    const hand = mesh(new THREE.SphereGeometry(0.040, 16, 12), M.skin)
     hand.scale.set(1, 1.08, 0.92)
-    hand.position.y = -0.236
-    const thumb = mesh(new THREE.SphereGeometry(0.017, 10, 8), M.skin)
-    thumb.position.set(side * -0.026, -0.222, 0.024)
+    hand.position.y = -0.198
+    const thumb = mesh(new THREE.SphereGeometry(0.016, 10, 8), M.skin)
+    thumb.position.set(side * -0.025, -0.186, 0.023)
     shoulder.add(capShoulder, sleeve, cuff, hand, thumb)
     body.add(shoulder)
     arms.push(shoulder)
@@ -198,8 +221,9 @@ export function buildDoll(look: LookId): Doll {
 
   // ---------------------------------------------------------------- head
   const head = new THREE.Group()
+  head.name = 'head'
   head.position.y = HEAD_Y
-  head.scale.setScalar(1.075)
+  head.scale.setScalar(1.13)
 
   const skull = mesh(new THREE.SphereGeometry(0.143, 28, 20), M.skin)
   skull.scale.set(1, 1.06, 0.97)
@@ -212,62 +236,34 @@ export function buildDoll(look: LookId): Doll {
     head.add(ear)
   }
 
-  // Hair: one shell that comes forward to the brow, a fuller mass behind the ears, and a short fringe
-  // cut across the forehead. Built from three overlapping pieces so there is no seam of skin between them.
-  // It has to sit a little outside the skull, or the front of the cap disappears inside the head.
-  // The cap runs past the ear line at the sides, otherwise a wedge of skin shows between it and the back mass.
-  const cap = mesh(new THREE.SphereGeometry(0.1525, 30, 24, 0, Math.PI * 2, 0, Math.PI * 0.50), M.hair)
-  cap.scale.set(1.0, 1.03, 1.0)
-  cap.position.set(0, 0.006, 0.001)
-  // The mass behind and beside the head: it hangs to the jaw at the back, so the bob has a silhouette.
-  const backHair = mesh(new THREE.SphereGeometry(0.1505, 26, 20), M.hair)
-  backHair.scale.set(0.99, 0.90, 0.94)
-  backHair.position.set(0, -0.034, -0.028)
-  const bun = mesh(new THREE.SphereGeometry(0.040, 14, 10), M.hairDark)
-  bun.scale.set(1.3, 0.85, 0.9)
-  bun.position.set(0, -0.088, -0.128)
-  // A fringe cut straight across the brow: a shallow band of the same sphere, slightly lower than the cap.
-  const fringe = mesh(new THREE.SphereGeometry(0.092, 20, 12), M.hair)
-  fringe.scale.set(1.42, 0.34, 0.52)
-  fringe.position.set(0.022, 0.0505, 0.108)
-  fringe.rotation.z = -0.16
-  // Two short pieces that break the cut, one on each side of the parting.
-  const fringeSide = mesh(new THREE.SphereGeometry(0.052, 16, 12), M.hair)
-  fringeSide.scale.set(1.05, 0.42, 0.5)
-  fringeSide.position.set(-0.088, 0.048, 0.104)
-  fringeSide.rotation.z = 0.34
-  // Locks in front of the ears, thin and short — they read as hair without becoming sideburns.
-  const strands: THREE.Object3D[] = []
-  for (const side of [-1, 1]) {
-    const lock = capsule(0.0235, 0.058, M.hair, 10)
-    lock.position.set(side * 0.1305, -0.062, 0.006)
-    lock.rotation.z = side * 0.12
-    lock.scale.set(1, 1, 0.8)
-    strands.push(lock)
-    const tip = mesh(new THREE.SphereGeometry(0.0235, 10, 8), M.hair)
-    tip.position.set(side * 0.1345, -0.092, 0.004)
-    strands.push(tip)
-  }
-  head.add(cap, backHair, bun, fringe, fringeSide, ...strands)
+  const hair = new THREE.Group()
+  hair.name = 'hair'
+  head.add(hair)
+  let worn = p.hairStyle
+  buildHair(worn, M, mesh, hair)
 
   // ---------------------------------------------------------------- face
   const eyes: THREE.Object3D[] = []
   for (const side of [-1, 1]) {
     const socket = new THREE.Group()
-    socket.position.set(side * 0.055, -0.018, 0.129)
-    // One calm dark eye with a single catchlight: two highlights read as four pupils at this size.
+    socket.position.set(side * 0.055, -0.014, 0.129)
     // A soft white almond, a dark iris that fills most of it, and one catchlight: readable as a face even up close.
-    const sclera = mesh(new THREE.SphereGeometry(0.030, 18, 14), M.white, false)
-    sclera.scale.set(0.98, 0.86, 0.20)
+    // Two highlights at this size read as four pupils, so there is one big and one small.
+    const sclera = mesh(new THREE.SphereGeometry(0.0325, 18, 14), M.white, false)
+    sclera.scale.set(0.99, 0.88, 0.20)
     sclera.position.z = 0.002
-    const eye = mesh(new THREE.SphereGeometry(0.0215, 18, 14), M.eye, false)
+    const eye = mesh(new THREE.SphereGeometry(0.0245, 18, 14), M.eye, false)
     eye.scale.set(1, 1.06, 0.26)
     eye.position.z = 0.013
-    const shine = mesh(new THREE.SphereGeometry(0.0072, 8, 6), M.shine, false)
-    shine.position.set(0.007, 0.009, 0.021)
-    const shine2 = mesh(new THREE.SphereGeometry(0.003, 8, 6), M.shine, false)
-    shine2.position.set(-0.006, -0.006, 0.021)
-    socket.add(sclera, eye, shine, shine2)
+    const shine = mesh(new THREE.SphereGeometry(0.0082, 8, 6), M.shine, false)
+    shine.position.set(0.008, 0.011, 0.023)
+    const shine2 = mesh(new THREE.SphereGeometry(0.0032, 8, 6), M.shine, false)
+    shine2.position.set(-0.007, -0.007, 0.023)
+    // A short upper lash line, which is what makes the eye look drawn rather than stuck on.
+    const lash = mesh(new THREE.TorusGeometry(0.0305, 0.0032, 6, 16, Math.PI * 0.9), M.eye, false)
+    lash.rotation.z = Math.PI * 0.05
+    lash.position.z = 0.012
+    socket.add(sclera, eye, shine, shine2, lash)
     head.add(socket)
     eyes.push(socket)
   }
@@ -315,6 +311,18 @@ export function buildDoll(look: LookId): Doll {
     M.accent.color.set(q.accent)
     M.eye.color.set(q.eye)
     ;(M.blush as THREE.MeshBasicMaterial).color.set(q.blush)
+    if (q.hairStyle !== worn) {
+      // The hair is geometry, not colour: a different style means different pieces.
+      for (const o of [...hair.children]) {
+        hair.remove(o)
+        o.traverse((c) => {
+          const m = c as THREE.Mesh
+          if (m.isMesh) m.geometry.dispose()
+        })
+      }
+      buildHair(q.hairStyle, M, mesh, hair)
+      worn = q.hairStyle
+    }
   }
 
   const dispose = () => {
@@ -326,4 +334,117 @@ export function buildDoll(look: LookId): Doll {
   }
 
   return { root, body, head, armL: arms[0]!, armR: arms[1]!, legL: legs[0]!, legR: legs[1]!, eyes, setLook, dispose }
+}
+
+type MatSet = Record<string, THREE.Material>
+type MeshFn = (g: THREE.BufferGeometry, m: THREE.Material, cast?: boolean) => THREE.Mesh
+
+/**
+ * Hair is what a look is mostly made of, so each one is a small piece of modelling rather than a recolour. Every style
+ * shares the same skull-covering cap (it has to sit a little outside the head, or the front of the cap disappears inside
+ * it) and then adds its own mass: a bob that hangs to the jaw, two buns, a ponytail, long hair over the shoulders, or a
+ * short crop with a side parting.
+ */
+function buildHair(style: HairStyle, M: MatSet, mesh: MeshFn, into: THREE.Group) {
+  const cap = mesh(new THREE.SphereGeometry(0.1525, 30, 24, 0, Math.PI * 2, 0, Math.PI * 0.50), M.hair as THREE.Material)
+  cap.scale.set(1.0, 1.03, 1.0)
+  cap.position.set(0, 0.006, 0.001)
+  into.add(cap)
+
+  const back = (sx: number, sy: number, sz: number, y: number, z: number) => {
+    const m = mesh(new THREE.SphereGeometry(0.1505, 26, 20), M.hair as THREE.Material)
+    m.scale.set(sx, sy, sz)
+    m.position.set(0, y, z)
+    return m
+  }
+
+  // A fringe cut across the brow, and a shorter piece beside it that breaks the line of the cut.
+  const fringe = () => {
+    const f = mesh(new THREE.SphereGeometry(0.092, 20, 12), M.hair as THREE.Material)
+    f.scale.set(1.40, 0.40, 0.52)
+    f.position.set(0.022, 0.062, 0.106)
+    f.rotation.z = -0.16
+    const side = mesh(new THREE.SphereGeometry(0.052, 16, 12), M.hair as THREE.Material)
+    side.scale.set(1.05, 0.42, 0.5)
+    side.position.set(-0.088, 0.048, 0.104)
+    side.rotation.z = 0.34
+    into.add(f, side)
+  }
+
+  const locks = () => {
+    for (const side of [-1, 1]) {
+      const lock = capsule(0.0235, 0.058, M.hair as THREE.Material, 10)
+      lock.position.set(side * 0.1305, -0.062, 0.006)
+      lock.rotation.z = side * 0.12
+      lock.scale.set(1, 1, 0.8)
+      const tip = mesh(new THREE.SphereGeometry(0.0235, 10, 8), M.hair as THREE.Material)
+      tip.position.set(side * 0.1345, -0.092, 0.004)
+      into.add(lock, tip)
+    }
+  }
+
+  switch (style) {
+    case 'bob': {
+      into.add(back(0.99, 0.90, 0.94, -0.034, -0.028))
+      const bun = mesh(new THREE.SphereGeometry(0.040, 14, 10), M.hairDark as THREE.Material)
+      bun.scale.set(1.3, 0.85, 0.9)
+      bun.position.set(0, -0.088, -0.128)
+      into.add(bun)
+      fringe()
+      locks()
+      break
+    }
+    case 'buns': {
+      into.add(back(0.98, 0.88, 0.92, -0.030, -0.026))
+      for (const side of [-1, 1]) {
+        const bun = mesh(new THREE.SphereGeometry(0.056, 16, 12), M.hair as THREE.Material)
+        bun.scale.set(1, 0.95, 1)
+        bun.position.set(side * 0.108, 0.108, -0.052)
+        const tie = mesh(new THREE.TorusGeometry(0.030, 0.010, 8, 14), M.accent as THREE.Material)
+        tie.position.set(side * 0.108, 0.070, -0.052)
+        tie.rotation.x = Math.PI / 2
+        into.add(bun, tie)
+      }
+      fringe()
+      break
+    }
+    case 'pony': {
+      into.add(back(0.97, 0.86, 0.92, -0.028, -0.024))
+      const tail = capsule(0.052, 0.20, M.hair as THREE.Material, 12)
+      tail.position.set(0, -0.075, -0.175)
+      tail.rotation.x = 0.42
+      tail.scale.set(1, 1, 0.85)
+      const end = mesh(new THREE.SphereGeometry(0.052, 14, 10), M.hair as THREE.Material)
+      end.scale.set(1, 1.1, 0.9)
+      end.position.set(0, -0.175, -0.235)
+      const tie = mesh(new THREE.TorusGeometry(0.032, 0.011, 8, 14), M.accent as THREE.Material)
+      tie.position.set(0, 0.005, -0.150)
+      tie.rotation.x = Math.PI / 2.4
+      into.add(tail, end, tie)
+      fringe()
+      locks()
+      break
+    }
+    case 'long': {
+      into.add(back(1.02, 1.22, 0.94, -0.115, -0.020))
+      for (const side of [-1, 1]) {
+        const fall = capsule(0.050, 0.20, M.hair as THREE.Material, 12)
+        fall.position.set(side * 0.128, -0.155, -0.010)
+        fall.scale.set(0.95, 1, 0.9)
+        into.add(fall)
+      }
+      fringe()
+      break
+    }
+    default: {
+      // crop: short all round, with a parting pushed to one side.
+      into.add(back(0.96, 0.80, 0.94, -0.018, -0.020))
+      const sweep = mesh(new THREE.SphereGeometry(0.086, 18, 12), M.hair as THREE.Material)
+      sweep.scale.set(1.50, 0.40, 0.54)
+      sweep.position.set(-0.026, 0.056, 0.106)
+      sweep.rotation.z = 0.30
+      into.add(sweep)
+      break
+    }
+  }
 }

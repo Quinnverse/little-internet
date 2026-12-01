@@ -10,11 +10,11 @@ import { PEOPLE, type PersonChoice, type Project } from './schema.ts'
  * Pure. Nothing here is shared with anyone: what other people see is the presence `look` (warm or cool), chosen from this.
  */
 export const PERSON_NAME: Record<PersonChoice, { en: string; zh: string; blurb: { en: string; zh: string } }> = {
-  hooded: { en: 'Hooded', zh: '兜帽', blurb: { en: 'Quiet, a bit hard to read.', zh: '安静，有点看不透。' } },
-  rogue: { en: 'Scout', zh: '斥候', blurb: { en: 'Quick, always has a plan.', zh: '动作很快，总有主意。' } },
-  mage: { en: 'Scholar', zh: '学者', blurb: { en: 'Always reading something.', zh: '总在读点什么。' } },
-  knight: { en: 'Warden', zh: '守望者', blurb: { en: 'Steady. Will hold the door.', zh: '很稳，会替你守着门。' } },
-  barbarian: { en: 'Wanderer', zh: '旅人', blurb: { en: 'Loud laugh, warm hands.', zh: '笑声很大，手很暖。' } },
+  hooded: { en: 'Oat', zh: '燕麦', blurb: { en: 'Cream jumper, clay pinafore, hair to the jaw.', zh: '奶油毛衣，陶土色背带裙，齐颌短发。' } },
+  rogue: { en: 'Ink', zh: '墨蓝', blurb: { en: 'Navy pinafore, hair up in two buns.', zh: '藏青背带裙，两个小丸子。' } },
+  mage: { en: 'Plum', zh: '梅紫', blurb: { en: 'Plum pinafore, a loose ponytail.', zh: '梅子色背带裙，松松的马尾。' } },
+  knight: { en: 'Rose', zh: '玫瑰', blurb: { en: 'Dusty rose, auburn hair worn long.', zh: '灰粉色，赤褐长发。' } },
+  barbarian: { en: 'Sand', zh: '麦沙', blurb: { en: 'Sand pinafore, fair hair cut short.', zh: '沙色背带裙，浅色短发。' } },
 }
 
 export type Look = { visible: boolean; person: PersonChoice }

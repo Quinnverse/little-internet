@@ -1,0 +1,57 @@
+
+> little-internet@0.0.0 build
+> npm run build:vendor && npm run build:runtime && tsc && vite build
+
+
+> little-internet@0.0.0 build:vendor
+> node scripts/copy-vision.mjs
+
+vision ready: public/vision/wasm (already up to date)
+
+> little-internet@0.0.0 build:runtime
+> vite build --config vite.runtime.config.ts
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 151 modules transformed.
+rendering chunks...
+computing gzip size...
+src/runtime/room.bundle.js  5,076.33 kB │ gzip: 2,065.65 kB
+
+✓ built in 333ms
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 302 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               0.98 kB │ gzip:     0.47 kB
+dist/assets/handWorker-CM1cCWlq.js          156.73 kB
+dist/assets/index-CpVkqs2B.css              160.53 kB │ gzip:    37.10 kB
+dist/assets/exportZip-C-w7T9yM.js             0.29 kB │ gzip:     0.20 kB
+dist/assets/face-D_8GB1yJ.js                  1.00 kB │ gzip:     0.63 kB
+dist/assets/wishCake-DLxXnSXn.js              2.05 kB │ gzip:     1.17 kB
+dist/assets/mirror-BfpSHImq.js                2.86 kB │ gzip:     1.36 kB
+dist/assets/Mirror-Drl4h9zP.js                3.39 kB │ gzip:     1.65 kB
+dist/assets/presenceClient-Q8lO9mrg.js        3.63 kB │ gzip:     1.52 kB
+dist/assets/places-BJIkkgct.js                4.03 kB │ gzip:     1.78 kB
+dist/assets/workerTracker-Bg-rPR-T.js         4.82 kB │ gzip:     1.91 kB
+dist/assets/WorldMap-CeSjbbiU.js              6.10 kB │ gzip:     2.77 kB
+dist/assets/SkyHill-CFpPn_o1.js              12.40 kB │ gzip:     5.58 kB
+dist/assets/PlaceScreen-xJXAkq_9.js          19.84 kB │ gzip:     8.72 kB
+dist/assets/jsxRuntime-D_zTeTUG.js           35.90 kB │ gzip:    14.85 kB
+dist/assets/outdoor-BhlDPg8v.js              45.94 kB │ gzip:    16.24 kB
+dist/assets/schema-CmTbkgPD.js              144.28 kB │ gzip:    44.56 kB
+dist/assets/vision_bundle-jVvH8WFF.js       154.07 kB │ gzip:    45.42 kB
+dist/assets/three.module-C1wFjFXT.js        632.49 kB │ gzip:   159.05 kB
+dist/assets/index-Bpf0L9wN.js             1,668.42 kB │ gzip:   931.48 kB
+dist/assets/models.generated-CNZRUVMO.js  3,257.64 kB │ gzip: 1,154.17 kB
+dist/assets/generate-DGc-oneq.js          5,081.45 kB │ gzip: 2,065.98 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/editor/commands.ts is dynamically imported by src/editor/ui/atelier/WebAtelier.tsx but also statically imported by src/demo/homes.ts, src/editor/ui/Arrival.tsx, src/editor/ui/Decorate.tsx, src/editor/ui/EntrySheet.tsx, src/editor/ui/Home.tsx, ..., dynamic import will not move module into another chunk.
+
+✓ built in 754ms

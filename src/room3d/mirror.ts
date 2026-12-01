@@ -1,22 +1,24 @@
 import * as THREE from 'three'
-import { fitScale, loadPerson, skinnedBounds, type PersonId } from './people.ts'
+import { Avatar } from './avatar.ts'
+import type { PersonId } from './people.ts'
 
 /**
  * The little stage in front of the hall mirror: one person facing you, a warm lamp, a frame behind them. It only exists while
  * the mirror is open (it is loaded on demand), draws on a single canvas and is disposed when the mirror closes.
  *
- * The people are the shared ones from people.ts, so opening the mirror after you have been outside costs nothing extra.
+ * The person is the same doll the home draws (room3d/avatar.ts), so what you pick at the mirror is exactly what walks
+ * around the room — same face, same hair, same clothes — and not a different cast of characters.
  */
 export class MirrorStage {
   readonly renderer: THREE.WebGLRenderer
   private scene = new THREE.Scene()
   private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30)
   private holder = new THREE.Group()
-  private mixer: THREE.AnimationMixer | null = null
+  private who: Avatar | null = null
   private raf = 0
   private last = performance.now()
+  private t = 0
   private disposed = false
-  private serial = 0
   private spin = 0
   private ro: ResizeObserver
   private host: HTMLElement
@@ -31,8 +33,8 @@ export class MirrorStage {
     this.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none'
     host.appendChild(this.renderer.domElement)
 
-    this.scene.add(new THREE.HemisphereLight('#b8b0d8', '#3a2a22', 0.9))
-    const key = new THREE.DirectionalLight('#ffd9a8', 2.2)
+    this.scene.add(new THREE.HemisphereLight('#b8b0d8', '#3a2a22', 1.1))
+    const key = new THREE.DirectionalLight('#ffd9a8', 2.4)
     key.position.set(2.2, 3.4, 3.2)
     key.castShadow = true
     this.scene.add(key)
@@ -65,39 +67,17 @@ export class MirrorStage {
 
   /** Show this person, facing the viewer, standing quietly. Replaces whoever was there. */
   async show(id: PersonId, greet = false): Promise<void> {
-    const mine = ++this.serial
-    const { scene, clips } = await loadPerson(id)
-    if (this.disposed || mine !== this.serial) return
-    this.holder.clear()
-    this.mixer?.stopAllAction()
-    this.mixer = new THREE.AnimationMixer(scene)
-    const idle = clips.get('idle')
-    if (idle) { this.mixer.clipAction(idle).play(); this.mixer.update(0) }
-    scene.scale.setScalar(fitScale(scene, 1.25))
-    scene.updateMatrixWorld(true)
-    const b = skinnedBounds(scene)
-    if (b) scene.position.y -= b.min.y
-    scene.rotation.y = 0 // the models face +z, toward the camera
-    this.holder.add(scene)
+    if (this.disposed) return
+    if (!this.who) {
+      this.who = new Avatar(false, 'warm', 1.25)
+      this.who.face(0) // the doll faces +z, toward the camera
+      this.holder.add(this.who.group)
+    }
+    this.who.setPerson(id)
+    this.who.place(0, 0)
+    this.who.face(0)
+    if (greet) this.who.wave()
     this.spin = 0
-    if (greet) this.wave(clips)
-  }
-
-  /** A short cheer, then back to standing. */
-  private wave(clips: Map<string, THREE.AnimationClip>) {
-    const m = this.mixer
-    const cheer = clips.get('cheer'), idle = clips.get('idle')
-    if (!m || !cheer || !idle) return
-    const a = m.clipAction(cheer).reset()
-    a.setLoop(THREE.LoopOnce, 1)
-    a.clampWhenFinished = true
-    m.clipAction(idle).fadeOut(0.15)
-    a.fadeIn(0.15).play()
-    window.setTimeout(() => {
-      if (this.disposed || this.mixer !== m) return
-      a.fadeOut(0.25)
-      m.clipAction(idle).reset().fadeIn(0.25).play()
-    }, Math.min(1500, cheer.duration * 1000))
   }
 
   /** Turn the person a little to the side, by dragging. Resets when someone else is shown. */
@@ -110,7 +90,12 @@ export class MirrorStage {
     this.raf = requestAnimationFrame(this.frame)
     const dt = Math.min(0.05, (now - this.last) / 1000)
     this.last = now
-    this.mixer?.update(dt)
+    this.t += dt
+    // The viewer stands where the camera is: the doll looks back at them.
+    if (this.who) {
+      this.who.gazeAt = this.camera.position
+      this.who.update(dt, this.t)
+    }
     this.holder.rotation.y += (this.spin - this.holder.rotation.y) * Math.min(1, dt * 8)
     this.renderer.render(this.scene, this.camera)
   }
@@ -119,8 +104,8 @@ export class MirrorStage {
     this.disposed = true
     cancelAnimationFrame(this.raf)
     this.ro.disconnect()
-    this.mixer?.stopAllAction()
-    // People's geometry and textures are shared with the rest of the game, so only this stage's own things are freed.
+    this.who?.dispose()
+    this.who = null
     this.holder.clear()
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh

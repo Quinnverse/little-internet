@@ -2070,3 +2070,23 @@ html.sheet-to-object .sheet {
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 6px 18px rgba(0, 0, 0, .35);
 }
+
+/* ---------------------------------------------------------------- the computer is an object
+   Opening the computer used to put the CRT inside a cream web modal: a dialog about a computer rather than the
+   computer. The sheet is now only a place to hang the close button — the bezel stands alone over the room, and the
+   wallpaper control is the tray of hardware under the screen. */
+.sheet.skin-device{position:relative;background:transparent;box-shadow:none;border-radius:0;padding:0;max-width:min(720px,calc(100vw - 44px));max-height:88dvh;overflow:visible}
+.sheet.skin-device .sheet-grab{display:none}
+.sheet.skin-device .sheet-head{position:absolute;right:0;top:-46px;background:transparent;border:0;padding:0}
+.sheet.skin-device .sheet-head h2{display:none}
+.sheet.skin-device .sheet-head .icon-btn{width:32px;height:32px;border-radius:50%;color:#f8f0e2;background:#2b2723cc;border:1px solid #f8f0e255}
+.sheet.skin-device .sheet-body{padding:0}
+.sheet.skin-device .sheet-body>label{display:flex;align-items:center;gap:9px;margin:7px 0 0;padding:7px 11px;border-radius:3px 3px 10px 10px;background:linear-gradient(#4b453c,#2f2b26);color:#c9bba2;font:600 .66rem/1 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 5px 12px #2a1d1440}
+.sheet.skin-device .sheet-body>label select{flex:1;min-width:0;padding:3px 6px;border:1px solid #6d6353;border-radius:3px;background:#211e1a;color:#e2d6c0;font:inherit;letter-spacing:.04em;text-transform:none}
+/* The bezel sits a little closer to the desk: warmer plastic, a tighter screen bezel, and a stand shadow. */
+.sheet.skin-device .crt-bezel{padding:clamp(9px,2.4vw,17px) clamp(9px,2.4vw,17px) clamp(7px,2vw,13px);border-radius:18px 18px 14px 14px;background:linear-gradient(150deg,#efe2c4,#b3a68b 62%,#8f8471);box-shadow:inset 2px 3px 2px #fff4d8,inset -4px -4px 6px #6f6551,0 14px 26px #22150d55}
+.sheet.skin-device .crt-desktop{box-shadow:inset 0 0 0 2px #20221c,inset 0 2px 14px #0d1416a8}
+/* A visitor's page is not our room: nothing of the editor's chrome belongs on top of it. The preview and the sheets
+   are portalled, so this keys off the body rather than off the home wrapper. */
+body:has(.preview) .guide, body:has(.sheet-backdrop) .guide { opacity: 0; pointer-events: none; }
+body:has(.preview) .hud-hint, body:has(.sheet-backdrop) .hud-hint { opacity: 0; }

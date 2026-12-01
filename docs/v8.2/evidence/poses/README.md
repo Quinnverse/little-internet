@@ -40,5 +40,7 @@ right edge of the frame.
    §11 asks for. The visitor runtime's "PAGE — This is your front door. Tap the door." card also stays on screen the
    whole time, which suggests the editor's demo home is being drawn in the visitor's arrival state rather than as the
    owner standing in their room. Next pass: separate those two entries before shooting anything indoors.
-2. **Clicking furniture in the demo did nothing** in six probes across the desk and chair while that card was up, so
-   the sit-at-desk beat is verified in the lab only, not through the real hotspot.
+2. **Correction, same day.** The earlier note here said clicking furniture did nothing. That was the probe, not the
+   room: things in the room are DOM hotspots (`.hotspot` with a `.hot-tip` label), not canvas picks, so mouse clicks at
+   guessed coordinates hit the canvas and correctly did nothing. Clicking the `Computer` hotspot opens Little Internet
+   OS. The lesson for the shooting script: drive the hotspot elements, never raw coordinates.
