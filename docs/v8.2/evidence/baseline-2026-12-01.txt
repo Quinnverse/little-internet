@@ -1,0 +1,382 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.1 [39m[90m/Users/zhangqiyun/WorkBuddy/2026-11-23-21-09-22/little-internet-v8[39m
+
+(node:21496) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ [31m❯[39m tests/growth-persistence.test.ts [2m([22m[2m23 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 1510[2mms[22m[39m
+   [32m✓[39m commands: plantSeed / removePlant [2m(5)[22m
+     [32m✓[39m plants a seed at the given real moment, with an optional trimmed name[32m 26[2mms[22m[39m
+     [32m✓[39m is idempotent for the same id and does not touch the rest of privateHome[32m 1[2mms[22m[39m
+     [32m✓[39m validates its input[32m 2[2mms[22m[39m
+     [32m✓[39m stops at the garden limit[32m 2[2mms[22m[39m
+     [32m✓[39m removes a plant, and removing one that is not there changes nothing[32m 1[2mms[22m[39m
+   [32m✓[39m commands: collectFind [2m(6)[22m
+     [32m✓[39m makes one ordinary private collection entry, tagged find, and records the date[32m 27[2mms[22m[39m
+     [32m✓[39m uses the Chinese name and line in a Chinese home[32m 4[2mms[22m[39m
+     [32m✓[39m keeping the same date again changes nothing (no second entry)[32m 2[2mms[22m[39m
+     [32m✓[39m refuses another date (no catch-up), the wrong item, and bad ids[32m 3[2mms[22m[39m
+     [32m✓[39m the find can then be placed in the room with the existing setPostObject, as the item’s own kind[32m 3[2mms[22m[39m
+     [32m✓[39m keeps at most MAX_FINDS records, dropping the oldest[32m 1[2mms[22m[39m
+   [32m✓[39m commands: touchGrowthSeen [2m(2)[22m
+     [32m✓[39m does nothing in a home without a garden, so old saves stay byte-for-byte unchanged[32m 0[2mms[22m[39m
+     [32m✓[39m records the visit, never moves backwards, and ignores bad times[32m 0[2mms[22m[39m
+   [32m✓[39m saved data [2m(4)[22m
+     [32m✓[39m old saves (no growth, with or without privateHome) load unchanged and gain no field[32m 2[2mms[22m[39m
+     [32m✓[39m round-trips through JSON and the stored form[32m 1[2mms[22m[39m
+     [32m✓[39m the owner’s private backup keeps the garden[32m 25[2mms[22m[39m
+     [32m✓[39m rejects values outside the limits[32m 38[2mms[22m[39m
+   [31m❯[39m growth is private: it is not in the public projection, the site export, site.json or the feed [2m(6)[22m
+     [32m✓[39m control: the unfiltered stored project does contain every secret, so the checks below can fail[32m 1[2mms[22m[39m
+     [32m✓[39m publicProjection drops privateHome (and so growth) entirely[32m 1[2mms[22m[39m
+[31m     [31m×[31m the exported website has no growth data in any file[39m[33m 772[2mms[22m[39m
+     [32m✓[39m the feed built from the projection has no growth text[32m 1[2mms[22m[39m
+     [32m✓[39m the same home’s private backup does keep it (it is the owner’s own copy)[32m 1[2mms[22m[39m
+     [33m[2m✓[22m[39m if the owner makes a kept find public, only that entry travels: still no garden fields[33m 593[2mms[22m[39m
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ [32m✓[39m tests/demo.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 6754[2mms[22m[39m
+   [32m✓[39m demo homes [2m(8)[22m
+     [33m[2m✓[22m[39m the-book-nook is a valid, published, editable project[33m 649[2mms[22m[39m
+     [33m[2m✓[22m[39m somewhere-by-the-sea is a valid, published, editable project[33m 653[2mms[22m[39m
+     [33m[2m✓[22m[39m the-book-nook exports without its private entry and with the demo label[33m 961[2mms[22m[39m
+     [33m[2m✓[22m[39m somewhere-by-the-sea exports without its private entry and with the demo label[33m 1205[2mms[22m[39m
+     [33m[2m✓[22m[39m the-midnight-internet exports without its private entry and with the demo label[33m 708[2mms[22m[39m
+     [33m[2m✓[22m[39m the three demo designs look different (style, background, fonts)[33m 1138[2mms[22m[39m
+     [33m[2m✓[22m[39m a sandbox copy cannot overwrite the public demo address[33m 1151[2mms[22m[39m
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ [31m❯[39m tests/perf-camera-session.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[33m 7174[2mms[22m[39m
+   [32m✓[39m CameraSession with the worker flag OFF (the stable path) [2m(2)[22m
+     [32m✓[39m uses the main-thread tracker and never touches the worker code[32m 154[2mms[22m[39m
+     [33m[2m✓[22m[39m stop() ends every track, clears the video and closes the tracker[33m 364[2mms[22m[39m
+   [31m❯[39m CameraSession with the worker flag ON [2m(6)[22m
+[31m     [31m×[31m runs inference through the worker tracker and reports it[39m[32m 118[2mms[22m[39m
+[31m     [31m×[31m release on stop(): tracks ended, video cleared, worker tracker given back, and no frame arrives afterwards[39m[32m 56[2mms[22m[39m
+[31m     [31m×[31m epoch guard: an answer that arrives after stop() is thrown away[39m[33m 3008[2mms[22m[39m
+     [32m✓[39m if the worker cannot start, the camera still comes on with the main-thread tracker, and the page stops trying[32m 55[2mms[22m[39m
+[31m     [31m×[31m if the worker breaks while running, the same camera session carries on with the main-thread tracker[39m[32m 108[2mms[22m[39m
+[31m     [31m×[31m a stop() during start-up closes a tracker that arrives late[39m[33m 3006[2mms[22m[39m
+   [32m✓[39m CameraSession builds the hand tracker while the permission prompt is open [2m(3)[22m
+     [32m✓[39m starts the build before the camera is granted, and uses that same tracker (one build, not two)[32m 114[2mms[22m[39m
+     [32m✓[39m a refused permission gives the early tracker back and shows the refusal[32m 58[2mms[22m[39m
+     [32m✓[39m stop() while the prompt is still open gives the early tracker back at once, and a late grant releases the camera[32m 130[2mms[22m[39m
+(node:21551) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ [32m✓[39m tests/ghost.pbt.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 6661[2mms[22m[39m
+   [32m✓[39m visitor ghost (ghost.js) [2m(9)[22m
+     [33m[2m✓[22m[39m G1: data can never create markup, scripts or unsafe links[33m 2872[2mms[22m[39m
+     [33m[2m✓[22m[39m G2: the ghost sleeps only after 20 s without activity and wakes on any activity[33m 3474[2mms[22m[39m
+ [32m✓[39m tests/cross-view.pbt.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 9791[2mms[22m[39m
+   [32m✓[39m Task A: a public entry made private disappears from every public view [2m(1)[22m
+     [33m[2m✓[22m[39m A1: pages, RSS, room data, visitor guide, site.json and media all drop it[33m 2907[2mms[22m[39m
+   [32m✓[39m Task B: what the owner designs is what visitors get [2m(3)[22m
+     [33m[2m✓[22m[39m B1: widget order per page, layout CSS and tokens in the published site equal the published design[33m 981[2mms[22m[39m
+     [33m[2m✓[22m[39m B2: the Atelier preview renders the same components as the published page (same renderer)[33m 4158[2mms[22m[39m
+     [33m[2m✓[22m[39m B3: the draft never reaches visitors once a design is published[33m 814[2mms[22m[39m
+   [32m✓[39m Task B: a visitor sees exactly the exported files [2m(1)[22m
+     [33m[2m✓[22m[39m B4: generateSite is deterministic, so publish (upload) and export (zip) carry identical bytes[33m 929[2mms[22m[39m
+ [32m✓[39m tests/presence.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 3287[2mms[22m[39m
+   [32m✓[39m presence: two independent clients in a public place [2m(7)[22m
+     [33m[2m✓[22m[39m each sees the other arrive, move, wave and leave[33m 545[2mms[22m[39m
+     [33m[2m✓[22m[39m places are separate rooms[33m 428[2mms[22m[39m
+     [33m[2m✓[22m[39m a dropped client can come back under the same id without appearing twice or flickering away[33m 822[2mms[22m[39m
+     [33m[2m✓[22m[39m holds 24 people and tells the next one the place is full[33m 916[2mms[22m[39m
+ [32m✓[39m tests/server.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 13451[2mms[22m[39m
+   [32m✓[39m server [2m(13)[22m
+     [33m[2m✓[22m[39m publishes only what the export contains, and serves it at /@slug/[33m 1190[2mms[22m[39m
+     [33m[2m✓[22m[39m only the key holder can update a slug[33m 1658[2mms[22m[39m
+     [33m[2m✓[22m[39m refuses a ZIP for a different address, path tricks, scripts it should not host, and non-zips[33m 602[2mms[22m[39m
+     [33m[2m✓[22m[39m refuses a site.json that carries private entries or is not a valid project[33m 2085[2mms[22m[39m
+     [33m[2m✓[22m[39m webring: only the owner joins; prev/next/random walk real homes; directory lists them[33m 1797[2mms[22m[39m
+     [33m[2m✓[22m[39m closing the door takes everything offline and drops the home from the webring[33m 594[2mms[22m[39m
+     [33m[2m✓[22m[39m Task A (server): after an entry is made private and the site republished, its page, photo and RSS item are gone[33m 1271[2mms[22m[39m
+     [33m[2m✓[22m[39m Task B (server): every file in the uploaded ZIP is served byte for byte[33m 3940[2mms[22m[39m
+ [32m✓[39m tests/design-ops-free.test.ts [2m([22m[2m22 tests[22m[2m)[22m[33m 2542[2mms[22m[39m
+   [32m✓[39m setPageFree / toFreeLayout [2m(3)[22m
+     [33m[2m✓[22m[39m property: nothing overlaps, reading order stays the grid order, the design stays valid[33m 322[2mms[22m[39m
+   [32m✓[39m alignWidgets [2m(4)[22m
+     [33m[2m✓[22m[39m property: aligned edges are equal, others untouched, idempotent, valid[33m 365[2mms[22m[39m
+   [32m✓[39m distributeWidgets [2m(3)[22m
+     [33m[2m✓[22m[39m property: gaps are equal, outer widgets stay, order is kept, valid[33m 1210[2mms[22m[39m
+   [32m✓[39m stacking [2m(4)[22m
+     [33m[2m✓[22m[39m property: moves the selection, keeps everyone else’s relative order, is idempotent, layers valid[33m 320[2mms[22m[39m
+ [32m✓[39m tests/site-creation.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 6123[2mms[22m[39m
+   [32m✓[39m creation widget: private entries never appear [2m(6)[22m
+     [33m[2m✓[22m[39m not in the exported ZIP[33m 779[2mms[22m[39m
+   [32m✓[39m creation widget: properties over arbitrary projects [2m(2)[22m
+     [33m[2m✓[22m[39m no creation widget in the public design points at a private entry or a gift that may not be shared[33m 742[2mms[22m[39m
+     [33m[2m✓[22m[39m every creation card on a generated page links to a public entry page that exists[33m 4108[2mms[22m[39m
+ [32m✓[39m tests/editor.pbt.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 2291[2mms[22m[39m
+   [32m✓[39m editor command properties [2m(6)[22m
+     [33m[2m✓[22m[39m E1: any sequence of commands with well-formed input keeps the project valid[33m 1527[2mms[22m[39m
+     [33m[2m✓[22m[39m E5: website design steps leave content and the published snapshot alone[33m 307[2mms[22m[39m
+ [32m✓[39m tests/site-core.test.ts [2m([22m[2m47 tests[22m[2m)[22m[33m 2082[2mms[22m[39m
+   [32m✓[39m import safety [2m(6)[22m
+     [33m[2m✓[22m[39m rejects ZIPs with path traversal[33m 749[2mms[22m[39m
+     [33m[2m✓[22m[39m rejects a site.json whose image file is missing[33m 629[2mms[22m[39m
+     [33m[2m✓[22m[39m does not accept a backup as a site, or a site as a backup[33m 409[2mms[22m[39m
+ [32m✓[39m tests/design-free.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 3193[2mms[22m[39m
+   [32m✓[39m free page CSS [2m(7)[22m
+     [33m[2m✓[22m[39m absolute positioning exists only inside @media (min-width:641px), for any design[33m 1505[2mms[22m[39m
+     [33m[2m✓[22m[39m every number on a free page is bounded, and every box lies inside the canvas[33m 851[2mms[22m[39m
+   [32m✓[39m free page markup [2m(3)[22m
+     [33m[2m✓[22m[39m the markup keeps the design order; phones reflow in reading order (top to bottom, then left to right) by CSS order[33m 325[2mms[22m[39m
+ [32m✓[39m tests/gifts.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1518[2mms[22m[39m
+   [32m✓[39m Memory gifts [2m(8)[22m
+     [33m[2m✓[22m[39m G4: private gifts never reach the website, RSS or the export; shareable public ones show their letter[33m 801[2mms[22m[39m
+     [33m[2m✓[22m[39m G8: defence in depth: even a state that skipped the command guard (public gift, sender said no) is never published[33m 653[2mms[22m[39m
+ [32m✓[39m tests/worldclock.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1821[2mms[22m[39m
+   [32m✓[39m world clock [2m(7)[22m
+     [33m[2m✓[22m[39m regression: a night home never shows an afternoon clock (the Midnight demo bug)[33m 506[2mms[22m[39m
+     [33m[2m✓[22m[39m every demo home is internally consistent at every hour of the day[33m 1290[2mms[22m[39m
+(node:21622) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ [32m✓[39m tests/export-independence.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 2372[2mms[22m[39m
+   [32m✓[39m exported site runs on a plain static host [2m(4)[22m
+     [33m[2m✓[22m[39m from the domain root[33m 456[2mms[22m[39m
+ [32m✓[39m tests/archive.pbt.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 1438[2mms[22m[39m
+   [32m✓[39m Life Archive [2m(7)[22m
+     [33m[2m✓[22m[39m L2: filters are exact: every result matches every active filter and nothing that matches is lost[33m 346[2mms[22m[39m
+     [33m[2m✓[22m[39m L6: private records (their type, fields, quote and tags) never reach the website; public ones show them[33m 793[2mms[22m[39m
+ [32m✓[39m tests/boo-model.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 478[2mms[22m[39m
+   [32m✓[39m Boo model adapter privacy [2m(6)[22m
+     [33m[2m✓[22m[39m M4: any failure, a slow server or an absurd answer falls back to the local reply[33m 324[2mms[22m[39m
+ [32m✓[39m tests/world.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 180[2mms[22m[39m
+ [32m✓[39m tests/strokes.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 211[2mms[22m[39m
+ [32m✓[39m tests/growth-finds.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 263[2mms[22m[39m
+ [32m✓[39m tests/boo.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 473[2mms[22m[39m
+ [32m✓[39m tests/mail.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 1033[2mms[22m[39m
+   [32m✓[39m Heart Mail between independent identities [2m(11)[22m
+     [33m[2m✓[22m[39m H10: sending is rate limited per sender[33m 367[2mms[22m[39m
+ [32m✓[39m tests/gesture-creations.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 163[2mms[22m[39m
+ [32m✓[39m tests/fireflies.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 79[2mms[22m[39m
+ [32m✓[39m tests/perf-worker.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 146[2mms[22m[39m
+ [32m✓[39m tests/gesture-patterns.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 134[2mms[22m[39m
+ [32m✓[39m tests/design-geometry.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 132[2mms[22m[39m
+ [32m✓[39m tests/look.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m tests/camera.test.ts [2m([22m[2m38 tests[22m[2m)[22m[32m 58[2mms[22m[39m
+ [32m✓[39m tests/letter.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 122[2mms[22m[39m
+ [32m✓[39m tests/avatar-load.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 131[2mms[22m[39m
+ [32m✓[39m tests/gesture-fog.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+ [32m✓[39m tests/perception.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m tests/starlight.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 58[2mms[22m[39m
+ [32m✓[39m tests/footprint.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/growth-core.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m tests/welcome.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/pool.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m tests/placement.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/gesture-heart.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32m✓[39m tests/sw.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/interaction.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/perf-rate.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/rhythm.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m tests/people.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/assets.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/perf-log.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/visits.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/perf-frame-gate.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/portability.pbt.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 24217[2mms[22m[39m
+   [32m✓[39m Task C: private backup round trip [2m(2)[22m
+     [33m[2m✓[22m[39m C1: ids, keepsake links, room, website draft + snapshot, media and visibility survive[33m 1042[2mms[22m[39m
+     [33m[2m✓[22m[39m C2: a backup keeps private entries; the site export of the same project never does[33m 22822[2mms[22m[39m
+   [32m✓[39m Task C: old saves migrate safely [2m(2)[22m
+     [33m[2m✓[22m[39m C4: migration never makes a private entry's photo public[33m 341[2mms[22m[39m
+ [32m✓[39m tests/web-privacy.pbt.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 27747[2mms[22m[39m
+   [32m✓[39m Web Atelier privacy (Task A/B) [2m(2)[22m
+     [33m[2m✓[22m[39m W1: an export never contains draft-only text or hidden widgets (when a design is published)[33m 27593[2mms[22m[39m
+ [31m❯[39m tests/room.pbt.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 35121[2mms[22m[39m
+   [31m❯[39m home room [2m(7)[22m
+     [33m[2m✓[22m[39m R1: any sequence of room commands leaves a valid project[33m 900[2mms[22m[39m
+     [33m[2m✓[22m[39m R2: visitors only get memory objects of public posts, and only a public welcome[33m 579[2mms[22m[39m
+[31m     [31m×[31m R3: room data survives export, import and backup round trips[39m[33m 33634[2mms[22m[39m
+     [32m✓[39m loads a project saved before the 3D home existed[32m 1[2mms[22m[39m
+     [32m✓[39m refuses decor on built-in furniture, overlaps, and dangling references[32m 2[2mms[22m[39m
+     [32m✓[39m moves decor off cells that became furniture, so older saves still load[32m 0[2mms[22m[39m
+     [32m✓[39m puts memory objects on kind-appropriate slots and removes them with the entry[32m 0[2mms[22m[39m
+ [32m✓[39m tests/site-core.pbt.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 107882[2mms[22m[39m
+   [32m✓[39m site core properties [2m(7)[22m
+     [33m[2m✓[22m[39m arbitrary projects are valid (sanity)[33m 657[2mms[22m[39m
+     [33m[2m✓[22m[39m P1: import(export(p)) equals the normalized public projection[33m 39810[2mms[22m[39m
+     [33m[2m✓[22m[39m P2: restoreBackup(createBackup(p)) equals normalize(p), drafts included[33m 371[2mms[22m[39m
+     [33m[2m✓[22m[39m P3: user text never creates markup, scripts or unsafe URLs[33m 5792[2mms[22m[39m
+     [33m[2m✓[22m[39m P4: private posts and private-only images never appear in a site export[33m 35147[2mms[22m[39m
+     [33m[2m✓[22m[39m P6: every reference is relative and resolves, or is an allowed external URL[33m 5199[2mms[22m[39m
+     [33m[2m✓[22m[39m P7: generation and export are deterministic[33m 20902[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 7 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/growth-persistence.test.ts[2m > [22mgrowth is private: it is not in the public projection, the site export, site.json or the feed[2m > [22mthe exported website has no growth data in any file
+[31m[1mError[22m: room.js contains sunflower[39m
+[36m [2m❯[22m tests/growth-persistence.test.ts:[2m191:39[22m[39m
+    [90m189|[39m       [35mconst[39m s [33m=[39m [34mtext[39m(bytes)
+    [90m190|[39m       [35mfor[39m ([35mconst[39m secret [35mof[39m [33mSECRETS[39m) {
+    [90m191|[39m         if (s.includes(secret)) throw new Error(`${path} contains ${se…
+    [90m   |[39m                                       [31m^[39m
+    [90m192|[39m       }
+    [90m193|[39m     }
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/perf-camera-session.test.ts[2m > [22mCameraSession with the worker flag ON[2m > [22mruns inference through the worker tracker and reports it
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called 1 times, but got 0 times[39m
+[36m [2m❯[22m tests/perf-camera-session.test.ts:[2m124:39[22m[39m
+    [90m122|[39m     [35mawait[39m r[33m.[39msession[33m.[39m[34mstart[39m()
+    [90m123|[39m     await vi.waitFor(() => expect(r.frames.length).toBeGreaterThan(1),…
+    [90m124|[39m     [34mexpect[39m(r[33m.[39mcreateWorkerHandTracker)[33m.[39m[34mtoHaveBeenCalledTimes[39m([34m1[39m)
+    [90m   |[39m                                       [31m^[39m
+    [90m125|[39m     [34mexpect[39m(r[33m.[39mcreateHandTracker)[33m.[39mnot[33m.[39m[34mtoHaveBeenCalled[39m()
+    [90m126|[39m     [34mexpect[39m(r[33m.[39msession[33m.[39m[34mstatus[39m()[33m?.[39mkind)[33m.[39m[34mtoBe[39m([32m'worker'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/perf-camera-session.test.ts[2m > [22mCameraSession with the worker flag ON[2m > [22mrelease on stop(): tracks ended, video cleared, worker tracker given back, and no frame arrives afterwards
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called 1 times, but got 0 times[39m
+[36m [2m❯[22m tests/perf-camera-session.test.ts:[2m138:34[22m[39m
+    [90m136|[39m     [34mexpect[39m(r[33m.[39mtrack[33m.[39mreadyState)[33m.[39m[34mtoBe[39m([32m'ended'[39m)
+    [90m137|[39m     [34mexpect[39m((r[33m.[39mvideo [35mas[39m { srcObject[33m:[39m unknown })[33m.[39msrcObject)[33m.[39m[34mtoBeNull[39m()
+    [90m138|[39m     [34mexpect[39m(r[33m.[39masyncTracker[33m.[39mclose)[33m.[39m[34mtoHaveBeenCalledTimes[39m([34m1[39m)
+    [90m   |[39m                                  [31m^[39m
+    [90m139|[39m     [34mexpect[39m(r[33m.[39msession[33m.[39m[34mstatus[39m())[33m.[39m[34mtoBeNull[39m()
+    [90m140|[39m     [35mconst[39m n [33m=[39m r[33m.[39mframes[33m.[39mlength
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/perf-camera-session.test.ts[2m > [22mCameraSession with the worker flag ON[2m > [22mepoch guard: an answer that arrives after stop() is thrown away
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called 2 times, but got 0 times[39m
+[36m [2m❯[22m vi.waitFor.timeout tests/perf-camera-session.test.ts:[2m148:58[22m[39m
+    [90m146|[39m     [35mconst[39m r [33m=[39m [35mawait[39m [34mrig[39m({ flag[33m:[39m [35mtrue[39m[33m,[39m worker[33m:[39m [32m'hangs-until-stop'[39m })
+    [90m147|[39m     [35mawait[39m r[33m.[39msession[33m.[39m[34mstart[39m()
+    [90m148|[39m     await vi.waitFor(() => expect(r.asyncTracker.detect).toHaveBeenCal…
+    [90m   |[39m                                                          [31m^[39m
+    [90m149|[39m     [35mconst[39m before [33m=[39m r[33m.[39mframes[33m.[39mlength
+    [90m150|[39m     r[33m.[39msession[33m.[39m[34mstop[39m()
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/perf-camera-session.test.ts[2m > [22mCameraSession with the worker flag ON[2m > [22mif the worker breaks while running, the same camera session carries on with the main-thread tracker
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called 1 times, but got 0 times[39m
+[36m [2m❯[22m tests/perf-camera-session.test.ts:[2m175:36[22m[39m
+    [90m173|[39m     [35mconst[39m before [33m=[39m r[33m.[39mframes[33m.[39mlength
+    [90m174|[39m     await vi.waitFor(() => expect(r.frames.length).toBeGreaterThan(bef…
+    [90m175|[39m     [34mexpect[39m(r[33m.[39masyncTracker[33m.[39mdiscard)[33m.[39m[34mtoHaveBeenCalledTimes[39m([34m1[39m)
+    [90m   |[39m                                    [31m^[39m
+    [90m176|[39m     [34mexpect[39m(r[33m.[39msession[33m.[39m[34mstatus[39m()[33m?.[39mkind)[33m.[39m[34mtoBe[39m([32m'main'[39m)
+    [90m177|[39m     [34mexpect[39m(r[33m.[39mstates)[33m.[39mnot[33m.[39m[34mtoContain[39m([32m'error'[39m)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/perf-camera-session.test.ts[2m > [22mCameraSession with the worker flag ON[2m > [22ma stop() during start-up closes a tracker that arrives late
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called at least once[39m
+[36m [2m❯[22m vi.waitFor.timeout tests/perf-camera-session.test.ts:[2m191:62[22m[39m
+    [90m189|[39m     r.createWorkerHandTracker.mockImplementationOnce(() => new Promise…
+    [90m190|[39m     [35mconst[39m started [33m=[39m r[33m.[39msession[33m.[39m[34mstart[39m()
+    [90m191|[39m     await vi.waitFor(() => expect(r.createWorkerHandTracker).toHaveBee…
+    [90m   |[39m                                                              [31m^[39m
+    [90m192|[39m     r[33m.[39msession[33m.[39m[34mstop[39m()
+    [90m193|[39m     [34mrelease[39m(r[33m.[39masyncTracker)
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/room.pbt.test.ts[2m > [22mhome room[2m > [22mR3: room data survives export, import and backup round trips
+[31m[1mTestTimeoutError[22m: Test timed out in 30000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+[36m [2m❯[22m tests/room.pbt.test.ts:[2m107:3[22m[39m
+    [90m105|[39m   })
+    [90m106|[39m
+    [90m107|[39m   it('R3: room data survives export, import and backup round trips', (…
+    [90m   |[39m   [31m^[39m
+    [90m108|[39m     fc[33m.[39m[34massert[39m(
+    [90m109|[39m       fc[33m.[39m[34mproperty[39m(projectArb[33m,[39m (p) [33m=>[39m {
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Unhandled Errors [49m[22m[31m⎯⎯⎯⎯⎯⎯[39m
+[31m[1m
+Vitest caught 4 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.[22m[39m
+
+[31m⎯⎯⎯⎯⎯[39m[1m[41m Uncaught Exception [49m[22m[31m⎯⎯⎯⎯⎯[39m
+[31m[1mReferenceError[22m: document is not defined[39m
+[36m [2m❯[22m CameraSession.tick src/perception/camera.ts:[2m337:5[22m[39m
+    [90m335|[39m   [35mprivate[39m [34mtick[39m() {
+    [90m336|[39m     [35mif[39m ([33m![39m[35mthis[39m[33m.[39mrunning) [35mreturn[39m
+    [90m337|[39m     [35mif[39m (document[33m.[39mhidden) { [34mperfCount[39m([32m'tick-hidden'[39m)[33m;[39m [35mreturn[39m }
+    [90m   |[39m     [31m^[39m
+    [90m338|[39m     [35mif[39m ([35mthis[39m[33m.[39matracker) { [35mvoid[39m [35mthis[39m[33m.[39m[34mtickAsync[39m()[33m;[39m [35mreturn[39m }
+    [90m339|[39m     [35mconst[39m t0 [33m=[39m performance[33m.[39m[34mnow[39m()
+[90m [2m❯[22m Timeout._onTimeout src/perception/camera.ts:[2m332:47[22m[39m
+[90m [2m❯[22m listOnTimeout node:internal/timers:[2m585:17[22m[39m
+[90m [2m❯[22m process.processTimers node:internal/timers:[2m521:7[22m[39m
+
+[31mThis error originated in "[1mtests/perf-camera-session.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+
+[31m⎯⎯⎯⎯⎯[39m[1m[41m Uncaught Exception [49m[22m[31m⎯⎯⎯⎯⎯[39m
+[31m[1mReferenceError[22m: document is not defined[39m
+[36m [2m❯[22m CameraSession.tick src/perception/camera.ts:[2m337:5[22m[39m
+    [90m335|[39m   [35mprivate[39m [34mtick[39m() {
+    [90m336|[39m     [35mif[39m ([33m![39m[35mthis[39m[33m.[39mrunning) [35mreturn[39m
+    [90m337|[39m     [35mif[39m (document[33m.[39mhidden) { [34mperfCount[39m([32m'tick-hidden'[39m)[33m;[39m [35mreturn[39m }
+    [90m   |[39m     [31m^[39m
+    [90m338|[39m     [35mif[39m ([35mthis[39m[33m.[39matracker) { [35mvoid[39m [35mthis[39m[33m.[39m[34mtickAsync[39m()[33m;[39m [35mreturn[39m }
+    [90m339|[39m     [35mconst[39m t0 [33m=[39m performance[33m.[39m[34mnow[39m()
+[90m [2m❯[22m Timeout._onTimeout src/perception/camera.ts:[2m332:47[22m[39m
+[90m [2m❯[22m listOnTimeout node:internal/timers:[2m585:17[22m[39m
+[90m [2m❯[22m process.processTimers node:internal/timers:[2m521:7[22m[39m
+
+[31mThis error originated in "[1mtests/perf-camera-session.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+
+[31m⎯⎯⎯⎯⎯[39m[1m[41m Uncaught Exception [49m[22m[31m⎯⎯⎯⎯⎯[39m
+[31m[1mReferenceError[22m: document is not defined[39m
+[36m [2m❯[22m CameraSession.tick src/perception/camera.ts:[2m337:5[22m[39m
+    [90m335|[39m   [35mprivate[39m [34mtick[39m() {
+    [90m336|[39m     [35mif[39m ([33m![39m[35mthis[39m[33m.[39mrunning) [35mreturn[39m
+    [90m337|[39m     [35mif[39m (document[33m.[39mhidden) { [34mperfCount[39m([32m'tick-hidden'[39m)[33m;[39m [35mreturn[39m }
+    [90m   |[39m     [31m^[39m
+    [90m338|[39m     [35mif[39m ([35mthis[39m[33m.[39matracker) { [35mvoid[39m [35mthis[39m[33m.[39m[34mtickAsync[39m()[33m;[39m [35mreturn[39m }
+    [90m339|[39m     [35mconst[39m t0 [33m=[39m performance[33m.[39m[34mnow[39m()
+[90m [2m❯[22m Timeout._onTimeout src/perception/camera.ts:[2m332:47[22m[39m
+[90m [2m❯[22m listOnTimeout node:internal/timers:[2m585:17[22m[39m
+[90m [2m❯[22m process.processTimers node:internal/timers:[2m521:7[22m[39m
+
+[31mThis error originated in "[1mtests/perf-camera-session.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+
+[31m⎯⎯⎯⎯⎯[39m[1m[41m Uncaught Exception [49m[22m[31m⎯⎯⎯⎯⎯[39m
+[31m[1mReferenceError[22m: document is not defined[39m
+[36m [2m❯[22m CameraSession.tick src/perception/camera.ts:[2m337:5[22m[39m
+    [90m335|[39m   [35mprivate[39m [34mtick[39m() {
+    [90m336|[39m     [35mif[39m ([33m![39m[35mthis[39m[33m.[39mrunning) [35mreturn[39m
+    [90m337|[39m     [35mif[39m (document[33m.[39mhidden) { [34mperfCount[39m([32m'tick-hidden'[39m)[33m;[39m [35mreturn[39m }
+    [90m   |[39m     [31m^[39m
+    [90m338|[39m     [35mif[39m ([35mthis[39m[33m.[39matracker) { [35mvoid[39m [35mthis[39m[33m.[39m[34mtickAsync[39m()[33m;[39m [35mreturn[39m }
+    [90m339|[39m     [35mconst[39m t0 [33m=[39m performance[33m.[39m[34mnow[39m()
+[90m [2m❯[22m Timeout._onTimeout src/perception/camera.ts:[2m332:47[22m[39m
+[90m [2m❯[22m listOnTimeout node:internal/timers:[2m585:17[22m[39m
+[90m [2m❯[22m process.processTimers node:internal/timers:[2m521:7[22m[39m
+
+[31mThis error originated in "[1mtests/perf-camera-session.test.ts[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+[31m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39m
+
+
+[2m Test Files [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m50 passed[39m[22m[90m (53)[39m
+[2m      Tests [22m [1m[31m7 failed[39m[22m[2m | [22m[1m[32m692 passed[39m[22m[90m (699)[39m
+[2m     Errors [22m [1m[31m4 errors[39m[22m
+[2m   Start at [22m 16:30:40
+[2m   Duration [22m 111.37s[2m (tests 90%, import 8%, environment 1%, transform 1%)[22m
+
