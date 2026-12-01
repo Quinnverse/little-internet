@@ -100,7 +100,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
         renderer.render(s.group, s.camera)
       }
       raf = requestAnimationFrame(loop)
-      capture.current = () => snapshotCanvas(renderer.domElement, () => renderer.render(s.group, s.camera))
+      capture.current = () => snapshotCanvas(renderer.domElement, () => renderer.render(s.group, s.camera), { crop: [0.04, 0.02, 0.96, 0.7] })
       setReady(true)
       cleanup = () => {
         cancelAnimationFrame(raf)

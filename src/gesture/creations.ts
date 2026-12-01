@@ -74,16 +74,20 @@ export function canvasBlob(canvas: HTMLCanvasElement, type: 'image/png' | 'image
  * A still of a live canvas, scaled to at most `maxWidth`, as a Blob. `render` is called first and the pixels are copied in the
  * same task, so a WebGL canvas does not need `preserveDrawingBuffer` (which would slow every frame for the sake of a button).
  */
-export function snapshotCanvas(canvas: HTMLCanvasElement, render?: () => void, opts: { maxWidth?: number; type?: 'image/png' | 'image/jpeg'; quality?: number } = {}): Promise<Blob | null> {
+export function snapshotCanvas(canvas: HTMLCanvasElement, render?: () => void, opts: { maxWidth?: number; type?: 'image/png' | 'image/jpeg'; quality?: number; crop?: readonly [number, number, number, number] } = {}): Promise<Blob | null> {
   render?.()
   const w = canvas.width, h = canvas.height
   if (!w || !h) return Promise.resolve(null)
-  const k = Math.min(1, (opts.maxWidth ?? 1280) / w)
+  // A still of a place is mostly place. `crop` takes a rectangle of it in 0..1 so a kept picture is the thing you kept
+  // (the sky you drew on) and not a wide dark photograph of a hill with a stripe in the middle.
+  const [x0, y0, x1, y1] = opts.crop ?? [0, 0, 1, 1]
+  const sw = Math.max(1, Math.round(w * (x1 - x0))), sh = Math.max(1, Math.round(h * (y1 - y0)))
+  const k = Math.min(1, (opts.maxWidth ?? 1280) / sw)
   const out = document.createElement('canvas')
-  out.width = Math.max(1, Math.round(w * k))
-  out.height = Math.max(1, Math.round(h * k))
+  out.width = Math.max(1, Math.round(sw * k))
+  out.height = Math.max(1, Math.round(sh * k))
   const g = out.getContext('2d')
   if (!g) return Promise.resolve(null)
-  g.drawImage(canvas, 0, 0, out.width, out.height)
+  g.drawImage(canvas, Math.round(w * x0), Math.round(h * y0), sw, sh, 0, 0, out.width, out.height)
   return canvasBlob(out, opts.type ?? 'image/jpeg', opts.quality ?? 0.9)
 }

@@ -474,7 +474,10 @@ export const setPostObject =
     if (old?.kind === kind) return p
     const base = { ...p.room, memory: rest }
     const keep = old && freeSlotsFor(base, kind).includes(old.slot) ? old.slot : undefined
-    const slot = keep ?? autoSlot(base, kind)
+    // "Hang in the room" means on a wall. autoSlot scans wall → desk → shelf, so a room whose wall spots are already
+    // taken would quietly put the picture flat on the desk instead of hanging it; say what the person asked for first.
+    const onWall = kind === 'photo' ? freeSlotsFor(base, kind).find((s) => s.startsWith('wall-')) : undefined
+    const slot = keep ?? onWall ?? autoSlot(base, kind)
     if (!slot) throw new Error('There is no free spot for that object')
     const newId = old?.id ?? objectId
     if (rest.some((m) => m.id === newId)) throw new Error('Duplicate id')

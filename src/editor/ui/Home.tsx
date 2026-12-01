@@ -148,19 +148,21 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   const [tour,setTour]=useState(-1)
   const [tourList,setTourList]=useState(TOUR)
   // Only walk to what this room actually has: the screen comes and goes with the furniture.
-  const startTour=()=>{
+  const startTour=(from=0)=>{
     let list=TOUR
     try{const here=TOUR.filter((s)=>document.querySelector(`.hotspot[data-id="${s.id}"]`));if(here.length>=3)list=here}catch{}
     // A welcome first, then the walk. The door is the last thing taught here: leaving is the last thing you need.
-    setTourList([WELCOME, ...list.filter((s)=>s.id!=='door'), ...list.filter((s)=>s.id==='door')]);setTour(0)
+    setTourList([WELCOME, ...list.filter((s)=>s.id!=='door'), ...list.filter((s)=>s.id==='door')]);setTour(Math.max(0,from))
   }
-  const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1')}catch{}}
+  const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1');localStorage.removeItem('boo-at:'+ctx.project.site.slug)}catch{}}
   // The visit is not a card with a Next button: Boo walks the room and waits for your hand at each thing.
   useEffect(()=>{
     if(!view||tour<0)return
     const s=tourList[tour]; if(!s)return
     // The welcome has nothing to zoom at: the first frame is the room itself. And the room only says the hand line —
     // the card above holds the full sentence, so the same paragraph never appears twice on screen.
+    // Where the walk got to, so leaving the room and coming back does not start the welcome again.
+    try{localStorage.setItem('boo-at:'+ctx.project.site.slug,String(tour))}catch{}
     const t=window.setTimeout(()=>{
       // Boo is in the first frame, not behind the sofa: on the welcome it comes to the rug, in front of you.
       if(s.id==='welcome'){view.resetView();view.pet.goTo('window')}else view.focus(s.id)
@@ -170,9 +172,10 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   },[tour,view,lang])
   // First time in the house, Boo simply starts walking.
   useEffect(()=>{
-    let seen=false; try{seen=!!localStorage.getItem('boo-tour:'+ctx.project.site.slug)}catch{}
+    let seen=false, at=0
+    try{seen=!!localStorage.getItem('boo-tour:'+ctx.project.site.slug);at=Number(localStorage.getItem('boo-at:'+ctx.project.site.slug))||0}catch{}
     if(seen||flatMode)return
-    const t=window.setTimeout(()=>startTour(),1500)
+    const t=window.setTimeout(()=>startTour(at),1500)
     return()=>window.clearTimeout(t)
   },[])
   const [toolsOpen,setToolsOpen]=useState(false)
