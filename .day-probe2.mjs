@@ -1,0 +1,31 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch()
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } })
+p.on('pageerror', (e) => console.log('PAGEERR', String(e).slice(0, 200)))
+await p.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' })
+await p.locator('.arrival-card').waitFor({ timeout: 25000 })
+await p.waitForTimeout(2400)
+for (let i = 0; i < 3; i++) {
+  await p.locator('.arrival-link').first().click({ noWaitAfter: true }).catch(() => {})
+  if (await p.locator('.setup').waitFor({ timeout: 9000 }).then(() => true).catch(() => false)) break
+  await p.waitForTimeout(1200)
+}
+await p.locator('.setup').waitFor({ timeout: 15000 })
+await p.waitForTimeout(1200)
+await p.getByRole('button', { name: /Try a demo home/i }).first().click({ timeout: 15000, force: true }).catch(() => {})
+await p.waitForTimeout(1200)
+await p.getByRole('button', { name: /The Book Nook/i }).first().click({ timeout: 15000, force: true }).catch(() => {})
+await p.locator('.home .scene canvas').waitFor({ timeout: 30000 })
+await p.waitForTimeout(2200)
+// Seed the first three jobs as a player would have them, so the door step is the one under test.
+await p.evaluate(() => localStorage.setItem('li-guide-v2', JSON.stringify({ done: { window: 1, diary: 2, pet: 3 }, closed: {} })))
+await p.reload({ waitUntil: 'domcontentloaded' })
+await p.locator('.home .scene canvas').waitFor({ timeout: 30000 })
+await p.waitForTimeout(3000)
+console.log('now:', await p.locator('.guide-now').innerText())
+await p.locator('.guide-go').first().click()
+await p.waitForTimeout(3500)
+console.log('place:', await p.locator('.place-screen, .sky-hill, .home').first().getAttribute('class').catch(() => '-'))
+console.log('now after:', await p.locator('.guide-now').innerText().catch(() => '-'))
+await p.screenshot({ path: '.e2e-ui/door-step.png' })
+await b.close()

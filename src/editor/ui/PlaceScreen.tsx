@@ -39,6 +39,7 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
   const [people, setPeople] = useState(false)
   const [pastime, setPastime] = useState<PastimeId | null>(null)
   const [bed, setBed] = useState(false)
+  const [knocks, setKnocks] = useState(0)
   const [lit, setLit] = useState<boolean[]>([])
   const going = useRef(false)
 
@@ -119,7 +120,11 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
             view.current?.setLanterns(all)
           },
           // On the lawn a burst means somebody landed a beat: the lit rings flare for a moment.
-          onBurst: (_id, _x, _y, p) => { if (props.place === 'lawn') view.current?.flashBeat(p) },
+          onBurst: (_id, _x, _y, p) => {
+            if (props.place === 'lawn') view.current?.flashBeat(p)
+            // In the temple a burst is a knock: it arrives from whoever hit the fish, so you hear theirs too.
+            else if (props.place === 'temple') { primeSound(); sfx('tock'); setKnocks((n) => n + 1) }
+          },
         },
       )
     }
@@ -202,6 +207,22 @@ export function PlaceScreen(props: { ctx: Ctx; place: PlaceId; arrive: Arrival |
             </button>
           ))}
           <button type="button" class="chip place-chip" onClick={() => setBed(true)}>{zh ? '花圃' : 'Flower bed'}</button>
+        </nav>
+      )}
+      {props.place === 'temple' && (
+        <nav class="place-pastimes" aria-label={zh ? '殿里能做的事' : 'Things to do in the hall'}>
+          <button
+            type="button"
+            class="chip place-chip"
+            onClick={() => { primeSound(); sfx('tock'); setKnocks((n) => n + 1); client.current?.burst(0, -3.4, 0.5) }}
+          >
+            {zh ? '敲一下木鱼' : 'Knock the wooden fish'}
+          </button>
+          <p class="pastime-blurb">
+            {knocks === 0
+              ? (zh ? '木鱼就在殿前，槌子搭在上面。敲一下，声音会在木头里停一会儿。' : 'The fish sits in front of the hall, its mallet resting on top. Knock once and the sound stays in the wood a while.')
+              : (zh ? `这间殿里响过 ${knocks} 声了。别人敲的，你也听得见。` : `${knocks} knock${knocks > 1 ? 's' : ''} in this hall so far, yours and anyone else's.`)}
+          </p>
         </nav>
       )}
       {bed && (

@@ -1,0 +1,22 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,160)))
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.getByRole('button',{name:/^Bag|^包/}).first().click(); await p.waitForTimeout(400)
+await p.locator('text=Photo album').first().click(); await p.waitForTimeout(1000)
+await p.locator('button:has-text("Handwrite a note")').first().click(); await p.waitForTimeout(700)
+const cvs = p.locator('canvas').last()
+await cvs.scrollIntoViewIfNeeded(); await p.waitForTimeout(500)
+const bb = await cvs.boundingBox(); console.log('box', bb)
+const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2
+await p.mouse.move(cx-150,cy-20); await p.mouse.down()
+for(let i=1;i<=26;i++){ await p.mouse.move(cx-150+i*11.5, cy-20+Math.sin(i/1.9)*38); await p.waitForTimeout(14) }
+await p.mouse.up(); await p.waitForTimeout(400)
+await p.screenshot({path:'/tmp/draw1.png'})
+await p.locator('button:has-text("Watch it write itself")').first().click(); await p.waitForTimeout(350); await p.screenshot({path:'/tmp/draw2.png'})
+await p.waitForTimeout(1200); await p.screenshot({path:'/tmp/draw3.png'})
+await p.waitForTimeout(2500); await p.screenshot({path:'/tmp/draw4.png'})
+console.log(JSON.stringify({errs}))
+await b.close()

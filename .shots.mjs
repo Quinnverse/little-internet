@@ -1,0 +1,15 @@
+import { chromium } from 'playwright'
+const out = '/Users/zhangqiyun/Doubao/chats/2026-12-01/new-chat-12/shots/'
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 800 } })
+await p.goto('http://127.0.0.1:4602/', { waitUntil: 'domcontentloaded' })
+const d = p.getByRole('button', { name: /Open the door|开门/i }).first(); if (await d.count()) await d.click()
+await p.waitForSelector('.boo-tour', { timeout: 20000 })
+await p.waitForTimeout(1500)
+await p.screenshot({ path: out + '01-boo-walks-in.png' })
+await p.evaluate(() => document.querySelector('.hotspot[data-id="door"]')?.click())
+await p.waitForTimeout(700)
+await p.screenshot({ path: out + '02-door-answers.png' })
+await p.waitForTimeout(2600)
+await p.screenshot({ path: out + '03-next-stop.png' })
+await b.close()
+console.log('ok')

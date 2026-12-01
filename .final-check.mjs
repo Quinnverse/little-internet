@@ -1,0 +1,12 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 800 } })
+const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0,90)))
+await p.goto('http://127.0.0.1:4602/', { waitUntil: 'domcontentloaded' })
+const d = p.getByRole('button', { name: /Open the door|开门/i }).first(); if (await d.count()) await d.click()
+await p.waitForTimeout(4000)
+const s1 = await p.evaluate(() => ({ home: !!document.querySelector('.home'), tour: !!document.querySelector('.boo-tour'), sheet: !!document.querySelector('.sheet'), txt: document.body.innerText.slice(0,60).replace(/\n/g,'|') }))
+await p.evaluate(() => document.querySelector('.hotspot[data-id="door"]')?.click())
+await p.waitForTimeout(3400)
+const s2 = await p.evaluate(() => ({ tour: document.querySelector('.boo-tour .bt-do')?.textContent || null, sheet: !!document.querySelector('.sheet'), say: document.querySelector('.boo-say')?.textContent?.slice(0,24) || null }))
+console.log(JSON.stringify({ s1, s2, errs }))
+await b.close()

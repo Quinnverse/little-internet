@@ -1,0 +1,21 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch()
+const p = await b.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 })
+const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,120)))
+await p.goto('http://localhost:4610/', { waitUntil: 'domcontentloaded' })
+await p.waitForTimeout(2500)
+const door = p.getByRole('button', { name: /Open the door|开门/i }).first()
+if (await door.count()) await door.click()
+await p.waitForTimeout(5000)
+await p.keyboard.press('Escape').catch(()=>{})
+// dismiss tour
+const skip = p.locator('.bt-skip'); if (await skip.count()) await skip.click().catch(()=>{})
+await p.waitForTimeout(1500)
+await p.screenshot({ path: '/tmp/room-default.png' })
+// inspect mode shows every hotspot + name
+await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/Inspect furniture|观察家具/.test(x.textContent||''));b?.click()})
+await p.waitForTimeout(900)
+await p.screenshot({ path: '/tmp/room-inspect.png' })
+const hs = await p.evaluate(()=>[...document.querySelectorAll('.hotspot')].map(e=>({id:e.dataset.id,r:e.getBoundingClientRect().x|0,y:e.getBoundingClientRect().y|0,label:e.getAttribute('aria-label')})))
+console.log(JSON.stringify({hs,errs}))
+await b.close()

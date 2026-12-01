@@ -1,0 +1,10 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch(); const p = await b.newPage({ viewport:{width:1440,height:900}, deviceScaleFactor:1 })
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4000)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.getByRole('button',{name:/^Decorate|^装修/}).first().click(); await p.waitForTimeout(600)
+await p.locator('text=Rearrange the room').first().click(); await p.waitForTimeout(2000)
+await p.screenshot({ path: '/tmp/deco-full.png' })
+console.log(await p.evaluate(()=>{const d=document.querySelector('.deco'); const r=d.getBoundingClientRect(); return {r:[r.x,r.y,r.width,r.height], bf:getComputedStyle(d).backdropFilter}}))
+await b.close()

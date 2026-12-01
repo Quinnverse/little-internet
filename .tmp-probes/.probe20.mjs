@@ -1,0 +1,18 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,200)))
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.getByRole('button',{name:/^Bag|^包/}).first().click(); await p.waitForTimeout(500)
+await p.locator('text=Tapes').first().click(); await p.waitForTimeout(1200)
+await p.locator('.tape-shelf button').last().click(); await p.waitForTimeout(400) // ＋
+await p.getByLabel('Title').fill('the first night').catch(async()=>{ await p.locator('input').nth(1).fill('the first night') })
+await p.locator('button:has-text("Save to archive")').click(); await p.waitForTimeout(900)
+await p.locator('input[type=file]').setInputFiles('/tmp/clip.webm'); await p.waitForTimeout(2500)
+await p.screenshot({path:'/tmp/tape2.png'})
+console.log((await p.locator('body').innerText()).slice(0,900).replace(/\n+/g,' | '))
+await p.locator('.tape-frame-row .chip').nth(3).click(); await p.waitForTimeout(900)
+await p.screenshot({path:'/tmp/tape3.png'})
+console.log(JSON.stringify({errs}))
+await b.close()

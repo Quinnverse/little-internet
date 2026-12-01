@@ -1,0 +1,13 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.evaluate(()=>document.querySelector('.hotspot[data-id="pet"]')?.click()); await p.waitForTimeout(800)
+await p.locator('.ogh-pencil').click(); await p.waitForTimeout(300)
+await p.locator('.ogh-rename input').fill('豆豆')
+await p.locator('.ogh-rename button').click(); await p.waitForTimeout(900)
+await p.locator('.ogh-care .chip').first().click(); await p.waitForTimeout(600)
+console.log(await p.evaluate(()=>({title:document.querySelector('.sheet h2, .sheet-title')?.textContent, line:document.querySelector('.ogh-line strong')?.textContent, mood:document.querySelector('.ogh-mood')?.textContent, bt:document.querySelector('.bt-name')?.textContent})))
+await p.screenshot({path:'/tmp/boo4.png'})
+await b.close()

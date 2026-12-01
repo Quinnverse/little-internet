@@ -1,0 +1,13 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 800 } })
+p.on('pageerror', e => console.log('PAGEERR', String(e).slice(0,160)))
+await p.goto('http://127.0.0.1:4602/', { waitUntil: 'domcontentloaded' })
+const d = p.getByRole('button', { name: /Open the door|开门/i }).first(); if (await d.count()) await d.click()
+await p.waitForSelector('.boo-tour', { timeout: 20000 })
+const dump = (t) => p.evaluate((t) => JSON.stringify({ t, home: !!document.querySelector('.home'), tour: document.querySelector('.boo-tour .bt-do')?.textContent || null, sheets: document.querySelectorAll('.sheet').length, say: document.querySelector('.boo-say')?.textContent?.slice(0,20) || null }), t)
+await p.evaluate(() => document.querySelector('.hotspot[data-id="window"]')?.click())
+await p.waitForTimeout(600); console.log(await dump('after-window'))
+await p.evaluate(() => document.querySelector('.hotspot[data-id="door"]')?.click())
+await p.waitForTimeout(600); console.log(await dump('after-door'))
+await p.waitForTimeout(2600); console.log(await dump('after-wait'))
+await b.close()

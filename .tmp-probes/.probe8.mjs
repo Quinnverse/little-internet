@@ -1,0 +1,11 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch(); const p = await b.newPage({ viewport:{width:1440,height:900} })
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.waitForTimeout(400)
+await p.evaluate(()=>document.querySelector('.hotspot[data-id="pet"]')?.click())
+await p.waitForTimeout(1000)
+console.log('sheet', await p.locator('.sheet').count(), 'pencil', await p.locator('.ogh-pencil').count())
+await p.screenshot({ path:'/tmp/boo3.png' })
+await b.close()

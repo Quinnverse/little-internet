@@ -1,0 +1,27 @@
+import { chromium } from 'playwright'
+const b = await chromium.launch()
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } })
+p.on('pageerror', e => console.log('PAGEERR', String(e).slice(0,200)))
+await p.goto('http://localhost:5173/', { waitUntil: 'domcontentloaded' })
+await p.locator('.arrival-card').waitFor({ timeout: 25000 })
+await p.waitForTimeout(2400)
+await p.locator('.arrival-link').first().click({ noWaitAfter: true }).catch(()=>{})
+await p.locator('.setup').waitFor({ timeout: 20000 })
+await p.getByRole('button', { name: /Try a demo home/i }).click({ timeout: 8000 })
+await p.getByRole('button', { name: /The Book Nook/i }).click({ timeout: 8000, force: true })
+await p.locator('.home .scene canvas').waitFor({ timeout: 20000 })
+await p.waitForTimeout(2800)
+console.log('step', await p.locator('.guide-now').innerText().catch(()=>'-'))
+await p.evaluate(() => {
+  const c = document.querySelector('.scene canvas')
+  window.__ev = []
+  for (const t of ['pointerdown','pointermove','pointerup','click']) c.addEventListener(t, (e) => window.__ev.push(t + ':' + Math.round(e.clientX) + ',' + Math.round(e.clientY)), true)
+  const h = document.querySelector('button.hotspot[data-id="window"]')
+  window.__rect = h ? JSON.stringify(h.getBoundingClientRect()) : 'none'
+})
+console.log('hotspot', await p.evaluate(() => window.__rect))
+await p.locator('.guide-go').click()
+await p.waitForTimeout(1500)
+console.log('ev', await p.evaluate(() => JSON.stringify(window.__ev)))
+console.log('sheet', await p.locator('.sheet').count())
+await b.close()

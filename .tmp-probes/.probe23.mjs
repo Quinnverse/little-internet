@@ -1,0 +1,22 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,160)))
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.getByRole('button',{name:/^Bag|^包/}).first().click(); await p.waitForTimeout(400)
+await p.locator('text=Photo album').first().click(); await p.waitForTimeout(1000)
+await p.locator('button:has-text("Handwrite a note")').first().click(); await p.waitForTimeout(800)
+console.log('UI:', (await p.locator('body').innerText()).replace(/\n+/g,' | ').slice(0,420))
+const cvs = p.locator('canvas').last(); const bb = await cvs.boundingBox(); console.log('canvas box', bb)
+const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2
+await p.mouse.move(cx-150,cy-30); await p.mouse.down()
+for(let i=1;i<=26;i++){ await p.mouse.move(cx-150+i*11.5, cy-30+Math.sin(i/1.9)*40); await p.waitForTimeout(12) }
+await p.mouse.up(); await p.waitForTimeout(400)
+await p.screenshot({path:'/tmp/draw1.png'})
+const replay = p.locator('button.ta-tool, button').filter({hasText:/Replay the ink|复刻笔迹/}).first()
+console.log('replay count', await replay.count(), await replay.textContent().catch(()=>'-'))
+await replay.click(); await p.waitForTimeout(900); await p.screenshot({path:'/tmp/draw2.png'})
+await p.waitForTimeout(1600); await p.screenshot({path:'/tmp/draw3.png'})
+console.log(JSON.stringify({errs}))
+await b.close()

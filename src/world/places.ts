@@ -16,8 +16,8 @@ import type { Place } from '../core/presence.ts'
  * Nothing here draws anything; `room3d/outdoor.ts` builds a place from this description.
  */
 
-export type PlaceId = 'home' | 'yard' | 'plaza' | 'garden' | 'lawn' | 'hill'
-export const PLACE_IDS: readonly PlaceId[] = ['home', 'yard', 'plaza', 'garden', 'lawn', 'hill']
+export type PlaceId = 'home' | 'yard' | 'plaza' | 'garden' | 'lawn' | 'hill' | 'temple'
+export const PLACE_IDS: readonly PlaceId[] = ['home', 'yard', 'plaza', 'garden', 'lawn', 'hill', 'temple']
 
 type L = { en: string; zh: string }
 export type Circle = { x: number; z: number; r: number }
@@ -100,7 +100,10 @@ export const PLACES_DEF: Record<PlaceId, PlaceDef> = {
   garden: {
     id: 'garden', kind: 'outdoor', name: L('Lantern garden', '灯笼花园'), blurb: L('A pond, eight lanterns, and nobody asking you for anything.', '一池水，八盏灯笼，没有人需要你做任何事。'),
     presence: 'garden', radius: 19, spawn: { x: 15, z: 0, h: -Math.PI / 2 },
-    portals: [{ to: 'plaza', x: 18.4, z: 0, label: L('Back to the plaza', '回广场'), arrive: { x: -17, z: 0, h: Math.PI / 2 } }],
+    portals: [
+      { to: 'plaza', x: 18.4, z: 0, label: L('Back to the plaza', '回广场'), arrive: { x: -17, z: 0, h: Math.PI / 2 } },
+      { to: 'temple', x: -18.4, z: 0, label: L('To the little temple', '去小寺'), arrive: { x: 0, z: 9, h: Math.PI } },
+    ],
     obstacles: [
       { x: 0, z: 0, r: 5.4 }, // the pond
       { x: -12, z: -9, r: 1 }, { x: 11, z: -11, r: 1 }, { x: -13, z: 9, r: 1 }, { x: 9, z: 12, r: 1 }, { x: -5, z: -14, r: 1 },
@@ -117,6 +120,14 @@ export const PLACES_DEF: Record<PlaceId, PlaceDef> = {
     portals: [{ to: 'plaza', x: -18.4, z: 0, label: L('Back to the plaza', '回广场'), arrive: { x: 17, z: 0, h: -Math.PI / 2 } }],
     obstacles: [{ x: 12, z: -12, r: 1 }, { x: 13, z: 11, r: 1 }, { x: -9, z: -14, r: 1 }, { x: -10, z: 13, r: 1 }],
     seats: [], night: false, map: { x: 0.86, y: 0.5 },
+  },
+  temple: {
+    id: 'temple', kind: 'outdoor', name: L('The little temple', '小寺'), blurb: L('A wooden hall, a fish that answers when you knock, and whoever else is sitting here.', '一间木殿，一敲就应声的木鱼，和同样坐在这里的人。'),
+    presence: 'temple', radius: 16, spawn: { x: 0, z: 9, h: Math.PI },
+    portals: [{ to: 'garden', x: -11.5, z: 11.5, label: L('Back to the garden', '回花园'), arrive: { x: -15.5, z: 0, h: Math.PI / 2 } }],
+    obstacles: [{ x: 0, z: -7, r: 3.6 }, { x: -3.4, z: -3.4, r: 0.5 }, { x: 3.4, z: -3.4, r: 0.5 }],
+    seats: [{ x: -2.2, z: -0.6, h: Math.PI }, { x: 0, z: -0.6, h: Math.PI }, { x: 2.2, z: -0.6, h: Math.PI }],
+    night: true, map: { x: 0.14, y: 0.76 },
   },
   hill: {
     id: 'hill', kind: 'sky', name: L('Star hill', '星空山丘'), blurb: L('Lie back. Draw with starlight. Let one go.', '躺下来，用星光画画，放一束烟花。'),

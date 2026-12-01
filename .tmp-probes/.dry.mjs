@@ -1,0 +1,32 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+const log=(...a)=>console.log(...a)
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2500)
+await p.getByRole('button',{name:/Open the door/i}).first().click(); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+// 1 hotspot real mouse
+const box = await p.evaluate(()=>{const el=document.querySelector('.hotspot[data-id="pet"]');const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height,vis:getComputedStyle(el).opacity}})
+log('hotspot', box)
+await p.mouse.move(box.x, box.y); await p.waitForTimeout(200); await p.mouse.down(); await p.waitForTimeout(90); await p.mouse.up()
+await p.waitForTimeout(1200)
+log('sheet after hotspot:', await p.locator('.sheet').count(), (await p.locator('body').innerText()).slice(0,120).replace(/\n/g,' | '))
+// close
+log('close btn', await p.locator('.sheet .close, .sheet [aria-label="Close"], .sheet button:has-text("×")').count())
+await p.keyboard.press('Escape'); await p.waitForTimeout(900)
+log('sheet after esc', await p.locator('.sheet').count())
+// yard
+await p.getByRole('button',{name:/^World/i}).first().click(); await p.waitForTimeout(500)
+await p.getByText('Step outside',{exact:false}).first().click(); await p.waitForTimeout(4000)
+log('place chips', await p.locator('.place-pastimes .chip').allTextContents())
+await p.getByText('Fish',{exact:true}).first().click(); await p.waitForTimeout(1200)
+log('fish sheet?', await p.locator('.sheet').count(), (await p.locator('.sheet').innerText().catch(()=>'-')).slice(0,160).replace(/\n/g,' | '))
+await p.keyboard.press('Escape'); await p.waitForTimeout(800)
+await p.getByText('Tea',{exact:true}).first().click(); await p.waitForTimeout(1000)
+log('tea sheet', (await p.locator('.sheet').innerText().catch(()=>'-')).slice(0,200).replace(/\n/g,' | '))
+await p.keyboard.press('Escape'); await p.waitForTimeout(700)
+// map button in place screen
+const tops = await p.locator('.place-top button, .place-view ~ button, header button').allTextContents().catch(()=>[])
+log('top buttons text', tops)
+const labels = await p.evaluate(()=>[...document.querySelectorAll('button[aria-label]')].map(b=>b.getAttribute('aria-label')).slice(0,25))
+log('aria labels', labels)
+await b.close()

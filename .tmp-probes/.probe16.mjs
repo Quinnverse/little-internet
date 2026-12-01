@@ -1,0 +1,11 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,200)))
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.getByRole('button',{name:/^Bag|^包/}).first().click().catch(async()=>{await p.getByRole('button',{name:/Bag/i}).first().click()})
+await p.waitForTimeout(500)
+const txt=(await p.locator('body').innerText()).slice(0,900).replace(/\n+/g,' | ')
+console.log('DOCK:',txt)
+await b.close()

@@ -718,6 +718,75 @@ export class OutdoorView {
     ;(l.pool.material as THREE.MeshBasicMaterial).opacity = on ? 0.4 : 0
   }
 
+
+  /** A wooden hall: stone floor, six posts, a dark roof, a warm niche at the back. */
+  private templeHall(x: number, z: number) {
+    const stone = new THREE.MeshStandardMaterial({ color: '#c7c0b2', roughness: 1, flatShading: true })
+    const wood = new THREE.MeshStandardMaterial({ color: '#6d4a33', roughness: 0.95 })
+    const dark = new THREE.MeshStandardMaterial({ color: '#3a2a22', roughness: 1 })
+    const g = new THREE.Group()
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(13, 0.28, 8), stone)
+    floor.position.y = 0.14
+    g.add(floor)
+    const step = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.14, 0.9), stone)
+    step.position.set(0, 0.07, 4.35)
+    g.add(step)
+    for (const px of [-4.6, -1.6, 1.6, 4.6]) {
+      for (const pz of [-3.1, 3.1]) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 3.1, 10), wood)
+        c.position.set(px, 1.8, pz)
+        c.castShadow = true
+        g.add(c)
+      }
+    }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.36, 9.8), dark)
+    roof.position.y = 3.52
+    roof.castShadow = true
+    g.add(roof)
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(15, 0.2, 1.2), dark)
+    ridge.position.y = 3.78
+    g.add(ridge)
+    const back = new THREE.Mesh(new THREE.BoxGeometry(9.4, 2.7, 0.2), wood)
+    back.position.set(0, 1.6, -3.1)
+    g.add(back)
+    // The niche: a small warm lamp so the hall reads as lived in, not abandoned.
+    const niche = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.16), new THREE.MeshStandardMaterial({ color: '#241a15', roughness: 1 }))
+    niche.position.set(0, 1.75, -2.96)
+    g.add(niche)
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffcf8a' }))
+    flame.position.set(0, 1.7, -2.86)
+    g.add(flame)
+    const glow = new THREE.PointLight('#ffb877', 3.2, 7, 2)
+    glow.position.set(0, 1.9, -2.7)
+    glow.visible = this.sky.night
+    g.add(glow)
+    g.position.set(x, 0, z)
+    this.scene.add(g)
+  }
+
+  /** The wooden fish: a rounded body on a stand, with its mallet resting across it. Knock and it answers. */
+  private woodenFish(x: number, z: number) {
+    const g = new THREE.Group()
+    const standMat = new THREE.MeshStandardMaterial({ color: '#8a5e3c', roughness: 0.95 })
+    const bodyMat = new THREE.MeshStandardMaterial({ color: '#c98a45', roughness: 0.55 })
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.62, 0.9), standMat)
+    stand.position.y = 0.31
+    g.add(stand)
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), bodyMat)
+    body.scale.set(1.2, 0.86, 0.96)
+    body.position.y = 1.02
+    body.castShadow = true
+    g.add(body)
+    const slit = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.07, 0.06), new THREE.MeshStandardMaterial({ color: '#3a2418', roughness: 1 }))
+    slit.position.set(0, 0.95, -0.47)
+    g.add(slit)
+    const mallet = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.62, 8), new THREE.MeshStandardMaterial({ color: '#e8d9be', roughness: 0.8 }))
+    mallet.rotation.z = Math.PI / 2.4
+    mallet.position.set(0.62, 1.22, 0.1)
+    g.add(mallet)
+    g.position.set(x, 0, z)
+    this.scene.add(g)
+  }
   private water(x: number, z: number, r: number) {
     const night = this.sky.night
     const mat = new THREE.ShaderMaterial({
@@ -908,6 +977,12 @@ export class OutdoorView {
         reed.position.set(Math.cos(a) * 5.55, 0.55, Math.sin(a) * 5.55)
         this.scene.add(reed)
       }
+    } else if (def.id === 'temple') {
+      // A hall you can see into, a wooden fish in front of it, cushions where you would sit.
+      this.templeHall(0, -7)
+      this.woodenFish(0, -3.4)
+      for (const s of def.seats) this.cushion(s.x, s.z)
+      for (const [x, z] of [[-7.5, 2.5], [7.5, 2.5], [-7.5, 9], [7.5, 9]] as const) this.lanternPost(x, z, null, 2.3)
     } else if (def.id === 'lawn') {
       const mk = (rad: number, col: string, op: number) => {
         const m = new THREE.Mesh(new THREE.RingGeometry(rad - 0.12, rad, 64), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false }))

@@ -1,0 +1,23 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+p.on('console', m => { if (/DIM|PTS/.test(m.text())) console.log(m.text()) })
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.getByRole('button',{name:/^Bag|^包/}).first().click(); await p.waitForTimeout(400)
+await p.locator('text=Photo album').first().click(); await p.waitForTimeout(900)
+await p.locator('button:has-text("Handwrite a note")').first().click(); await p.waitForTimeout(600)
+const cvs = p.locator('canvas').last(); await cvs.scrollIntoViewIfNeeded(); await p.waitForTimeout(400)
+const bb = await cvs.boundingBox()
+const cx=bb.x+bb.width/2, cy=bb.y+bb.height/2
+await p.mouse.move(cx-150,cy); await p.mouse.down()
+for(let i=1;i<=20;i++){ await p.mouse.move(cx-150+i*15, cy+Math.sin(i/1.9)*35); await p.waitForTimeout(12) }
+await p.mouse.up(); await p.waitForTimeout(300)
+console.log('DIM before', await p.evaluate(()=>{const c=document.querySelector('.drawpad-canvas');const r=c.getBoundingClientRect();return {w:c.width,h:c.height,css:[r.width,r.height]}}))
+await p.locator('button:has-text("Watch it write itself")').first().click()
+await p.waitForTimeout(200)
+console.log('DIM during', await p.evaluate(()=>{const c=document.querySelector('.drawpad-canvas');return {w:c.width,h:c.height}}))
+await p.waitForTimeout(3000)
+await p.screenshot({path:'/tmp/draw5.png'})
+console.log('DIM after', await p.evaluate(()=>{const c=document.querySelector('.drawpad-canvas');return {w:c.width,h:c.height}}))
+await b.close()

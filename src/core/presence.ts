@@ -6,7 +6,7 @@
  * face, never a landmark. The camera stays on the owner's device.
  */
 
-export const PLACES = ['plaza', 'garden', 'lawn', 'hill'] as const
+export const PLACES = ['plaza', 'garden', 'lawn', 'hill', 'temple'] as const
 export type Place = (typeof PLACES)[number]
 export const isPlace = (v: unknown): v is Place => typeof v === 'string' && (PLACES as readonly string[]).includes(v)
 

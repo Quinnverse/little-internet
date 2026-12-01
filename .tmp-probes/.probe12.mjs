@@ -1,0 +1,11 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,200)))
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.getByRole('button',{name:/^World|^世界/}).first().click(); await p.waitForTimeout(700)
+await p.locator('text=Step outside').first().click(); await p.waitForTimeout(5000)
+await p.screenshot({path:'/tmp/yard.png'})
+console.log(JSON.stringify({errs, chips:await p.locator('.place-pastimes .chip').allTextContents(), has3d: await p.locator('.place-view canvas').count()}))
+await b.close()

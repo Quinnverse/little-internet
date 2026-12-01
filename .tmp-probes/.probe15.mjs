@@ -1,0 +1,18 @@
+import { chromium } from 'playwright'
+const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}})
+const errs=[]; p.on('pageerror',e=>errs.push(String(e).slice(0,200)))
+await p.goto('http://localhost:4610/'); await p.waitForTimeout(2000)
+await p.getByRole('button',{name:/Open the door|开门/i}).first().click().catch(()=>{}); await p.waitForTimeout(4200)
+await p.locator('.bt-skip').click().catch(()=>{})
+await p.getByRole('button',{name:/^World|^世界/}).first().click(); await p.waitForTimeout(500)
+await p.locator('text=World map').first().click(); await p.waitForTimeout(800)
+await p.locator('.map-place, button', {hasText:'Plaza'}).first().click().catch(async()=>{ await p.locator('text=Plaza').first().click() })
+await p.waitForTimeout(6000)
+await p.screenshot({path:'/tmp/plaza1.png'})
+// look left toward tree
+const canvas = p.locator('.place-view canvas')
+await p.mouse.move(720,450); await p.mouse.down(); await p.mouse.move(1050,450,{steps:20}); await p.mouse.up()
+await p.waitForTimeout(1200)
+await p.screenshot({path:'/tmp/plaza2.png'})
+console.log(JSON.stringify({errs}))
+await b.close()
