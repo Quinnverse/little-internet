@@ -2197,3 +2197,19 @@ body:has(.gesture-heart) .guide { display: none }
   border:1px solid rgba(255,226,180,.22);border-radius:8px;padding:12px 14px}
 .drift-letter-who{margin:0 0 6px;font-family:var(--ui);font-size:11px;letter-spacing:.08em;opacity:.7}
 .drift-letter-body{margin:0;font-family:var(--serif,Georgia);font-size:13.5px;line-height:1.65;white-space:pre-wrap}
+
+/* ---- the walk: Boo's four steps at the top of the website workshop ---- */
+.decor-walk{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#fdf6e8;border-bottom:1px solid #e6d9c3;flex-wrap:wrap}
+.dw-face{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:#f3e6cd;border:1px solid #dcc9a6;display:grid;place-items:center;font:600 11px/1 var(--font-ui,sans-serif);color:#7a5a34}
+.dw-say{margin:0;flex:1 1 260px;font-size:13px;color:#5d4a34}
+.dw-steps{display:flex;gap:8px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.dw-step{display:inline-flex;align-items:center;gap:7px;border:1px solid #e0cfb2;background:#fffdf8;color:#4a3a28;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.dw-step:hover:not(:disabled){border-color:#c9a978}
+.dw-step.done{background:#efe6d4;color:#8a7a62;cursor:default;border-style:dashed}
+.dw-n{width:18px;height:18px;border-radius:50%;background:#c2703d;color:#fff;font-size:11px;display:grid;place-items:center}
+.dw-step.done .dw-n{background:#9aa489}
+.dw-off{border:0;background:transparent;color:#9a8a72;font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+.warm-row{display:flex;gap:8px;flex-wrap:wrap}
+.warm-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line,#e0d3bd);background:#fffdf8;border-radius:10px;padding:7px 10px;font-size:13px;cursor:pointer}
+.warm-chip.on{border-color:#c2703d;box-shadow:0 0 0 2px #f2ddc6 inset}
+.warm-dot{width:18px;height:18px;border-radius:50%;border:2px solid #c2703d;display:inline-block}

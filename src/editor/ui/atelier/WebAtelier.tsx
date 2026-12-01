@@ -22,6 +22,7 @@ import { spriteSvg } from '../../../core/pixels.ts'
 import { publicProjection } from '../../../core/privacy.ts'
 import type { Project } from '../../../core/schema.ts'
 import { addAsset, collectGarbage, compose, design, publishDraft, revertDraft, setDraft, setGuestbookSnapshot, updateSite } from '../../commands.ts'
+import { WARM_PRESETS, warmRoom } from '../../../core/sitePresets.ts'
 import { t, useLang } from '../../i18n.ts'
 import { ta } from '../../i18nAtelier.ts'
 import { ts } from '../../i18nSite.ts'
@@ -315,6 +316,7 @@ export function WebAtelier(props: { ctx: Ctx; onClose: () => void }) {
         </button>
       </header>
 
+      <DecorWalk d={d} apply={apply} published={!!p.web.published} go={setTab} publish={() => setPublishing(true)} />
       <div class="at-body">
         {!isNarrow && (
           <aside class="at-left" aria-label={ta('at.tabAdd')}>
@@ -462,6 +464,24 @@ function StylePanel(props: { ctx: Ctx; d: SiteDesign; apply: Apply; pageId: stri
 
   return (
     <div>
+      <Section title={props.ctx.project.site.lang === 'zh' ? '从一个房间开始' : 'Start from a room'}>
+        <div class="warm-row">
+          {WARM_PRESETS.map((w) => (
+            <button
+              type="button"
+              key={w.id}
+              data-testid={`warm-preset-${w.id}`}
+              class={`warm-chip${tk.bg.toLowerCase() === String(w.tokens.bg).toLowerCase() ? ' on' : ''}`}
+              onClick={() => apply(warmRoom(w.tokens), `preset:${w.id}`)}
+              title={props.ctx.project.site.lang === 'zh' ? w.blurb.zh : w.blurb.en}
+            >
+              <span class="warm-dot" style={{ background: `${w.tokens.bg}`, borderColor: String(w.tokens.accent) }} />
+              <span>{props.ctx.project.site.lang === 'zh' ? w.name.zh : w.name.en}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
+
       <Section title={ta('st.starter')}>
         <div class="style-pick">
           {STYLES.map((s) => (
@@ -1131,6 +1151,51 @@ function SitePanel(props: { ctx: Ctx; d: SiteDesign; apply: Apply; upload: Uploa
           </button>
         </Section>
       )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------- the walk
+
+/**
+ * Four steps, in the order a person actually builds a page: warm the walls, hang one photo, say hello, open the door.
+ * It is not a tutorial overlay — each step is a real button that does the thing, and a step ticks itself off by
+ * looking at the design, not by remembering that you clicked.
+ */
+function DecorWalk(props: { d: SiteDesign; apply: Apply; published: boolean; go: (t: Tab) => void; publish: () => void }) {
+  const zh = useLang() === 'zh'
+  const [off, setOff] = useState(false)
+  const { d } = props
+  if (off) return null
+  const warm = WARM_PRESETS.some((w) => d.tokens.bg.toLowerCase() === String(w.tokens.bg).toLowerCase())
+  const hasPhoto = d.widgets.some((w) => w.content.type === 'image')
+  const said = d.welcome.trim().length > 0
+  const steps = [
+    { done: warm, zh: '把墙刷暖', en: 'Warm the walls', act: () => props.apply(warmRoom(WARM_PRESETS[0]!.tokens), 'walk:warm') },
+    { done: hasPhoto, zh: '贴第一张照片', en: 'Hang a first photo', act: () => props.go('add') },
+    { done: said, zh: '写一句欢迎', en: 'Write a hello', act: () => props.go('site') },
+    { done: props.published, zh: '开门给访客', en: 'Open the door', act: () => props.publish() },
+  ]
+  const left = steps.filter((s) => !s.done).length
+  return (
+    <div class="decor-walk" data-testid="decor-walk">
+      <span class="dw-face" aria-hidden="true">Boo</span>
+      <p class="dw-say">
+        {left === 0
+          ? (zh ? '四步都好了。门开着，谁都能进来坐一会儿。' : 'All four done. The door is open; anyone can come and sit.')
+          : (zh ? `跟着我，把这儿弄成有人住过的样子——还剩 ${left} 步。` : `Follow me and make this look lived in — ${left} step${left > 1 ? 's' : ''} left.`)}
+      </p>
+      <ol class="dw-steps">
+        {steps.map((s, i) => (
+          <li key={i}>
+            <button type="button" data-testid={`walk-${i + 1}`} class={`dw-step${s.done ? ' done' : ''}`} onClick={s.act} disabled={s.done}>
+              <span class="dw-n">{s.done ? '✓' : i + 1}</span>
+              <span>{zh ? s.zh : s.en}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <button type="button" class="dw-off" aria-label={zh ? '先不用' : 'Not now'} onClick={() => setOff(true)}>×</button>
     </div>
   )
 }
