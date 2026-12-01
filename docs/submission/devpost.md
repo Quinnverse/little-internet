@@ -4,9 +4,10 @@
 
 | | |
 |---|---|
-| Live app (judges) | https://circus-twenty-acre-pharmacies.trycloudflare.com |
-| A home someone published | https://circus-twenty-acre-pharmacies.trycloudflare.com/@my-the-book-nook-5677bcfe/ |
-| Film (2 min 17 s) | `docs/v8.2/final-film/v3/Little-Internet-Film-v3.mp4` |
+| Live app (judges) | https://preview-little.quinnverse.tech |
+| The home the film publishes | https://preview-little.quinnverse.tech/@rowan/ |
+| A second published home | https://preview-little.quinnverse.tech/@my-the-book-nook-0a397fd4/ |
+| Film (2 min 52 s) | `docs/v8.2/final-film/v3/Little-Internet-Film-v3.mp4` |
 | Source | this repository, branch `v8.2/final-experience` |
 | Run it yourself | `npm ci && npm run build && PORT=8787 DATA_DIR=data APP_DIR=dist node server/index.ts` → http://localhost:8787 |
 
@@ -108,9 +109,9 @@ Not verified, and not faked:
 - **A phone camera.** The layout is checked at phone width; the rear camera on a real handset was not
   tested.
 - **Access from outside mainland China.** Not tested from a non-mainland network.
-- **The judge URL is a tunnel.** It is a real public HTTPS address served from the Tencent Cloud box,
-  but it depends on the `cloudflared` container staying up. `docs/v8.2/DEPLOY.md` has the commands
-  for the permanent hostname (`little.quinnverse.tech`), which needs one DNS A record.
+- **One box, one certificate.** The app runs on a single Tencent Cloud host behind nginx with a
+  Let's Encrypt certificate for `preview-little.quinnverse.tech`. There is no second region and no
+  failover; if that host goes down the site goes down with it.
 
 ## What's next
 

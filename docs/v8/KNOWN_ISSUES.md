@@ -175,7 +175,7 @@ to the website, publish, export.
 ## 10. Document drift to fix
 
 - `docs/submission/DEMO_SCRIPT.md` is the v7 script and no longer matches the product. Use `DEMO_SCRIPT_3MIN.md`.
-- `docs/submission/DEVPOST.md` was rewritten with this file; the Devpost rules page returned HTTP 403 to the earlier
+- `docs/submission/devpost.md` was rewritten with this file; the Devpost rules page returned HTTP 403 to the earlier
   fetch, so eligibility, the deadline and whether work started before the submission period counts have not been confirmed.
   The repository's first commit is dated 2026-11-23.
 - Numbers about unit test counts differ between documents (the README no longer states one). Use `STATUS.md`.

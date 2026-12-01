@@ -1,29 +1,29 @@
-- 1.0s — title
-- 9.6s — doorstep
-- 13.0s — door
-- 16.3s — home
-- 24.1s — look around
-- 25.1s — star hill
-- 31.4s — drawn
-- 33.6s — firework
-- 37.0s — kept
-- 39.1s — hung
-- 42.5s — home again
-- 44.6s — reloaded
-- 48.7s — journal
-- 55.1s — public
-- 63.2s — site preview
-- 72.5s — scrolled
-- 76.9s — atelier
-- 79.7s — phone
-- 85.6s — published
-- 88.5s — public url
-- 93.6s — visitor site
-- 106.8s — move sheet
-- 109.8s — exported
-- 112.6s — offline open
-- 117.9s — offline site
-- 123.9s — kiro
-- 133.5s — end home
-- 136.8s — end card
-- 144.2s — cut
+- 5.5s — title
+- 14.0s — doorstep
+- 17.4s — door
+- 20.7s — home
+- 28.5s — look around
+- 29.5s — star hill
+- 35.8s — drawn
+- 38.0s — firework
+- 41.4s — kept
+- 43.6s — hung
+- 47.0s — home again
+- 49.1s — reloaded
+- 53.2s — journal
+- 59.6s — public
+- 67.6s — site preview
+- 70.2s — scrolled
+- 74.7s — atelier
+- 77.5s — phone
+- 83.1s — published
+- 122.9s — public url
+- 128.0s — visitor site
+- 141.5s — move sheet
+- 144.5s — exported
+- 147.3s — offline open
+- 152.6s — offline site
+- 158.6s — kiro
+- 168.3s — end home
+- 171.5s — end card
+- 178.9s — cut

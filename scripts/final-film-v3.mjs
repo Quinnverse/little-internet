@@ -26,6 +26,8 @@ const context = await browser.newContext({
   recordVideo: { dir: OUT, size: { width: 1280, height: 720 } },
 })
 const page = await context.newPage()
+page.setDefaultNavigationTimeout(Number(process.env.NAV_TIMEOUT ?? 30000))
+page.setDefaultTimeout(Number(process.env.OP_TIMEOUT ?? 30000))
 page.on('crash', () => console.error('!! renderer crashed'))
 page.on('close', () => console.error('!! page closed'))
 context.on('close', () => console.error('!! context closed'))

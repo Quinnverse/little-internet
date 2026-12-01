@@ -172,3 +172,25 @@ sudo certbot --nginx -d little.quinnverse.tech
 # then add a vhost mirroring resurrection.conf, pointing root at /opt/li-final/dist
 # and proxying /api/, /presence, /@ and /ring/ to 127.0.0.1:4331
 ```
+
+
+---
+
+## The submission host (live since 2026-12-02)
+
+`preview-little.quinnverse.tech` → `124.223.15.11`, nginx with a Let's Encrypt certificate.
+
+| piece | value |
+|---|---|
+| vhost | `/etc/nginx/conf.d/preview-little.conf` |
+| static root | `/opt/li-final/dist` |
+| app | container `li-final-4331` → `127.0.0.1:4331` |
+| data | docker volume `li-final-4331-data` |
+| proxy | `/api/`, `/presence` (Upgrade + 3600 s), `/@`, `/ring/`, `/healthz` |
+| upload limit | `client_max_body_size 32m` (a site ZIP is ~3 MB, a photo import can be larger) |
+| certificate | `certbot --nginx -d preview-little.quinnverse.tech`, auto-renew via systemd timer |
+
+Checked after the switch: `/` 200, `/healthz` ok, `wss://…/presence` returns `welcome`, a published
+home 200 for an anonymous request, `hand_landmarker.task` 200, and a real publish from the UI
+returning an address on this domain. The cloudflared tunnel (`li-tunnel-4331`) is now redundant and
+can be stopped: `docker stop li-tunnel-4331`.

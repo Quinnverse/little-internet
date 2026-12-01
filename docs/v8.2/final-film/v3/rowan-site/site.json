@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 2,
+  "site": {
+    "slug": "rowan",
+    "title": "Rowan",
+    "tagline": "",
+    "lang": "en"
+  },
+  "ghost": {
+    "enabled": true,
+    "name": "Boo",
+    "color": "white"
+  },
+  "web": {
+    "draft": {
+      "v": 1,
+      "style": "keepsake",
+      "welcome": "",
+      "tokens": {
+        "bg": "#f7eeda",
+        "pattern": "none",
+        "patternColor": "#e8d8ba",
+        "bgFit": "tile",
+        "text": "#2b2620",
+        "muted": "#7d6d58",
+        "accent": "#b4553f",
+        "link": "#9a4a34",
+        "panel": "#fffdf8",
+        "panelText": "#2b2620",
+        "headingFont": "book",
+        "bodyFont": "serif",
+        "baseSize": 17,
+        "border": "none",
+        "borderColor": "#dccdb2",
+        "borderWidth": 0,
+        "radius": 12,
+        "shadow": "soft",
+        "look": "plain",
+        "divider": "line",
+        "width": "normal",
+        "headerAlign": "center",
+        "titleSize": 62
+      },
+      "pages": [
+        {
+          "id": "home",
+          "slug": "index",
+          "title": "Home",
+          "nav": true,
+          "columns": 4
+        }
+      ],
+      "widgets": [
+        {
+          "id": "w0",
+          "pageId": "home",
+          "order": 0,
+          "hidden": false,
+          "layout": {
+            "span": 4,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "center"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "welcome",
+            "heading": "Welcome to my little corner!",
+            "text": "Pull up a chair. This page is hand-made and always a little unfinished."
+          }
+        },
+        {
+          "id": "w1",
+          "pageId": "home",
+          "order": 1,
+          "hidden": false,
+          "layout": {
+            "span": 4,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "gallery",
+            "heading": "Photos",
+            "source": "posts",
+            "assetIds": [],
+            "count": 8
+          }
+        },
+        {
+          "id": "w2",
+          "pageId": "home",
+          "order": 2,
+          "hidden": false,
+          "layout": {
+            "span": 4,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "divider",
+            "pattern": "line"
+          }
+        },
+        {
+          "id": "w3",
+          "pageId": "home",
+          "order": 3,
+          "hidden": false,
+          "layout": {
+            "span": 2,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "diary",
+            "heading": "Diary",
+            "mode": "latest",
+            "postIds": [],
+            "count": 5,
+            "excerpts": true
+          }
+        },
+        {
+          "id": "w4",
+          "pageId": "home",
+          "order": 4,
+          "hidden": false,
+          "layout": {
+            "span": 2,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "memories",
+            "heading": "Things I keep"
+          }
+        },
+        {
+          "id": "w5",
+          "pageId": "home",
+          "order": 5,
+          "hidden": false,
+          "layout": {
+            "span": 2,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "about",
+            "heading": "About me",
+            "text": "A few words about who lives here."
+          }
+        },
+        {
+          "id": "w6",
+          "pageId": "home",
+          "order": 6,
+          "hidden": false,
+          "layout": {
+            "span": 2,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "guestbook",
+            "heading": "Sign my guestbook",
+            "intro": "Leave a note. I read every one before it appears here.",
+            "open": true
+          }
+        },
+        {
+          "id": "w7",
+          "pageId": "home",
+          "order": 7,
+          "hidden": false,
+          "layout": {
+            "span": 4,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "divider",
+            "pattern": "line"
+          }
+        },
+        {
+          "id": "w8",
+          "pageId": "home",
+          "order": 8,
+          "hidden": false,
+          "layout": {
+            "span": 2,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "links",
+            "heading": "Cool links",
+            "look": "buttons"
+          }
+        },
+        {
+          "id": "w9",
+          "pageId": "home",
+          "order": 9,
+          "hidden": false,
+          "layout": {
+            "span": 2,
+            "mobile": "full",
+            "desktop": "show",
+            "align": "left"
+          },
+          "style": {
+            "look": "plain",
+            "tilt": 0
+          },
+          "content": {
+            "type": "webring",
+            "heading": "Webring"
+          }
+        }
+      ],
+      "assets": [],
+      "button": {
+        "bg": "#1d2a6b",
+        "bg2": "#6b2a8a",
+        "pattern": "gradient",
+        "text": "ROWAN",
+        "text2": "",
+        "textColor": "#fff6c2",
+        "icon": "star",
+        "border": "bevel",
+        "borderColor": "#c0c0c0"
+      }
+    },
+    "guestbook": []
+  },
+  "gifts": [],
+  "posts": [
+    {
+      "id": "8zeqrjz4oy",
+      "slug": "a-star-for-the-way-home",
+      "title": "A star for the way home",
+      "body": "",
+      "createdAt": "2026-12-01T19:12:53.306Z",
+      "visibility": "public",
+      "imageIds": [
+        "rxwmw3kysd"
+      ],
+      "kind": "photo",
+      "tags": [
+        "creation",
+        "star"
+      ],
+      "fields": {},
+      "starred": false
+    }
+  ],
+  "links": [],
+  "webring": {},
+  "room": {
+    "house": "cabin",
+    "wall": "cream",
+    "floor": "oak",
+    "light": "auto",
+    "decor": [
+      {
+        "id": "chair-1",
+        "kind": "armchair",
+        "x": 3,
+        "z": 4,
+        "rot": 1
+      },
+      {
+        "id": "lamp-1",
+        "kind": "floorlamp",
+        "x": 2,
+        "z": 1,
+        "rot": 0
+      },
+      {
+        "id": "plant-1",
+        "kind": "plant",
+        "x": 5,
+        "z": 1,
+        "rot": 0
+      }
+    ],
+    "memory": [
+      {
+        "id": "8gwtmy578m",
+        "kind": "photo",
+        "postId": "8zeqrjz4oy",
+        "slot": "wall-1"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "rxwmw3kysd",
+      "mime": "image/png",
+      "path": "assets/rxwmw3kysd.png"
+    }
+  ],
+  "recordings": []
+}

@@ -6,9 +6,9 @@ Everything a judge needs, in the order they will look for it.
 
 | | |
 |---|---|
-| Live app | https://circus-twenty-acre-pharmacies.trycloudflare.com |
-| A published home | https://circus-twenty-acre-pharmacies.trycloudflare.com/@my-the-book-nook-5677bcfe/ |
-| Film | `docs/v8.2/final-film/v3/Little-Internet-Film-v3.mp4` (2:17, 1280×720, narrated) |
+| Live app | https://preview-little.quinnverse.tech |
+| A published home | https://preview-little.quinnverse.tech/@my-the-book-nook-0a397fd4/ |
+| Film | `docs/v8.2/final-film/v3/Little-Internet-Film-v3.mp4` (2:52, 1280×720, narrated, recorded against the live domain) |
 | Captions | `docs/v8.2/final-film/v3/Little-Internet-Film-v3.srt` |
 | Shot list | `docs/v8.2/final-film/v3/shot-list.md` |
 | Devpost copy | `docs/submission/devpost.md` |
@@ -25,7 +25,7 @@ Everything a judge needs, in the order they will look for it.
 | Presence works over TLS | `wss://…/presence` join → `{"t":"welcome","room":"hill"}` | live |
 | On-device models are served by the app | `/vision/…/face_landmarker.task` and `hand_landmarker.task` → 200 | live |
 | Data survives a restart | `docker restart li-final-4331` → same site still 200, `{"status":"ok","sites":1}` | live |
-| The export runs from a folder | ZIP → unzip → `file://…/index.html` renders the whole keepsake home with no server | film 1:49–2:03 |
+| The export runs from a folder | ZIP → unzip → `file://…/index.html` renders the whole keepsake home with no server | film 2:16–2:32 |
 | Private content is structurally excluded | `web-privacy.pbt`, `export-independence`, `portability.pbt` | `npm test` |
 | The whole suite is green | 54 files, 706 tests | `npm test` |
 | The spec trail is real | `.kiro/specs/final-polish` and the other eleven specs; the film reads them off disk | `.kiro/` |
@@ -49,9 +49,8 @@ Everything a judge needs, in the order they will look for it.
 
 ## Known limits
 
-- The judge URL is a quick tunnel: it is a real public HTTPS address, but it gets a new hostname if
-  the tunnel container restarts. The permanent hostname needs one DNS A record
-  (`little.quinnverse.tech` → `124.223.15.11`); `docs/v8.2/DEPLOY.md` has the rest.
+- One host, one certificate (`preview-little.quinnverse.tech`, Let's Encrypt, auto-renew). No second
+  region, no failover.
 - The film's gesture beats are the app's real input path driven by synthetic events. They are never
   presented as camera footage; there is no human hand in this submission.
 - `keepsake` is the only look that reached award polish.

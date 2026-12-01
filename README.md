@@ -189,7 +189,7 @@ deploy/         Docker, nginx, v8ctl.sh                 docs/      status, art b
 - [docs/v8/KNOWN_ISSUES.md](docs/v8/KNOWN_ISSUES.md): unfinished work and limits
 - [docs/v8/ART_BIBLE.md](docs/v8/ART_BIBLE.md): what the art looks like and the rules for adding to it
 - [docs/v8/DEPLOY.md](docs/v8/DEPLOY.md): the preview deployment
-- [docs/submission/DEVPOST.md](docs/submission/DEVPOST.md) and [docs/submission/DEMO_SCRIPT_3MIN.md](docs/submission/DEMO_SCRIPT_3MIN.md): competition drafts
+- [docs/submission/devpost.md](docs/submission/devpost.md) and [docs/submission/DEMO_SCRIPT_3MIN.md](docs/submission/DEMO_SCRIPT_3MIN.md): competition drafts
 - [docs/kiro-log.md](docs/kiro-log.md) and [docs/KIRO_TASKS.md](docs/KIRO_TASKS.md): how Kiro was used, as recorded
 
 ## Licence
