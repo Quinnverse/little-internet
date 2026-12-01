@@ -485,7 +485,7 @@ export class RoomView {
   /** Test helper: what the camera is doing. */
   camState() {
     const fading = [...this.fades].filter(([, v]) => v < 0.99).map(([o, v]) => ({ name: o.userData.pick ?? o.name, alpha: +v.toFixed(2) }))
-    return { mode: this.cam.mode, az: +this.cam.cur.az.toFixed(2), radius: +this.cam.cur.radius.toFixed(2), shifting: this.cam.shifting, fading, hidesAvatar: this.cam.hidesAvatar, hasReturn: this.cam.hasReturn }
+    return { mode: this.cam.mode, az: +this.cam.cur.az.toFixed(2), pol: +this.cam.cur.pol.toFixed(2), radius: +this.cam.cur.radius.toFixed(2), base: +this.baseRadius.toFixed(2), tgt: [this.cam.cur.tgt.x, this.cam.cur.tgt.y, this.cam.cur.tgt.z].map((n) => +n.toFixed(2)), shifting: this.cam.shifting, fading, hidesAvatar: this.cam.hidesAvatar, hasReturn: this.cam.hasReturn }
   }
   avatarState() {
     const a = this.avatar
@@ -1136,10 +1136,11 @@ export class RoomView {
     this.extraAnchors.clear()
     this.hotIds = hotspots
     this.buildHotspots()
-    this.jump(Math.PI / 4, this.basePol * 0.96, this.baseRadius * 0.8, new THREE.Vector3(2.7, 1.15, 3.1))
+    this.jump(Math.PI / 4, this.basePol, this.baseRadius, new THREE.Vector3(3, 1.0, 3))
     this.resetView()
     if (import.meta.env.DEV) {
       // Where each floor cell lands on screen, and whether a person may stand there. Used only while framing the room.
+      ;(window as unknown as { __liCam?: () => unknown }).__liCam = () => this.camState()
       ;(window as unknown as { __liCells?: () => unknown }).__liCells = () => {
         const out: { x: number; z: number; free: boolean; sx: number; sy: number }[] = []
         for (let z = 0; z < FLOOR_SIZE; z++)

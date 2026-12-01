@@ -1322,7 +1322,7 @@ button.mail-row { cursor: pointer; }
 .arrival::after { content: ''; position: fixed; inset: 0; background: #05060d; opacity: 0; pointer-events: none; transition: opacity 1.8s ease; z-index: 20; }
 .arrival.is-dark::after { opacity: 1; }
 /* a low scrim so the words read over the lit window and the dark grass */
-.arrival::before { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(to top, rgba(5, 6, 13, 0.92), rgba(5, 6, 13, 0.55) 55%, transparent); pointer-events: none; z-index: 2; }
+.arrival::before { content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 54%; background: linear-gradient(to top, rgba(5, 6, 13, 0.82), rgba(5, 6, 13, 0.42) 46%, rgba(5, 6, 13, 0.1) 78%, transparent); pointer-events: none; z-index: 2; }
 .arrival .lang-float { z-index: 6; }
 .arrival-card {
   position: absolute; z-index: 4; left: 50%; bottom: calc(76px + var(--safe-bottom)); transform: translateX(-50%);
@@ -1354,6 +1354,8 @@ button.mail-row { cursor: pointer; }
 .arrival-link:disabled { opacity: 0.4; }
 .arrival-fade { position: fixed; inset: 0; z-index: 30; background: #05060d; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
 .arrival-fade.on { opacity: 1; }
+.arrival-fade span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 600 .82rem/1.4 system-ui, -apple-system, 'PingFang SC', sans-serif; letter-spacing: .16em; color: #c9b48f; opacity: 0; transition: opacity .8s ease .35s; }
+.arrival-fade.on span { opacity: .8; }
 .arrival.is-entering .arrival-card { opacity: 0.0; transition: opacity 0.6s ease; pointer-events: none; }
 .arrival.is-entering .arrival-card .arrival-door { pointer-events: none; }
 /* words arrive one at a time */
@@ -2090,3 +2092,7 @@ html.sheet-to-object .sheet {
    are portalled, so this keys off the body rather than off the home wrapper. */
 body:has(.preview) .guide, body:has(.sheet-backdrop) .guide { opacity: 0; pointer-events: none; }
 body:has(.preview) .hud-hint, body:has(.sheet-backdrop) .hud-hint { opacity: 0; }
+/* On the first walk, Boo is the only one talking. Two cards asking for two different things on the first frame is
+   how a room reads as a form; the daily list comes back the moment the walk ends or is skipped. */
+body:has(.boo-tour) .guide { display: none; }
+body:has(.boo-tour) .guide { transition: opacity .18s ease; }

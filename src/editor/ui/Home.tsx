@@ -2,7 +2,7 @@ import { prefetchVisionWhenIdle } from '../../perception/assets.ts'
 import { FeatureDirectory, Tray, type NavGroup, type NavItem } from './Nav.tsx'
 import { dayPart, formatClock, worldTimeOf } from '../../core/worldclock.ts'
 import {stopAmbient, sfx} from './sfx.ts'
-import {TOUR} from '../tourStops.ts'
+import {TOUR, WELCOME} from '../tourStops.ts'
 import {petNameOf} from '../../core/pet.ts'
 import {TapeShelf} from './TapeShelf.tsx'
 import {assetUrl} from './common.tsx'
@@ -151,14 +151,21 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   const startTour=()=>{
     let list=TOUR
     try{const here=TOUR.filter((s)=>document.querySelector(`.hotspot[data-id="${s.id}"]`));if(here.length>=3)list=here}catch{}
-    setTourList(list);setTour(0)
+    // A welcome first, then the walk. The door is the last thing taught here: leaving is the last thing you need.
+    setTourList([WELCOME, ...list.filter((s)=>s.id!=='door'), ...list.filter((s)=>s.id==='door')]);setTour(0)
   }
   const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1')}catch{}}
   // The visit is not a card with a Next button: Boo walks the room and waits for your hand at each thing.
   useEffect(()=>{
     if(!view||tour<0)return
     const s=tourList[tour]; if(!s)return
-    const t=window.setTimeout(()=>{view.focus(s.id);view.say(lang==='zh'?s.zh:s.en,9000)},420)
+    // The welcome has nothing to zoom at: the first frame is the room itself. And the room only says the hand line —
+    // the card above holds the full sentence, so the same paragraph never appears twice on screen.
+    const t=window.setTimeout(()=>{
+      // Boo is in the first frame, not behind the sofa: on the welcome it comes to the rug, in front of you.
+      if(s.id==='welcome'){view.resetView();view.pet.goTo('window')}else view.focus(s.id)
+      view.say(lang==='zh'?(s.bubbleZh??s.doZh):(s.bubbleEn??s.doEn),9000)
+    },420)
     return()=>window.clearTimeout(t)
   },[tour,view,lang])
   // First time in the house, Boo simply starts walking.
@@ -337,7 +344,7 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
     // On the first walk, the thing you tapped answers before anything opens.
     const stop = tour >= 0 ? tourList[tour] : null
     if (stop) {
-      if (id !== stop.id) {
+      if (id !== (stop.answersTo ?? stop.id)) {
         view?.say(lang === 'zh' ? '先看这个——' + stop.doZh : stop.doEn)
         return
       }

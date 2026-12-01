@@ -143,7 +143,11 @@ export function Arrival(props: { onDone: (p: Project) => Result<Project>; onMore
         )}
       </div>
 
-      <div class={`arrival-fade${fade ? ' on' : ''}`} aria-hidden="true" />
+      {/* Building the room takes a moment on a cold start. A line on the curtain is the difference between "it is
+          loading" and "it is broken". */}
+      <div class={`arrival-fade${fade ? ' on' : ''}`} aria-hidden="true">
+        <span>{lang === 'zh' ? '正在开门……' : 'Unlocking the door…'}</span>
+      </div>
     </div>
   )
 }

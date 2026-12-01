@@ -12,12 +12,37 @@ export type TourStop = {
   /** left open so the page itself is the answer */
   quiet?: boolean
   sfx?: 'door' | 'lamp' | 'chime' | 'paper' | 'tick'
+  /** The thing that answers this stop, when the stop is not itself a thing. */
+  answersTo?: string
+  /** Said in the room, kept shorter than the card: the card explains, the room speaks. */
+  bubbleZh?: string
+  bubbleEn?: string
   zh: string
   en: string
   doZh: string
   doEn: string
   praiseZh: string
   praiseEn: string
+}
+
+/**
+ * The first thing said in a new home is a welcome, not a rule about leaving. It stands before the walk, has nothing
+ * to focus (the first frame is the whole room), and its hand is the window — which is also today's first small thing,
+ * so the two asks on screen are one ask.
+ */
+export const WELCOME: TourStop = {
+  id: 'welcome',
+  answersTo: 'window',
+  act: 'lights',
+  sfx: 'lamp',
+  zh: '你回来了。窗子、书桌、唱片机，以后都归你。',
+  en: 'You’re home. The window, the desk, the record player — yours now.',
+  doZh: '点一下窗边的环，让光进来。',
+  doEn: 'Tap the ring by the window, and let the light in.',
+  bubbleZh: '欢迎回家。',
+  bubbleEn: 'Welcome home.',
+  praiseZh: '这样就好。屋里亮着，外面也亮着。',
+  praiseEn: 'There. Lit inside, and lit out there too.',
 }
 
 export const TOUR: TourStop[] = [
