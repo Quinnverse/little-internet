@@ -39,6 +39,8 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   const game = useRef(new FireflyGame())
   const [aspect, setAspect] = useState(1.6)
   const [mode, setMode] = useState<'sky' | 'flies'>('sky')
+  // Once something has been drawn, keeping it becomes a button in the open rather than a line inside the fireworks panel.
+  const [drew, setDrew] = useState(false)
   const modeRef = useRef(mode)
   modeRef.current = mode
   const ctxRef = useRef(props.ctx)
@@ -254,7 +256,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           apply([{ type: 'launch', x, y, tx: x, ty: Math.min(0.9, y + 0.55), power: Math.min(1, 0.25 + (held / 1500) * 0.75) }])
         }}
         onPointerDown={(e) => { if (onControl(e)) return; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const [x, y] = ndc(e); lastPointer.current = [x, y]; if (mode === 'flies') return playFlies(game.current.pointerDown(x, y)); if (sky.current) { magic.current.lift(sky.current); magic.current.draw(sky.current, x, y) } }}
-        onPointerMove={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); lastPointer.current = [x, y]; if (mode === 'flies') return playFlies(game.current.pointerMove(x, y)); if (e.buttons && sky.current) magic.current.draw(sky.current, x, y) }}
+        onPointerMove={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); lastPointer.current = [x, y]; if (mode === 'flies') return playFlies(game.current.pointerMove(x, y)); if (e.buttons && sky.current) { magic.current.draw(sky.current, x, y); if (!drew) setDrew(true) } }}
         onPointerUp={() => { if (mode === 'flies') return playFlies(game.current.pointerUp()); if (sky.current) magic.current.lift(sky.current) }}
         onPointerCancel={() => { if (mode === 'flies') playFlies(game.current.reset()) }}
         onDblClick={(e) => { if (onControl(e) || mode === 'flies') return; const [x, y] = ndc(e); primeSound(); if (sky.current) magic.current.letGo(sky.current, x, y, 0.7); client.current?.burst(x, y, 0.7) }}
@@ -283,7 +285,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           <b>{kept}</b>
         </div>
       )}
-      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" onLetGo={letGo} onKeep={keepSky} onHeart={() => setHeartOpen(true)} />}
+      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" keepInTheOpen={drew} onLetGo={letGo} onKeep={keepSky} onHeart={() => setHeartOpen(true)} />}
       {sensing && <div class="night-cam"><CameraControl mode="boo" hint="Starlight" onHands={feed} onAction={() => undefined} /></div>}
       {heartOpen && <HeartKeepsake ctx={props.ctx} onClose={() => setHeartOpen(false)} />}
       <p class="place-hint">{mode === 'flies' ? fliesHint(sensing, zh) : sensing ? hint(pose, zh) : zh ? '拖动画星光 · 双击放烟花 · 按住空格聚光，松开放出' : 'Drag to draw starlight · double-click for fireworks · hold Space to gather, release to let go'}</p>

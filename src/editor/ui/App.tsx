@@ -145,7 +145,7 @@ export function App() {
         <outdoor.PlaceScreen key={at.place} ctx={ctx} place={at.place} arrive={at.arrive} onGo={go} onMap={() => setMapOpen(true)} />
       )}
       {mapOpen && outdoor && <outdoor.WorldMap here={at.place} onGo={(to) => go(to)} onClose={() => setMapOpen(false)} />}
-      <Guide />
+      <Guide compact={at.place !== 'home'} />
       <div class={`place-veil${veil ? ' on' : ''}`} aria-hidden="true" />
       {curtain && <div class="arrival-curtain" aria-hidden="true" onAnimationEnd={() => setCurtain(false)} />}
       {toasts}

@@ -28,6 +28,11 @@ export function StarPicker(props: {
   onKeep: () => Promise<SavedCreation>
   /** Opens the heart keepsake: the button stand-in for making a heart with both hands. */
   onHeart?: () => void
+  /**
+   * Put "keep this" beside the panel instead of inside it. Out on the hill, the thing you just drew is the whole point,
+   * and hiding the only way to keep it behind a button called "Fireworks · Peony" meant nobody found it.
+   */
+  keepInTheOpen?: boolean
 }) {
   useLang()
   const m = props.magic
@@ -47,6 +52,11 @@ export function StarPicker(props: {
   }
   return (
     <div class={`gesture-picker is-${props.placement}`} data-testid="star-picker">
+      {props.keepInTheOpen && (
+        <button type="button" class="chip gesture-keep-first" data-testid="star-keep-open" disabled={keeping} onClick={() => void keep()}>
+          {keeping ? tg('star.keeping') : tg('star.keep')}
+        </button>
+      )}
       <button type="button" class="chip gesture-toggle" aria-expanded={open} aria-controls="star-panel" onClick={() => setOpen(!open)}>
         <svg viewBox="-1 -1 2 2" width="14" height="14" aria-hidden="true"><path d="M0-1 L.26-.26 L1 0 L.26.26 L0 1 L-.26.26 L-1 0 L-.26-.26Z" fill="currentColor" /></svg> {tg('star.open')} · {name}
       </button>

@@ -103,8 +103,32 @@ export class NightSky {
     ridge(-70, 11, '#131635', 3.7)
     ridge(-45, 6.5, '#0d1029', 6.1)
 
-    // --- lawn: a disc with a faint sheen so it is not a flat black.
-    const lawn = new THREE.Mesh(new THREE.CircleGeometry(120, 64), new THREE.MeshStandardMaterial({ color: '#2a3d34', roughness: 0.9 }))
+    // --- lawn: a disc that darkens toward the viewer and lightens toward the ridge, so the field has a depth instead of
+    // reading as a black void under the controls. A radial ramp does the job with no extra light in the scene.
+    const lawnTex = (() => {
+      const c = document.createElement('canvas')
+      c.width = c.height = 256
+      const g = c.getContext('2d')!
+      const rg = g.createRadialGradient(128, 128, 8, 128, 128, 128)
+      // The camera always stands near the middle of the disc, so the ramp has to fall away fast over the first half:
+      // that is the only part of the field the player ever sees below the ridge.
+      rg.addColorStop(0, '#3d5546')
+      rg.addColorStop(0.22, '#31463a')
+      rg.addColorStop(0.45, '#22332b')
+      rg.addColorStop(0.66, '#161f1b')
+      rg.addColorStop(0.85, '#120f18')
+      rg.addColorStop(1, '#100e16')
+      g.fillStyle = rg
+      g.fillRect(0, 0, 256, 256)
+      const tex = new THREE.CanvasTexture(c)
+      tex.colorSpace = THREE.SRGBColorSpace
+      // The disc is 120 units across but the player only ever sees the first 40 or so, so the ramp is zoomed in:
+      // without this the whole visible field lands on one colour and reads as flat paint.
+      tex.repeat.set(2.4, 2.4)
+      tex.offset.set(-0.7, -0.7)
+      return tex
+    })()
+    const lawn = new THREE.Mesh(new THREE.CircleGeometry(120, 64), new THREE.MeshBasicMaterial({ color: '#ffffff', map: lawnTex }))
     lawn.rotation.x = -Math.PI / 2; lawn.position.y = -2.2
     this.group.add(lawn)
 

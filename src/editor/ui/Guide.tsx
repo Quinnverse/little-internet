@@ -49,7 +49,7 @@ function poke(el: HTMLElement) {
  * arrow on the edge of the screen: it tells the room which object the job is about, and that object breathes. A
  * breath is the same gesture a person makes when they nod at something, and it never sits between you and the room.
  */
-export function Guide() {
+export function Guide(props: { compact?: boolean } = {}) {
   const lang = useLang()
   const [tick, setTick] = useState(0)
   const [open, setOpen] = useState(false)
@@ -154,7 +154,7 @@ export function Guide() {
 
   return (
     <>
-      <div class="guide" data-guide="card" role="status" aria-live="polite" ref={cardRef}>
+      <div class={`guide${props.compact ? ' is-compact' : ''}`} data-guide="card" role="status" aria-live="polite" ref={cardRef}>
         <button type="button" class={`guide-head${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}>
           <span class="guide-count">
             <i class="guide-day">{t(`第 ${day.n} 天`, `DAY ${day.n}`)}</i> <b>{count + 1}</b>
@@ -165,8 +165,8 @@ export function Guide() {
             {open ? '▴' : '▾'}
           </span>
         </button>
-        <p class="guide-hint">{t(step.hintZh, step.hintEn)}</p>
-        <div class="guide-row">
+        {!(props.compact && !open) && <p class="guide-hint">{t(step.hintZh, step.hintEn)}</p>}
+        {!(props.compact && !open) && <div class="guide-row">
           <button
             type="button"
             class="guide-go"
@@ -186,7 +186,7 @@ export function Guide() {
               <i key={s.id} class={guide.done()[s.id] ? 'on' : i === count ? 'now' : ''} />
             ))}
           </div>
-        </div>
+        </div>}
         {open && (
           <ol class="guide-list">
             {day.steps.map((s, i) => {

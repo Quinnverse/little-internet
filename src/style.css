@@ -2050,3 +2050,23 @@ html.sheet-to-object .sheet {
 .deco-cozy .kind-btn { background: #fffaf0; border-color: #e6d3b4; color: #4a3522; }
 .deco-cozy .deco-body { color: #4a3522; }
 .deco-cozy .muted { color: #8a6a4c; }
+
+/* Outdoors the day card is a line, not a card: the sky belongs to the place, not to a job about a window at home. */
+.guide.is-compact {
+  /* Out on the hill the place name owns the top-left corner, so the card lives on the other side. */
+  left: auto; right: clamp(12px, 2.4vw, 24px); top: clamp(64px, 7vh, 76px);
+  max-width: min(300px, calc(100vw - 32px));
+  padding: 8px 10px 8px 12px;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  backdrop-filter: blur(6px);
+}
+.guide.is-compact .guide-now { font-size: .86rem; }
+.guide.is-compact .guide-count { font-size: .7rem; }
+.guide.is-compact .guide-day { font-size: .62rem; padding: 1px 4px; }
+
+/* The one thing you made is worth a button of its own, not a line inside another panel. */
+.gesture-keep-first {
+  font-weight: 700;
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 6px 18px rgba(0, 0, 0, .35);
+}
