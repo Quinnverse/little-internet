@@ -4,6 +4,7 @@ import type { Peer } from '../../core/presence.ts'
 import { FireflyGame, jarFor, type FlyEvent } from '../../perception/fireflies.ts'
 import { Starlight, type SkyCommand, type StarPose } from '../../perception/starlight.ts'
 import type { Hand } from '../../perception/types.ts'
+import { Pet } from '../../room3d/pet.ts'
 import { NightSky } from '../../room3d/nightsky.ts'
 import { PLACES_DEF, type PlaceId } from '../../world/places.ts'
 import { useLang } from '../i18n.ts'
@@ -39,6 +40,8 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   const heartRef = useRef(false)
   heartRef.current = heartOpen
   const capture = useRef<(() => Promise<Blob | null>) | null>(null)
+  const showCaughtPrint = useRef<((url: string) => void) | null>(null)
+  const caughtAt = useRef(-Infinity)
   const space = useRef(0)
   const game = useRef(new FireflyGame())
   const [aspect, setAspect] = useState(1.6)
@@ -67,7 +70,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
     let raf = 0
     let ro: ResizeObserver | null = null
     let cleanup: (() => void) | null = null
-    void import('three').then(({ WebGLRenderer }) => {
+    void import('three').then(({ Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Texture, WebGLRenderer }) => {
       if (disposed) return
       const renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
@@ -75,6 +78,33 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
       el.appendChild(renderer.domElement)
       const s = new NightSky()
       sky.current = s
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const catchStage = new Group()
+      catchStage.position.z = -3.4
+      const boo = new Pet(project.ghost.color, reduced)
+      boo.frozen = true
+      boo.placeXZ(0, 0)
+      catchStage.add(boo.group)
+      const printTexture = new Texture()
+      printTexture.colorSpace = SRGBColorSpace
+      const print = new Mesh(new PlaneGeometry(0.38, 0.285), new MeshBasicMaterial({ map: printTexture }))
+      catchStage.add(print)
+      catchStage.visible = false
+      s.group.add(s.camera)
+      s.camera.add(catchStage)
+      let printImage: HTMLImageElement | null = null
+      showCaughtPrint.current = (url) => {
+        const image = new Image()
+        printImage = image
+        image.onload = () => {
+          if (disposed || printImage !== image) return
+          printTexture.image = image
+          printTexture.needsUpdate = true
+          caughtAt.current = performance.now()
+          boo.nudge()
+        }
+        image.src = url
+      }
       const resize = () => {
         const w = el.clientWidth, h = el.clientHeight
         if (!w || !h) return
@@ -93,6 +123,15 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
         raf = requestAnimationFrame(loop)
         const dt = Math.min(0.05, (now - prev) / 1000)
         s.update(dt)
+        const sinceCatch = (now - caughtAt.current) / 1000
+        catchStage.visible = sinceCatch >= 0 && sinceCatch < 2.6
+        if (catchStage.visible) {
+          boo.update(dt, now / 1000)
+          catchStage.position.set(0, reduced ? -0.6 : -0.6 - Math.max(0, 1 - sinceCatch * 3) * 0.7 - Math.max(0, sinceCatch - 2.1) * 1.7, -3.4)
+          const fall = reduced ? 0 : Math.max(0, 1 - sinceCatch * 2.6)
+          print.position.set(fall * 0.65, 0.62 + fall * 1.25, 0.34)
+          print.rotation.z = fall * 1.5 - 0.11
+        }
         if (modeRef.current === 'flies') {
           const g = game.current
           g.update(dt)
@@ -109,6 +148,8 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
       capture.current = () => snapshotCanvas(renderer.domElement, () => renderer.render(s.group, s.camera), { crop: [0.04, 0.02, 0.96, 0.7] })
       setReady(true)
       cleanup = () => {
+        showCaughtPrint.current = null
+        printImage = null
         cancelAnimationFrame(raf)
         ro?.disconnect()
         s.group.traverse((o) => {
@@ -199,7 +240,12 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
     const paths = paper.current.strokes()
     const blob = paths.length ? await starlightPrint(paths) : await capture.current?.()
     if (!blob) return { ok: false }
-    return saveCreation(ctxRef.current, { blob, title: printTitle.trim() || (zh ? '山丘上的夜空' : 'The sky from the hill'), tags: ['star'], kind: 'photo' })
+    const kept = await saveCreation(ctxRef.current, { blob, title: printTitle.trim() || (zh ? '山丘上的夜空' : 'The sky from the hill'), tags: ['star'], kind: 'photo' })
+    if (kept.ok && paths.length && project.ghost.enabled) {
+      showCaughtPrint.current?.(kept.url)
+      sfx('chime')
+    }
+    return kept
   }
   const feed = (hands: readonly Hand[]) => {
     if (modeRef.current === 'flies') return playFlies(game.current.feed(hands))
