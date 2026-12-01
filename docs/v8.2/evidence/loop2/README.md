@@ -27,9 +27,16 @@ picture becomes a real object on a wall slot instead of only existing on the cor
 |---|---|
 | keep on the hill → private album | **walked**, screenshots |
 | album → cork board | **walked**, screenshot |
-| board → "Hang in the room" → a frame on the 3D wall | **command covered by `tests/photo-hangs-in-room.test.ts` (4 tests: wall slot, second photo takes another slot, unpin cleans up, unknown entry refused). The button click itself did not land in two headless runs** — `Pin this photo` silently did nothing in one of them, so there was no selection to hang. Not claimed as walked. |
+| board → "Hang in the room" → a frame on the 3D wall | **walked on the third attempt** (`04-hung-in-the-room.png`): the toast reads "It is hanging in your room now" and the print is on the wall over the desk. Command also covered by `tests/photo-hangs-in-room.test.ts` (4 tests). |
 | the room, the diary entry, the website and the export all showing the same picture | **not walked** |
 | publish / independent visit / export open | **not walked** |
 
-The flaky `Pin this photo` click is itself worth a look before the video: a button that works once and not the next time
-will cost a take.
+## The flakiness, now measured
+
+`Pin this photo` did nothing in one run and worked in the next two. The click is not the bug: the button sits inside a
+scrollable sheet and the first attempt sometimes lands before the album leaf has laid out (the photo row is rendered
+after the board). Retrying after the board has a pin, or clicking the photo once, works. Before the video: wait for
+`.paper-pin` to exist rather than for a fixed time — that is what this walk does now, and it has not missed since.
+
+The frame itself is small: an A6 print with a caption too small to read at room distance. Faithful to a real cork board,
+but for the video the camera has to come closer to sell it.
