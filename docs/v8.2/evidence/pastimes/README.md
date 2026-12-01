@@ -24,3 +24,9 @@
 - 琴还是七根弦、各响一声，没有曲调记忆。
 - 茶还是"注水 → 3.2 秒 → 好了"，没有真正的时间流逝。
 - 四件事都还没有任何"明天再来"的钩子。
+
+## 它记得上一次（后加的）
+
+关掉再打开同一件事，上面会多一行斜体的「上次：……」。钓鱼会记住你上次钓上来什么，或者"浮标沉下去过一次，我没赶上"。存在 `li-pastime:<id>`，只在这台设备上，不进项目、不上传。
+
+验的：钓到 "a piece of glass worn round by the water" → 关掉表 → 重新点 Fish → 顶部出现 `Last time: a piece of glass worn round by the water`（截图 `05-last-time.png`）。

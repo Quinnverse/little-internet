@@ -2230,3 +2230,6 @@ body:has(.gesture-heart) .guide { display: none }
 /* The one second that matters: the float goes under, harder than the idle rocking. */
 .fw-float.is-nibbling { animation: fw-nibble .34s ease-in-out infinite; }
 @keyframes fw-nibble { 0%,100% { transform: translateY(0) } 50% { transform: translateY(9px) scaleY(.82) } }
+
+/* "Last time:" — the one line that makes the yard feel like it kept something of yours. */
+.pastime-remember{margin:-4px 0 10px;font-size:.82rem;color:#8a6a48;font-style:italic}

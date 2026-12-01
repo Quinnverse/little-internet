@@ -9,6 +9,14 @@ import { primeSound, sfx } from './sfx.ts'
  * that is only a menu.
  */
 
+const REMEMBER = 'li-pastime:'
+const remember = (id: PastimeId, line: string) => {
+  try { localStorage.setItem(REMEMBER + id, line) } catch { /* private mode */ }
+}
+const remembered = (id: PastimeId): string => {
+  try { return localStorage.getItem(REMEMBER + id) ?? '' } catch { return '' }
+}
+
 const LINES: Record<PastimeId, { zh: string; en: string; blurbZh: string; blurbEn: string }> = {
   fishing: {
     zh: '钓鱼', en: 'Fishing',
@@ -38,6 +46,7 @@ export function PastimeSheet(props: { id: PastimeId; onClose: () => void; zh: bo
   return (
     <Sheet title={zh ? meta.zh : meta.en} onClose={props.onClose}>
       <p class="pastime-blurb">{zh ? meta.blurbZh : meta.blurbEn}</p>
+      {remembered(id) && <p class="pastime-remember" data-testid="pastime-remember">{zh ? `上次：${remembered(id)}` : `Last time: ${remembered(id)}`}</p>}
       {id === 'fishing' && <Fishing zh={zh} />}
       {id === 'chess' && <Chess zh={zh} />}
       {id === 'qin' && <Qin zh={zh} />}
@@ -70,6 +79,7 @@ function Fishing(props: { zh: boolean }) {
         setPhase((p) => {
           if (p !== 'nibble') return p
           setLine(props.zh ? '浮标沉了一下，又浮回原处。你晚了一步。' : 'The float dipped and came back up. You were a moment late.')
+          remember('fishing', props.zh ? '浮标沉下去过一次，我没赶上。' : 'The float went under once, and I missed it.')
           return 'missed'
         })
       }, 1150))
@@ -87,9 +97,11 @@ function Fishing(props: { zh: boolean }) {
     const pool = props.zh
       ? ['一片月亮，掉进水里又浮上来', '一枚旧钮扣，铜的，还带着线', '一只很小的螃蟹，看完就放回去了', '一截被水磨圆的玻璃，对着灯会亮']
       : ['a piece of moonlight that sank and came back up', 'an old brass button, thread still in it', 'one very small crab, put back after looking', 'a piece of glass worn round by the water']
-    setLine(pool[Math.floor(Math.random() * pool.length)]!)
+    const got = pool[Math.floor(Math.random() * pool.length)]!
+    setLine(got)
     setPhase('done')
     setKept((n) => n + 1)
+    remember('fishing', got)
     sfx('chime')
   }
   const bobbing = phase === 'nibble'
