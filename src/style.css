@@ -2150,3 +2150,42 @@ body:has(.gesture-fog) .guide,
 body:has(.gesture-heart) .boo-tour,
 body:has(.gesture-heart) .guide { display: none }
 .gesture-fog-canvas { cursor: crosshair }
+
+/* ---------------------------------------------------------------- inside the album
+   The keepsakes hang in the dark around you and drift; you turn your head to find one.
+   A board is a thing you look at, this is a place you stand in. */
+.drift{position:fixed;inset:0;z-index:70;overflow:hidden;perspective:1150px;
+  background:radial-gradient(120% 90% at 50% -10%,#221a3a 0%,#100c1f 45%,#06040d 100%)}
+.drift-sky{position:absolute;inset:-10%;pointer-events:none;opacity:.6;
+  background-image:radial-gradient(circle at 12% 22%,rgba(255,236,196,.9) 0 1px,transparent 2px),
+    radial-gradient(circle at 72% 14%,rgba(255,236,196,.7) 0 1px,transparent 2px),
+    radial-gradient(circle at 38% 68%,rgba(255,236,196,.55) 0 1px,transparent 2px),
+    radial-gradient(circle at 86% 58%,rgba(214,232,255,.6) 0 1px,transparent 2px),
+    radial-gradient(circle at 56% 34%,rgba(255,236,196,.45) 0 1px,transparent 2px),
+    radial-gradient(circle at 22% 84%,rgba(214,232,255,.4) 0 1px,transparent 2px);
+  background-size:520px 420px,700px 520px,620px 480px,760px 560px,480px 400px,640px 520px}
+.drift-bar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;
+  padding:16px 18px;z-index:2;color:#fdf1da}
+.drift-count{margin:0;font-family:var(--ui);font-size:12.5px;letter-spacing:.06em;opacity:.75}
+.drift-stage{position:absolute;inset:0;transform-style:preserve-3d;cursor:grab;touch-action:none}
+.drift-stage:active{cursor:grabbing}
+.drift-card{position:absolute;left:50%;top:50%;width:150px;min-height:104px;margin:-52px 0 0 -75px;
+  padding:7px 7px 22px;border:0;border-radius:2px;background:linear-gradient(180deg,#fffaf0,#f6ecd8);
+  box-shadow:0 14px 34px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.6) inset;cursor:pointer;
+  transition:box-shadow .2s ease,filter .2s ease;transform-style:preserve-3d}
+.drift-card:hover{box-shadow:0 18px 44px rgba(0,0,0,.6),0 0 0 1px rgba(255,214,150,.5);filter:brightness(1.05)}
+.drift-card img{display:block;width:100%;max-height:120px;object-fit:cover;background:#1a1526}
+.drift-word{display:block;font-family:var(--serif,Georgia);font-size:12.5px;color:#4a3520;line-height:1.35;
+  padding:6px 4px;text-align:left}
+.drift-word.big{font-size:20px;color:#f7ecd6}
+.drift-hint{position:absolute;left:0;right:0;bottom:22px;margin:0;text-align:center;color:rgba(253,241,218,.6);
+  font-family:var(--ui);font-size:11.5px;letter-spacing:.05em}
+.drift-look{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(5,4,12,.72);
+  backdrop-filter:blur(3px);cursor:zoom-out}
+.drift-look-in{max-width:min(560px,82vw);text-align:center}
+.drift-look-in img{max-width:100%;max-height:62vh;box-shadow:0 24px 60px rgba(0,0,0,.6);border:6px solid #fbf3e4}
+.drift-look-cap{margin:14px 0 0;color:#f7ecd6;font-family:var(--serif,Georgia);font-size:14px}
+.album-row{display:flex;align-items:center;gap:10px;margin:2px 0 8px;font-family:var(--ui);font-size:11.5px;color:rgba(70,52,32,.6)}
+.album-inside{border:1px solid rgba(120,86,54,.3);background:linear-gradient(180deg,#fff8ea,#f3e4c8);color:#4a3520;
+  border-radius:10px;padding:6px 12px;font-size:12px;cursor:pointer}
+.album-inside:hover{background:linear-gradient(180deg,#fffdf6,#f7ead2)}

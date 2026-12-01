@@ -6,11 +6,13 @@ import type {Drawing} from '../../core/strokes.ts'
 import {randomId} from '../ids.ts'
 import {processPhoto} from '../images.ts'
 import {addAsset,addPost,compose,setPostObject} from '../commands.ts'
+import {MemoryDrift} from './MemoryDrift.tsx'
 
 export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLetter:(m:{name:string;message:string})=>void}){
  const p=ctx.project,zh=p.site.lang==='zh',pins=p.privateHome?.pins??[]
  const photos=p.posts.flatMap(post=>post.imageIds.map(id=>({post,asset:p.assets.find(a=>a.id===id)!}))).filter(x=>x.asset)
  const [page,setPage]=useState(0),[sel,select]=useState(''),[note,setNote]=useState('')
+ const [drift,setDrift]=useState(false)
  const [composer,composeLetter]=useState(false),[handwriting,write]=useState(false)
  const [recipient,setRecipient]=useState(''),[greeting,setGreeting]=useState('')
  async function keepInk(ink:Drawing|null){
@@ -35,6 +37,7 @@ export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLe
  }
  const selected=pins.find(i=>i.id===sel)
  return <Sheet wide skin="paper" title={zh?'墙上的日子':'Days on the wall'} onClose={close}>
+ <div class="album-row"><button class="album-inside" data-testid="album-inside" onClick={()=>setDrift(true)}>{zh?'走进去 · 看看四周':'Step inside'}</button><span>{zh?'把留着的东西挂在你四周，拖动就能看':'Your keepsakes hang around you; drag to look'}</span></div>
  <div class="pinboard" ref={board}>{pins.map((i,idx)=>{
  const a=p.assets.find(a=>a.id===i.assetId)
  return <button data-mount={i.mount??'pin'} class={'paper-pin '+(sel===i.id?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',width:i.size+'%',zIndex:sel===i.id?pins.length+1:idx+1,transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>select(i.id)}
@@ -43,6 +46,7 @@ export function MemoryWall({ctx,close,openLetter}:{ctx:Ctx;close:()=>void;openLe
  onPointerCancel={e=>{drag.current=null;e.currentTarget.style.left=i.x+'%';e.currentTarget.style.top=i.y+'%'}}
  onPointerUp={e=>{if(drag.current)patch(i.id,{x:parseFloat(e.currentTarget.style.left),y:parseFloat(e.currentTarget.style.top)});drag.current=null}}>
  {i.moment&&'✉ '}{a&&<img draggable={false} src={assetUrl(a)} alt=""/>}{i.text}</button>})}</div>
+ {drift&&<MemoryDrift ctx={ctx} items={pins.map(i=>({id:i.id,text:i.text,asset:p.assets.find(a=>a.id===i.assetId),letter:!!i.moment}))} onClose={()=>setDrift(false)}/>}
  {selected&&<div class="choice-row"><label>{zh?'大小':'Size'}<input type="range" min="10" max="70" value={selected.size} onInput={e=>patch(sel,{size:+e.currentTarget.value})}/></label>
  <label>{zh?'角度':'Angle'}<input type="range" min="-180" max="180" value={selected.rotation} onInput={e=>patch(sel,{rotation:+e.currentTarget.value})}/></label>
  {selected.moment&&<button onClick={()=>openLetter(selected.moment!)}>{zh?'拆开这封信':'Open this letter'}</button>}
