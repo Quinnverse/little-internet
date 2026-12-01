@@ -160,6 +160,8 @@ export class RoomView {
   private disposed = false
   private dirty = true
   private visible = true
+  /** Where the last floor tap landed, so a second tap in the same cell means "take me there", not "walk there". */
+  private lastFloor = { at: 0, x: -9, z: -9 }
   private ro: ResizeObserver
   private io: IntersectionObserver
   private raycaster = new THREE.Raycaster()
@@ -429,6 +431,16 @@ export class RoomView {
   /** How see-through each thing in the way of the camera is, 1 = solid. */
   private fades = new Map<THREE.Object3D, number>()
   private route:{x:number;z:number}[]=[]
+  /** Straight to the spot: a step across the room instead of a walk across it. Double-tap the floor. */
+  private teleportTo(x:number,z:number){
+    this.route = []
+    this.avatar?.place(x + 0.5, z + 0.5)
+    this.ring.position.set(x + 0.5, 0.02, z + 0.5)
+    this.ring.visible = true
+    this.dirty = true
+    window.setTimeout(() => { this.ring.visible = false; this.dirty = true }, 560)
+  }
+
   private walkTo(x:number,z:number):boolean{
     if(!this.avatar)return false
     const pos=this.avatar.position
@@ -1592,7 +1604,11 @@ export class RoomView {
         const x = Math.floor(p.x)
         const z = Math.floor(p.z)
         if (x >= 0 && z >= 0 && x < FLOOR_SIZE && z < FLOOR_SIZE) {
+          const now = performance.now()
+          const again = now - this.lastFloor.at < 420 && Math.abs(this.lastFloor.x - x) <= 1 && Math.abs(this.lastFloor.z - z) <= 1
+          this.lastFloor = { at: now, x, z }
           if(this.decorMode) this.opts.onCell?.(x,z)
+          else if (again && !isReservedCell(x,z)) this.afterStanding(()=>{this.teleportTo(x,z)})
           else if (!isReservedCell(x,z) && !this.covered(x,z)) this.afterStanding(()=>{this.walkTo(x,z)})
           this.dirty=true
         }
@@ -1828,16 +1844,18 @@ export class RoomView {
     const asp = w / h
     // Portrait phones get their own framing, not a shrunken desktop one: the room must fill the narrow width and
     // the owner must stay on screen, so the camera comes in closer, sits lower and looks up a little.
+    // Stand in the room, do not look at it from outside. The old framing pulled back until the whole box fitted, which
+    // turns a home into a model of a home: outer walls, a cut-away roof, everything the size of a doll's house on a
+    // table. A short lens at eye height, with the wall behind you doing the framing, is the difference between
+    // "here is your room" and "here is a picture of your room".
     if (asp < 0.8) {
-      // A phone is much taller than it is wide, so a full-room fit leaves sky above and floor below. Come in a
-      // little closer — the outer wall corners may touch the edges, which reads as a window, not a crop.
-      this.baseRadius = Math.min(10.6, Math.max(8.8, 4.9 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp)))
-      this.basePol = 0.74
-      this.baseTgt = new THREE.Vector3(TARGET.x, 2.35, TARGET.z)
+      this.baseRadius = 3.55
+      this.basePol = 1.24
+      this.baseTgt = new THREE.Vector3(TARGET.x, 1.24, TARGET.z)
     } else {
-      this.baseRadius = Math.max(7.2, 4.6 / (Math.tan((this.camera.fov * Math.PI) / 360) * asp))
-      this.basePol = 1.30
-      this.baseTgt = TARGET.clone()
+      this.baseRadius = 3.35
+      this.basePol = 1.28
+      this.baseTgt = new THREE.Vector3(TARGET.x, 1.28, TARGET.z)
     }
     this.cam.rebase({ radius: this.baseRadius, pol: this.basePol })
     this.camera.updateProjectionMatrix()
@@ -1975,7 +1993,8 @@ export class RoomView {
     this.cam.reduceMotion = !!this.opts.reduceMotion
     // The overview is a dollhouse shot: it has to stand outside the room to fit the room in frame, and the
     // wall in the way fades (avoid: 'fade'). Every other mode is a body inside the room, so it stays inside.
-    const room = this.cam.mode === 'overview' ? null : this.roomBox()
+    // Every mode is a body inside the room now, so the camera is always kept inside the walls.
+    const room = this.roomBox()
     const frame = this.cam.update(dt, { occluders: this.occluders(), room, owner: this.avatar?.group.visible ? this.avatar.position : null, azExtra: drift })
     const camChanged = before.some((v, i) => Math.abs(v - [this.az, this.pol, this.radius, this.tgt.x, this.tgt.y, this.tgt.z][i]!) > 1e-5) || this.cam.shifting
     this.framePos.copy(frame.position)
