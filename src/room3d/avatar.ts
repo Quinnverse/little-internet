@@ -1,22 +1,19 @@
 import * as THREE from 'three'
-import { chooseMove, fitScale, isOnce, loadPerson, PERSON_HEIGHT, POSES, skinnedBounds, type Move, type PersonId, type Pose } from './people.ts'
 import { buildDoll, type Doll, type LookId } from './doll.ts'
+import { PERSON_HEIGHT, type PersonId, type Pose } from './people.ts'
 
 /**
  * The owner's little person.
  *
  * It is drawn in code (room3d/doll.ts) rather than loaded from the adventurer models: those have a hood where a face
- * should be, and at one metre beside a sofa they read as garden gnomes. The doll keeps the same public surface the rest
- * of the game already uses — walk to a cell, turn, sit, wave, pick something up — but adds the small life that makes a
- * character feel alive: breathing, a weight shift, blinking, a head that turns to look about.
+ * should be, and at one metre beside a sofa they read as garden gnomes. The doll keeps the public surface the rest of the
+ * game already uses — walk to a cell, turn, sit, wave, pick something up — and adds the small life that makes a
+ * character feel alive: breathing, a weight shift, blinking, a head that follows the viewer, and a face that is on
+ * screen when you stop moving.
  */
 export class Avatar {
   readonly group = new THREE.Group()
-  private person: { root: THREE.Group; mixer: THREE.AnimationMixer; clips: Map<string, THREE.AnimationClip>; current: Move | null; sitFor: number } | null = null
   private variant: 'warm' | 'cool'
-  private gone = false
-  private height: number
-  private loadId = 0
   private doll: Doll
   private bodyGroup: THREE.Group
   private shadow: THREE.Mesh
@@ -26,7 +23,7 @@ export class Avatar {
   private walk = 0
   private still: boolean
   private arrived = 0
-  private look: LookId = 'moss'
+  private look: LookId = 'oat'
   private chosen: PersonId | null = null
   private lift = 0
   private liftTo = 0
@@ -34,16 +31,24 @@ export class Avatar {
   private nextBlink = 3.2
   private glance = 0
   private nextGlance = 6
+  /** How far the head is turned past the shoulders toward the viewer, in radians. */
+  private gaze = 0
+  /** Where the viewer is, while there is one: the head turns that way when the body stops. */
+  gazeAt: THREE.Vector3 | null = null
   /** Walking speed in world units per second. The room is 6 units wide; the plaza is 44, so outdoors this is higher. */
   speed = 1.35
   /** What the body is doing when it is not walking. */
   pose: Pose = 'stand'
+  /** Where the joints are right now; every pose eases toward its target so nothing snaps. */
+  private rig = { legX: 0, armX: 0, armRz: 0, lean: 0, drop: 0, tilt: 0 }
+  /** Seconds the current pose has been held, and which pose that was. */
+  private poseHeld = 0
+  private lastPose: Pose = 'stand'
 
   constructor(reduceMotion: boolean, variant: 'warm' | 'cool' = 'warm', height = PERSON_HEIGHT) {
-    this.height=height
-    this.variant=variant
+    this.variant = variant
     this.still = reduceMotion
-    this.look = variant === 'warm' ? 'moss' : 'clay'
+    this.look = variant === 'warm' ? 'oat' : 'ink'
     this.doll = buildDoll(this.look)
     this.bodyGroup = this.doll.body
 
@@ -63,28 +68,23 @@ export class Avatar {
     this.group.userData.pick = 'avatar'
     this.group.position.copy(this.pos)
     this.group.rotation.y = this.heading
-    void this.upgrade()
   }
 
-  /** Which look this person has. Person ids from the old adventurer cast map onto the three doll palettes. */
+  /** Which look this person has. The five old adventurer ids map one-to-one onto the five doll looks. */
   static lookFor(id: PersonId): LookId {
-    if (id === 'knight' || id === 'mage') return 'clay'
-    if (id === 'barbarian') return 'lilac'
-    return 'moss'
+    return LOOK_MAP[id]
   }
 
   setPerson(id: PersonId) {
     if (this.chosen === id) return
     this.chosen = id
     this.setLook(Avatar.lookFor(id))
-    void this.upgrade()
   }
 
   setVariant(variant: 'warm' | 'cool') {
-    if (this.chosen || this.variant===variant) return
-    this.variant=variant
-    void this.upgrade()
-    this.setLook(variant === 'warm' ? 'moss' : 'clay')
+    if (this.chosen || this.variant === variant) return
+    this.variant = variant
+    this.setLook(variant === 'warm' ? 'oat' : 'ink')
   }
 
   private setLook(look: LookId) {
@@ -93,39 +93,17 @@ export class Avatar {
     this.doll.setLook(look)
   }
 
-  static personFor(variant: 'warm' | 'cool'): PersonId {
-    return variant === 'warm' ? 'hooded' : 'mage'
+  get lookId(): LookId {
+    return this.look
   }
 
-  /** Swap the figure drawn in code for the animated person, once it has loaded. Failure leaves the figure in place. */
-  private async upgrade() {
-    // Choosing a person and setting the look can both ask for a load before either has finished. Only the latest request
-    // may put a figure in: an earlier one that finishes late would otherwise stay behind as a second, undriven person.
-    const mine = ++this.loadId
-    try {
-      const { scene, clips } = await loadPerson(this.chosen ?? Avatar.personFor(this.variant))
-      if (this.gone || mine !== this.loadId) return
-      const mixer = new THREE.AnimationMixer(scene)
-      // Pose it once so its size is measured standing up, not in the bind pose.
-      const idle = clips.get('idle')
-      if (idle) { mixer.clipAction(idle).play(); mixer.update(0) }
-      scene.scale.setScalar(fitScale(scene, this.height))
-      scene.rotation.y = 0
-      // The model's origin is not at its feet. Lift or sink it so the soles rest on the ground.
-      scene.updateMatrixWorld(true)
-      const feet = skinnedBounds(scene)
-      if (feet) scene.position.y -= feet.min.y
-      if (this.person) {
-        this.group.remove(this.person.root)
-        this.person.mixer.stopAllAction()
-      }
-      this.group.add(scene)
-      this.doll.root.visible = false
-      this.person = { root: scene, mixer, clips, current: idle ? 'idle' : null, sitFor: 0 }
-    } catch {
-      /* offline or the files are missing: the figure drawn in code stays */
-    }
+  /** A greeting: the right hand comes up and waves for a moment, then falls back. */
+  wave() {
+    this.pose = 'wave'
+    this.waveFor = 1.4
   }
+
+  private waveFor = 0
 
   get position(): THREE.Vector3 {
     return this.pos
@@ -170,22 +148,27 @@ export class Avatar {
     if (this.still) this.lift = y
   }
 
-  /** Nothing here waits on a loaded animation, so a one-shot pose is done as soon as it starts. */
+  /**
+   * A one-shot pose (reaching, picking up, waving) counts as done after it has been held for a moment. Without a clip to
+   * measure, this is the whole timing: it is what stops a reach from lasting one frame.
+   */
   poseDone(): boolean {
-    const p = this.person
-    if (!p || this.still) return true
-    const def = POSES[this.pose]
-    if (!def.once) return true
-    return p.sitFor >= (p.clips.get(def.hold)?.duration ?? 0)
+    return ONE_SHOT.has(this.pose) ? this.poseHeld > 0.45 : true
   }
 
-  /** How long one of the people's animations plays, or undefined if they have not loaded yet. */
-  clipLength(name: string): number | undefined {
-    return this.person?.clips.get(name)?.duration
+  /** The doll is posed in code, so there is no clip to measure. */
+  clipLength(_name: string): number | undefined {
+    return undefined
   }
 
   update(dt: number, t: number) {
     this.arrived = Math.max(0, this.arrived - dt)
+    if (this.pose !== this.lastPose) {
+      this.lastPose = this.pose
+      this.poseHeld = 0
+    } else {
+      this.poseHeld += dt
+    }
     const to = this.target.clone().sub(this.pos)
     const dist = to.length()
     const moving = !this.still && dist > 0.06
@@ -209,45 +192,95 @@ export class Avatar {
     this.group.position.y = this.lift
     this.shadow.position.y = 0.012 - this.lift
 
-    if(this.person){this.drive(dt,moving);return}
     // --- step and swing
     const swing = moving ? Math.sin(this.walk) * 0.55 : 0
-    this.doll.legL.rotation.x = swing
-    this.doll.legR.rotation.x = -swing
-    this.doll.armL.rotation.x = -swing * 0.65
-    this.doll.armR.rotation.x = swing * 0.65
 
     let bob = moving ? Math.abs(Math.sin(this.walk)) * 0.04 : Math.sin(t * 1.5) * 0.007
     const hop = this.arrived > 0 ? Math.sin(((0.32 - this.arrived) / 0.32) * Math.PI) * 0.08 : 0
 
-    // --- sitting: knees up, hands resting, body lowered
-    if (!moving && this.pose === 'sit') {
-      this.doll.legL.rotation.x = this.doll.legR.rotation.x = -1.45
-      this.doll.legL.rotation.z = -0.06
-      this.doll.legR.rotation.z = 0.06
-      this.doll.armL.rotation.x = this.doll.armR.rotation.x = -0.5
-      bob = -0.19 + Math.sin(t * 1.1) * 0.008
-    } else if (!moving && this.pose === 'wave') {
-      this.doll.armR.rotation.x = -2.6
-      this.doll.armR.rotation.z = Math.sin(t * 10) * 0.5
-    } else if (this.pose !== 'sit') {
+    if (this.waveFor > 0) this.waveFor = Math.max(0, this.waveFor - dt)
+    if (this.pose === 'wave' && this.waveFor <= 0 && !moving) this.pose = 'stand'
+
+    // --- the body settles into whatever it was asked to do, instead of snapping: the GLB clips used to carry this, and
+    // without them a person who sits down does it in one frame and reads as a doll being posed by hand.
+    const rig = POSE_RIG[this.pose] ?? POSE_RIG.stand
+    const k = Math.min(1, dt * 9)
+    this.rig.legX += (rig.legX - this.rig.legX) * k
+    this.rig.armX += (rig.armX - this.rig.armX) * k
+    this.rig.armRz += (rig.armRz - this.rig.armRz) * k
+    this.rig.lean += (rig.lean - this.rig.lean) * k
+    this.rig.drop += (rig.drop - this.rig.drop) * k
+    this.rig.tilt += (rig.tilt - this.rig.tilt) * k
+
+    if (moving) {
+      this.doll.legL.rotation.x = swing
+      this.doll.legR.rotation.x = -swing
+      this.doll.armL.rotation.x = -swing * 0.65
+      this.doll.armR.rotation.x = swing * 0.65
       this.doll.legL.rotation.z = this.doll.legR.rotation.z = 0
       this.doll.armR.rotation.z = 0
+      this.doll.head.rotation.x = 0
+      this.doll.body.rotation.x = 0
+    } else {
+      this.doll.legL.rotation.x = this.rig.legX
+      this.doll.legR.rotation.x = this.rig.legX
+      this.doll.legL.rotation.z = -0.06 * Math.min(1, -this.rig.legX)
+      this.doll.legR.rotation.z = 0.06 * Math.min(1, -this.rig.legX)
+      this.doll.armL.rotation.x = this.rig.armX
+      this.doll.armR.rotation.x = this.rig.armX
+      this.doll.armL.rotation.z = 0
+      this.doll.armR.rotation.z = this.rig.armRz
+      this.doll.body.rotation.x = this.rig.lean + this.rig.tilt
+      this.doll.head.rotation.x = this.pose === 'use' ? 0.16 : this.pose === 'pickup' ? 0.2 : 0
+      bob += this.rig.drop
+      if (this.pose === 'use') {
+        // A hand that keeps moving while it works: writing, turning a record over, stirring a cup.
+        this.doll.armR.rotation.x += Math.sin(t * 5.4) * 0.055
+        this.doll.armR.rotation.z = -0.1 + Math.sin(t * 3.1) * 0.04
+      }
+      if (this.pose === 'wave') {
+        this.doll.armR.rotation.x = -2.5
+        this.doll.armR.rotation.z = Math.sin(t * 9) * 0.42
+      }
     }
 
-    // --- the small life: breathing, a weight shift, looking about, blinking
+    // --- the small life: breathing, a weight shift, looking about, blinking, turning to the viewer
     const breath = Math.sin(t * 1.7)
     if (!this.still) {
       this.bodyGroup.scale.y = 1 + breath * 0.006
       this.bodyGroup.rotation.z = moving ? 0 : Math.sin(t * 0.8) * 0.012
       this.glanceAbout(dt)
-      this.doll.head.rotation.y = moving ? 0 : this.glance
+      this.turnToViewer(dt, moving)
+      this.doll.head.rotation.y = moving ? 0 : this.gaze + this.glance * 0.35
       this.doll.head.rotation.z = moving ? 0 : Math.sin(t * 1.2) * 0.02
+      // A quarter turn of the chest with the head, so the whole upper body is in on it.
+      this.bodyGroup.rotation.y = moving ? 0 : this.gaze * 0.22
       this.doBlink(dt)
     }
 
     this.bodyGroup.position.y = bob + hop
     this.shadow.scale.setScalar(1 - hop * 1.4)
+  }
+
+  /**
+   * When the body has been standing still for a moment, the head comes round to the person watching. It is the cheapest
+   * way to stop a life game showing the back of someone's head for the whole session: the body keeps facing what it was
+   * doing, and the face is still there.
+   */
+  private turnToViewer(dt: number, moving: boolean) {
+    const at = this.gazeAt
+    let want = 0
+    if (at && !moving && this.pose === 'stand') {
+      const dx = at.x - this.pos.x
+      const dz = at.z - this.pos.z
+      if (dx * dx + dz * dz > 0.25) {
+        let rel = Math.atan2(dx, dz) - this.heading
+        rel = Math.atan2(Math.sin(rel), Math.cos(rel))
+        want = Math.max(-0.85, Math.min(0.85, rel))
+      }
+    }
+    this.gaze += (want - this.gaze) * Math.min(1, dt * (want === 0 ? 4 : 2.2))
+    if (Math.abs(want - this.gaze) < 0.005) this.gaze = want
   }
 
   private glanceAbout(dt: number) {
@@ -274,43 +307,39 @@ export class Avatar {
     }
   }
 
-  /** Pick the animation for what the body is doing and fade to it. */
-  private drive(dt: number, moving: boolean) {
-    const p = this.person!
-    // How long it has been in this pose without moving: a pose with a way in plays that first, then holds.
-    p.sitFor = !moving && this.pose !== 'stand' ? p.sitFor + dt : 0
-    const def = POSES[this.pose]
-    const into = def.into ? (p.clips.get(def.into)?.duration ?? 1) : 0
-    const want = chooseMove({ moving, fast: this.speed > 3, pose: this.pose, reduceMotion: this.still }, p.sitFor, into)
-    if (want !== p.current) {
-      const next = p.clips.get(want) ?? p.clips.get('idle')
-      if (next) {
-        const to = p.mixer.clipAction(next)
-        to.reset()
-        const once = isOnce(want)
-        to.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity)
-        to.clampWhenFinished = once
-        if (p.current) p.mixer.clipAction(p.clips.get(p.current) ?? next).fadeOut(0.18)
-        to.fadeIn(0.18).play()
-        p.current = want
-      }
-    }
-    p.mixer.update(this.still ? 0 : dt)
-  }
-
   dispose() {
-    this.gone = true
-    // The person's geometry and textures are shared with everyone else on screen, so they are not freed here.
-    if (this.person) {
-      this.person.mixer.stopAllAction()
-      this.group.remove(this.person.root)
-      this.person = null
-    }
-
     this.group.traverse((o) => {
       const m = o as THREE.Mesh
       if (m.isMesh) m.geometry?.dispose()
     })
     this.doll.dispose()
   }
+}
+
+/**
+ * How each pose sits on the doll, in radians and metres. The old GLB clips are gone, so these replace them: knees for a
+ * chair, a hand out for a record sleeve, a lean for picking something off the floor, and a flat-out tilt for lying down.
+ */
+const POSE_RIG: Record<Pose, { legX: number; armX: number; armRz: number; lean: number; drop: number; tilt: number }> = {
+  stand: { legX: 0, armX: 0, armRz: 0, lean: 0, drop: 0, tilt: 0 },
+  sit: { legX: -1.45, armX: -0.5, armRz: 0, lean: 0, drop: -0.19, tilt: 0 },
+  getup: { legX: 0, armX: 0, armRz: 0, lean: 0, drop: 0, tilt: 0 },
+  wave: { legX: 0, armX: 0, armRz: 0, lean: 0, drop: 0, tilt: 0 },
+  use: { legX: 0, armX: -1.02, armRz: -0.1, lean: 0.10, drop: -0.01, tilt: 0 },
+  pickup: { legX: -0.22, armX: -1.35, armRz: 0, lean: 0.24, drop: -0.03, tilt: 0 },
+  interact: { legX: 0, armX: -0.92, armRz: 0, lean: 0.06, drop: 0, tilt: 0 },
+  lie: { legX: 0, armX: -0.12, armRz: 0, lean: 0, drop: -0.62, tilt: -1.42 },
+  lieup: { legX: 0, armX: 0, armRz: 0, lean: 0, drop: 0, tilt: 0 },
+  floor: { legX: -1.1, armX: -0.3, armRz: 0, lean: 0, drop: -0.46, tilt: 0 },
+  floorup: { legX: 0, armX: 0, armRz: 0, lean: 0, drop: 0, tilt: 0 },
+}
+
+const ONE_SHOT = new Set<Pose>(['use', 'pickup', 'interact', 'wave'])
+
+const LOOK_MAP: Record<PersonId, LookId> = {
+  hooded: 'oat',
+  rogue: 'ink',
+  mage: 'plum',
+  knight: 'rose',
+  barbarian: 'sand',
 }

@@ -309,7 +309,7 @@ export class RoomView {
     this.pet = new Pet('white', opts.reduceMotion)
     if (kitReady()) this.pet.useModel(getModel('pet_ghost')!, getAnimations('pet_ghost'))
     this.scene.add(this.pet.group)
-    if(opts.ownerAvatar){this.avatar=new Avatar(opts.reduceMotion,'warm',ROOM_PERSON_HEIGHT);this.avatar.place(4.55,2.9);this.scene.add(this.avatar.group);this.makeSeating()}
+    if(opts.ownerAvatar){this.avatar=new Avatar(opts.reduceMotion,'warm',ROOM_PERSON_HEIGHT);this.avatar.place(2.95,2.15);this.avatar.face(Math.PI*0.18);this.scene.add(this.avatar.group);this.makeSeating()}
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.34, 0.42, 36),
       new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.95, depthWrite: false }),
@@ -1136,8 +1136,20 @@ export class RoomView {
     this.extraAnchors.clear()
     this.hotIds = hotspots
     this.buildHotspots()
-    this.jump(Math.PI / 4, this.basePol, this.baseRadius * 0.55, new THREE.Vector3(1.2, 1.2, 4))
+    this.jump(Math.PI / 4, this.basePol * 0.96, this.baseRadius * 0.8, new THREE.Vector3(2.7, 1.15, 3.1))
     this.resetView()
+    if (import.meta.env.DEV) {
+      // Where each floor cell lands on screen, and whether a person may stand there. Used only while framing the room.
+      ;(window as unknown as { __liCells?: () => unknown }).__liCells = () => {
+        const out: { x: number; z: number; free: boolean; sx: number; sy: number }[] = []
+        for (let z = 0; z < FLOOR_SIZE; z++)
+          for (let x = 0; x < FLOOR_SIZE; x++) {
+            const p = new THREE.Vector3(x, 0.9, z).project(this.camera)
+            out.push({ x, z, free: this.standable(x, z), sx: Math.round(((p.x + 1) / 2) * window.innerWidth), sy: Math.round(((1 - p.y) / 2) * window.innerHeight) })
+          }
+        return out
+      }
+    }
     this.dirty = true
   }
 
@@ -1967,6 +1979,8 @@ export class RoomView {
     this.camera.position.y += breath
     this.fadeBlockers(frame.blocked, dt)
     if (this.avatar && this.mode === 'home' && this.data?.outfit !== 'hidden') this.avatar.group.visible = !this.cam.hidesAvatar
+    // The person turns their head to whoever is holding the camera.
+    if (this.avatar) this.avatar.gazeAt = this.camera.position
     const ceiling=this.shell?.group.getObjectByName('interior-ceiling')
     if(ceiling){
       // A cutaway room has no ceiling: keeping it only for the inside-the-room camera stops it from
