@@ -21,7 +21,7 @@ import { color, httpUrl, id, isoDate, line, text } from './validators.ts'
 
 export const DESIGN_VERSION = 1
 
-export const STYLES = ['keepsake', 'retro', 'scrapbook', 'literary', 'blank'] as const
+export const STYLES = ['starry', 'keepsake', 'retro', 'scrapbook', 'literary', 'blank'] as const
 export type StyleId = (typeof STYLES)[number]
 
 export const FONTS = ['times', 'serif', 'book', 'sans', 'rounded', 'mono', 'hand', 'comic', 'impact', 'verdana'] as const
@@ -491,6 +491,34 @@ export function defaultButton(title: string): WebsiteButton {
 }
 
 export const STARTER_TOKENS: Record<StyleId, ThemeTokens> = {
+  // Starry Cabinet: the style the product opens with. A night sky, gold hairlines, serif headings and
+  // framed plates, so a drawn star looks like a museum piece rather than a post. Contrast: panel text
+  // #ece6d6 on #10173d is about 12:1, muted #9aa3c7 on the panel about 6:1.
+  starry: {
+    bg: '#080c24',
+    pattern: 'sparkle',
+    patternColor: '#1d2560',
+    bgFit: 'tile',
+    text: '#e9e4d4',
+    muted: '#9aa3c7',
+    accent: '#e8c872',
+    link: '#f2d98d',
+    panel: '#10173d',
+    panelText: '#ece6d6',
+    headingFont: 'book',
+    bodyFont: 'serif',
+    baseSize: 17,
+    border: 'solid',
+    borderColor: '#8a7544',
+    borderWidth: 1,
+    radius: 6,
+    shadow: 'soft',
+    look: 'panel',
+    divider: 'stars',
+    width: 'normal',
+    headerAlign: 'center',
+    titleSize: 60,
+  },
   // The one the film shows. It is the answer to "GeoCities revival does not mean a crude page": the
   // freedom and the hand-made feeling of a personal homepage, set like a small printed book — warm
   // paper, one accent, generous margins, a hero that says whose home this is.
@@ -691,6 +719,40 @@ export const STARTER_STRINGS: Record<'en' | 'zh', Strings> = {
   },
 }
 
+/** Copy written for Starry Cabinet. It invites; it never claims a fact about the owner. */
+export const STARRY_COPY: Record<'en' | 'zh', Record<'welcome' | 'welcomeText' | 'gallery' | 'diary' | 'memories' | 'about' | 'aboutText' | 'boo' | 'guestbook' | 'guestbookIntro' | 'links' | 'webring' | 'button', string>> = {
+  en: {
+    welcome: 'The night shift of my little internet',
+    welcomeText: 'Pull up a stool. Everything in this cabinet was made by hand, kept on purpose, and shared by choice.',
+    gallery: 'Under glass',
+    diary: 'Night notes',
+    memories: 'The drawer of kept things',
+    about: 'Who keeps this sky',
+    aboutText: 'This sky is small and kept by hand. The pages here are the ones I chose to show. The rest stays inside the house.',
+    boo: 'Boo keeps watch',
+    guestbook: 'Leave a light on',
+    guestbookIntro: 'Write a line for the window. I read every note before it appears here.',
+    links: 'Neighbouring windows',
+    webring: 'Walk the ring',
+    button: 'Take this lantern',
+  },
+  zh: {
+    welcome: '我的小互联网，夜班开着灯',
+    welcomeText: '随便坐。这个柜子里的每样东西，都是亲手做的，是特意留下的，也是自己决定拿出来的。',
+    gallery: '玻璃柜里',
+    diary: '夜里的笔记',
+    memories: '收着的小东西',
+    about: '看管这片星空的人',
+    aboutText: '这片星空很小，是手工看管的。这里的页面都是我选择公开的，其余的留在屋子里。',
+    boo: 'Boo 在守夜',
+    guestbook: '留一盏灯',
+    guestbookIntro: '给窗口写一句话。每条留言我都会先读过，再公开。',
+    links: '隔壁的窗',
+    webring: '沿着环走一圈',
+    button: '把这盏灯带走',
+  },
+}
+
 type Draft = Omit<SiteWidget, 'id' | 'pageId' | 'order' | 'hidden'> & { hidden?: boolean }
 
 const W = (content: WidgetContent, layout: Partial<SiteWidget['layout']> = {}, style: Partial<SiteWidget['style']> = {}): Draft => ({
@@ -763,6 +825,25 @@ export function defaultSpan(type: WidgetType): number {
 function starterDrafts(style: StyleId, lang: 'en' | 'zh'): Draft[] {
   const c = (t: WidgetType) => newWidgetContent(t, lang)
   switch (style) {
+    case 'starry': {
+      const k = STARRY_COPY[lang]
+      return [
+        W({ type: 'sticker', sticker: 'moon', size: 'm', motion: 'bob' }, { span: 1, mobile: 'half', align: 'center' }, { look: 'plain' }),
+        W({ type: 'welcome', heading: k.welcome, text: k.welcomeText }, { span: 2, mobile: 'full', align: 'center' }, { look: 'plain' }),
+        W({ type: 'sticker', sticker: 'star', size: 'm', motion: 'blink' }, { span: 1, mobile: 'half', align: 'center' }, { look: 'plain' }),
+        W({ type: 'divider', pattern: 'stars' }, { span: 4 }, { look: 'plain' }),
+        W({ ...newWidgetContent('gallery', lang), heading: k.gallery } as WidgetContent, { span: 4 }),
+        W({ ...newWidgetContent('diary', lang), heading: k.diary, count: 4 } as WidgetContent, { span: 2 }),
+        W({ type: 'memories', heading: k.memories }, { span: 2 }),
+        W({ type: 'about', heading: k.about, text: k.aboutText }, { span: 2 }),
+        W({ type: 'boo', heading: k.boo }, { span: 2, align: 'center' }),
+        W({ type: 'divider', pattern: 'stars' }, { span: 4 }, { look: 'plain' }),
+        W({ ...newWidgetContent('guestbook', lang), heading: k.guestbook, intro: k.guestbookIntro } as WidgetContent, { span: 4 }),
+        W({ ...newWidgetContent('links', lang), heading: k.links } as WidgetContent, { span: 2 }),
+        W({ type: 'webring', heading: k.webring }, { span: 1, mobile: 'half' }),
+        W({ type: 'button', heading: k.button }, { span: 2, align: 'center' }),
+      ]
+    }
     case 'keepsake':
       // Reading order matters more than the grid here: a welcome that names the owner, the photographs,
       // the diary, the things kept from the game, then the guestbook and the neighbours.

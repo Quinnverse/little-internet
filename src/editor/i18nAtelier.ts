@@ -88,6 +88,8 @@ const en = {
   'demo.badge': 'Demo home',
   'demo.copyNote': 'This is your private copy of a demo home. Nothing you change here affects the public demo sites.',
 
+  'style.starry': 'Starry Cabinet',
+  'style.starry.d': 'A night sky, gold hairlines, framed plates for what you draw and keep. The page your starlight deserves.',
   'style.keepsake': 'Keepsake',
   'style.keepsake.d': 'Warm paper, one accent, a hand-set hero: a personal homepage that looks printed.',
   'style.retro': 'Retro Internet',
@@ -653,6 +655,8 @@ const zh: Record<AtelierKey, string> = {
   'demo.badge': '示范家园',
   'demo.copyNote': '这是示范家园的私人副本。你在这里做的修改不会影响公开的示范网站。',
 
+  'style.starry': '星空收藏馆',
+  'style.starry.d': '夜空、金色细线、给你画下和留下的东西配上画框。配得上你那束星光的主页。',
   'style.keepsake': '珍藏册',
   'style.keepsake.d': '暖纸、单色点缀、手工排版的首页，像一本印出来的小书。',
   'style.retro': '复古互联网',

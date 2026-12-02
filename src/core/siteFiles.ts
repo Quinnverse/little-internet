@@ -153,7 +153,7 @@ ${css}<meta name="generator" content="Little Internet">
 <title>${h(title)}</title>
 ${icon}<link rel="alternate" type="application/rss+xml" title="${h(pub.site.title)}" href="${prefix}feed.xml">
 ${siteScript}${ghost}${roomScripts}</head>
-<body class="${bodyClass} style-${d.style}">
+<body class="${bodyClass} style-${d.style}${preview ? ' is-preview' : ''}">
 <div class="wrap">
 ${header(prefix, current)}
 ${main}

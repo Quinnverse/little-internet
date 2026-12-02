@@ -22,7 +22,7 @@ export function Setup(props: { onDone: (p: Project) => Result<Project> }) {
   const [slugTouched, setSlugTouched] = useState(false)
   const [house, setHouse] = useState<House>('cabin')
   const [outfit,setOutfit]=useState<'warm'|'cool'|'hidden'>('warm')
-  const [style, setStyle] = useState<StyleId>('keepsake')
+  const [style, setStyle] = useState<StyleId>('starry')
   const [demos, setDemos] = useState(false)
   const [live, setLive] = useState<RingHome[]>([])
   // Published demo homes on this server (real addresses, same webring that visitors walk).

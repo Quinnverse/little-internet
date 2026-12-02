@@ -49,7 +49,7 @@ export function Arrival(props: { onDone: (p: Project) => Result<Project>; onMore
     // Two homes both called "My little home" must not both want the address "my-home" on a shared server.
     const base = suggestSiteSlug(name)
     const slug = base === 'my-home' ? `my-home-${Math.random().toString(36).slice(2, 6)}` : base
-    const project = createProject({ lang: getLang(), title, slug, style: 'keepsake', ghostName: 'Boo', ghostColor: 'white' })
+    const project = createProject({ lang: getLang(), title, slug, style: 'starry', ghostName: 'Boo', ghostColor: 'white' })
     project.room = { ...project.room, house: 'cabin' }
     return props.onDone(project)
   }
