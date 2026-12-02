@@ -1,76 +1,116 @@
-# Deploy and roll back (nothing here was run by the agent: it has no server access)
+# Production deploy and rollback (executed 2026-12-02)
 
-## What the read-only check found (2026-12-02, from outside mainland China)
+This file now records what actually happened. The earlier version said the agent had no server access; that is no
+longer true. The deploy below was performed from the owner's Mac over SSH with the owner's `id_ed25519` key, after
+the owner gave full authorisation.
 
-`node scripts/final-cut/live-readonly.mjs` (GET requests only; evidence in `docs/final-cut/evidence/live/live-readonly.json`):
+## Live state
 
-| Finding | Detail |
+| | |
 |---|---|
-| The live app is exactly commit `022cd21` | The live `index.html` references `assets/index-CYRkkizu.js` and `index-DYS84Shu.css`. Building `022cd21` locally gives the same two file names. This branch gives different ones. |
-| HTTPS works, HTTP redirects to HTTPS | 301 to `https://preview-little.quinnverse.tech/` |
-| `/healthz` answers | `{"status":"ok","sites":3}`, about 230 ms from the sandbox |
-| Only `@rowan` is published | `@the-book-nook`, `@somewhere-by-the-sea`, `@the-midnight-internet` return 404 |
-| The webring is empty | `/api/ring` returns `{"homes":[]}`. So "Internet Walk" says nobody has joined, and the first-screen demo links lead nowhere |
-| No security headers on the app shell | No `Content-Security-Policy`, `X-Content-Type-Options` or `Strict-Transport-Security` on `/`. Published sites do get a CSP sandbox |
-| `@rowan` on the live domain is the v3 page | It is the old cream page. It does not change until its owner (the browser that holds its key) publishes again |
+| URL | https://preview-little.quinnverse.tech |
+| Server | `124.223.15.11` (Tencent Cloud), hostname `VM-24-10-ubuntu` |
+| App image | `little-internet:submission-5263eac`, image `sha256:90fb00e45c18710a567b168860f7d6b66e8835e1555d0e80eb0e91e3dbc4568d` |
+| Container | `li-submission`, `127.0.0.1:18092 -> 8787`, `--restart unless-stopped` |
+| Data volume | `li-submission-data` (`/data`, uid 1000) |
+| Env | `PUBLIC_BASE_URL=https://preview-little.quinnverse.tech`, `TRUST_PROXY=1` |
+| Health | `{"status":"ok","sites":6}` |
+| Webring | 3 homes: The Book Nook, Somewhere by the Sea, The Midnight Internet |
+| Demo sites | `/@the-book-nook/`, `/@somewhere-by-the-sea/`, `/@the-midnight-internet/` all 200 |
+| Rowan | `/@rowan/` is the Starry Cabinet page; old page kept at `/@rowan-classic/` and in the volume archive |
+| HTTPS | Let's Encrypt certificate, HTTP 301 to HTTPS |
+| WebSocket | `wss://preview-little.quinnverse.tech/presence` returned `welcome` and `pong` |
 
-Not checked: the WebSocket (a connection would register as a visitor), a real phone camera, access from inside mainland China.
+The previous container `li-final-4331` and its volume `li-final-4331-data` are still running and untouched.
+Nginx now points at the new container, so rollback is one config restore away.
 
-## What deploying this branch changes
+## Build fixes required for a clean container
 
-- The app bundle (Starry Cabinet style, the "Input: ..." pill on Star Hill). No data migration, no schema change: `design.style` accepts the new value and every older saved style keeps working.
-- Nothing else. Published sites and the SQLite file are untouched by a new build.
+Two real Dockerfile faults were found and fixed in this round. Without them a clean `docker build` failed before
+the app could start:
 
-## Do not overwrite what is running
+1. `npm ci` runs `postinstall` (`scripts/copy-vision.mjs`) before the rest of the source is copied. The file is
+   now copied before `npm ci`.
+2. The final stage copied only `server` and `src/core`, but the server imports `src/growth/schema.ts` through
+   `src/core/schema.ts`. The final stage now copies `src` and then overlays the built `src/runtime`.
 
-The live container serves the judges. Put the new build beside it, test it, then switch.
+The fixes are in `Dockerfile` on the branch. The app code itself is still `5263eac`; the container commit is the
+next commit, which contains only these build fixes and the verification-tool fixes.
 
-The repo's `deploy/` folder is built for that: project `li-v3`, container `li-v3-app`, volume `li-v3-data`, port `18090` on `127.0.0.1`, none of which collide with the existing deployment. On the server:
+## What was copied, and what was preserved
+
+The old volume was backed up before anything was written:
+
+```
+/root/little-internet-backups/li-final-4331-data-20261202-191326.tgz   7.0 MB
+/etc/nginx/conf.d/preview-little.conf.bak-20261202-191326             2.0 KB
+```
+
+The old volume was copied into `li-submission-data`, so the existing `@rowan` and the two
+`my-the-book-nook-*` rows survived. The three demo homes were then published through the real API with
+`scripts/seed-demo.mjs`.
+
+Rowan was replaced deliberately, not deleted:
+
+- the old directory is at `/data/archive/rowan-before-starry-20261202` inside the new volume;
+- the old row is now `rowan-classic` (same owner key hash, not in the webring);
+- the new `rowan` row is the Starry Cabinet export produced by the real app in the final film, with a new owner
+  key.
+
+Owner-only keys (never committed):
+
+| File | Holds |
+|---|---|
+| `~/.li-submission-demo-keys.json` (Mac, mode 600) | the three demo homes |
+| `~/.li-rowan-key` (Mac, mode 600) and `/root/.li-rowan-key` (server, mode 600) | the new Rowan |
+
+## Nginx
+
+The HTTPS vhost now proxies everything to `127.0.0.1:18092`, including `/presence` with the WebSocket upgrade. It
+adds `X-Content-Type-Options: nosniff`, `Strict-Transport-Security` and `Referrer-Policy: no-referrer`. No global
+CSP was added: the app shell needs workers, WebAssembly and `blob:` URLs, and every published page already carries
+its own CSP sandbox.
+
+## Verification after the switch (all GET unless noted)
+
+`BASE=https://preview-little.quinnverse.tech node scripts/final-cut/live-readonly.mjs dist`:
+
+```
+13 passed, 0 failed
+```
+
+It checked the certificate, the HTTP 301, `/healthz`, the app shell and its exact bundle names, the 3D models and
+vision files, `no-cache`, the webring (3 homes), all three demo pages inside a CSP sandbox, a path-traversal
+refusal, and the security headers. The WebSocket check was run separately and received:
+
+```
+{"t":"welcome","you":"accept01","room":"hill","cap":24,"peers":[],"lanterns":[false,...]}
+{"t":"pong"}
+```
+
+Live screenshots are in `docs/final-cut/screens/live2/` (English locale, reduced motion so the marquee is readable):
+home at 1440 and 390, the three demo front doors, the Rowan starry page at 1440 and 390, and the first-run panel
+listing all three demos.
+
+## Rollback
+
+The old container never stopped. To roll back:
 
 ```bash
-# 0. read-only: what is running, what is free
-docker ps --format '{{.Names}}  {{.Ports}}'
-ss -ltn | grep -E ':18090\b' || echo "port 18090 is free"
-
-# 1. fetch this branch into a NEW directory
-git clone --branch final-cut/submission https://github.com/Quinnverse/little-internet.git /opt/li-final-cut
-cd /opt/li-final-cut && chmod +x deploy/*.sh
-
-# 2. build and start the new container on 127.0.0.1:18090 (keeps the previous tag for rollback)
-PUBLIC_BASE_URL=https://preview-little.quinnverse.tech deploy/deploy.sh
-curl -fsS http://127.0.0.1:18090/healthz
-
-# 3. check it before anyone sees it (from your own machine, through an SSH tunnel)
-ssh -L 18090:127.0.0.1:18090 <server>      # then open http://localhost:18090
-BASE=http://localhost:18090 node scripts/final-cut/live-readonly.mjs dist
+ssh root@124.223.15.11
+cp /etc/nginx/conf.d/preview-little.conf.bak-20261202-191326 /etc/nginx/conf.d/preview-little.conf
+nginx -t && systemctl reload nginx
+# optional: docker stop li-submission
 ```
 
-Then point the existing nginx `proxy_pass` for `preview-little.quinnverse.tech` from the old port to `18090` and `nginx -t && systemctl reload nginx`. Keep the old container running, stopped only after you are happy.
+That returns the domain to `li-final-4331` on port 4331 and its old volume. No data is rolled back because the old
+volume was never modified. To restore the old Rowan directory inside the new volume, copy
+`/data/archive/rowan-before-starry-20261202` back to `/data/sites/rowan` and undo the `rowan`/`rowan-classic` rename
+in SQLite if that is ever wanted.
 
-The old container has its own data volume. A new container starts with an empty one, so the published `@rowan` and anything judges already made stay with the old container. Two ways to handle that:
+## What is still owner-only
 
-1. **Mount the old volume into the new container** (`volumes:` in `compose.yaml`, name of the old volume from `docker volume ls`). Only do this after `docker run --rm -v <old>:/data -v $PWD:/b alpine tar czf /b/backup.tgz /data`.
-2. **Start empty and seed**: `SERVER=https://preview-little.quinnverse.tech KEYS=$HOME/.li-demo-keys.json node scripts/seed-demo.mjs` publishes the three demo homes, and the webring and the first-screen links start working. Keep `~/.li-demo-keys.json` private; it holds the only keys that can change those homes.
-
-## Roll back
-
-```bash
-cd /opt/li-final-cut && deploy/rollback.sh      # restarts the image that ran before the last deploy.sh
-# or: point nginx back at the old port and reload. Nothing else changed.
-```
-
-## Security headers (one nginx change, not a code change)
-
-Add to the `server {}` block of the HTTPS vhost, then `nginx -t && systemctl reload nginx`:
-
-```nginx
-add_header X-Content-Type-Options "nosniff" always;
-add_header Strict-Transport-Security "max-age=31536000" always;
-add_header Referrer-Policy "no-referrer" always;
-```
-
-Do not add a global `Content-Security-Policy` here before testing: the app shell loads workers, WebAssembly and `blob:` URLs, and published sites already send their own CSP.
-
-## Slug protection
-
-A published address belongs to whoever holds its key (a 64-hex bearer token, stored hashed). `owner()` in `server/index.ts` returns 403 for any other key, so nobody can overwrite `@rowan` or a demo home by typing the same name. The cost: a stranger who types "Rowan" at the front door gets the same slug, and **their** publish is refused (403). They keep their home on their device, but cannot publish it under that name until they rename it. Not fixed in this branch (it needs a "this address is taken" message in the publish dialog).
+- Upload the final MP4 to YouTube as a public video and paste the URL into Devpost.
+- Keep the application free and reachable through the end of judging (2027-01-30 05:00 CST).
+- The real camera/hand test and a real phone test, if the owner wants them in the submission. The film is honest
+  about the mouse-drawn star until a real-hand clip is supplied.
