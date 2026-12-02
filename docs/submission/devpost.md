@@ -63,12 +63,32 @@ neighbourhood walk and a guestbook where the owner approves every note.
 
 ## The Kiro part
 
-The repository is spec-first. `.kiro/specs/` holds twelve feature specs — `site-core`, `room3d`,
-`web-atelier`, `boo-interaction`, `multimodal-perception`, `final-polish` and others — each with
-`requirements.md`, `design.md` and `tasks.md`, and `.kiro/hooks/` runs the type checker before an
-agent is allowed to stop. This final round added `final-polish`: requirements written before the
-changes, tasks ticked as each change landed. The film shows those files as they are on disk — the
-panel is read out of the repository at record time, not drawn.
+**Steering before code.** Five files in `.kiro/steering/` (235 lines) froze the scope before the
+first edit: `product.md` names what was rejected — cloud LLM memory, voice cloning, memorial modes,
+invented social events — and `security.md` sets the one rule everything else obeys: what is published
+is derived from a *public projection*, never filtered at each call site. When "phone-only" became
+"phone + tablet + desktop", the steering file changed first, so later sessions inherited the rule
+instead of re-arguing it.
+
+**Twelve specs, 149 tasks.** `.kiro/specs/` holds twelve features, each with `requirements.md`
+(EARS), `design.md` (named correctness properties) and `tasks.md`. 123 of the 149 tasks are ticked;
+the other 26 are not hidden — `grep -rn "\- \[ \]" .kiro/specs/*/tasks.md` lists every one, and each
+says `NOT_TESTED` or `not built`. This round added `final-polish` (30/30): requirements written
+before the changes, tasks ticked as each change landed.
+
+**Hooks that were checked, not just written.** Five `v1`-schema hooks in `.kiro/hooks/`: four
+`PostFileSave` hooks that run the tests covering the file the agent just touched, and one `Stop` hook
+that refuses to let it stop on a type error. Opened in Kiro IDE 1.6.8 on 2026-12-02, the agent log
+records `hooks.reload.loaded {"read":5,"registered":5}` — and, in the same log,
+`hooks.v2.executionDisabledUntrustedWorkspace`, because Kiro correctly refuses to execute them until
+the workspace is trusted. "They exist" and "they ran" are two different claims and this one is the
+first.
+
+**Honest about the seams.** Hook creation in the web chat was cancelled twice, so the file was
+written by hand in the documented format and only later verified in the IDE. `docs/kiro-log.md` is
+297 lines of raw session notes, including the days that went wrong. The film at 2:32.5 shows the
+`.kiro/` panel as it is on disk at record time, not a drawing of one. Full account:
+`docs/submission/kiro-writeup.md`.
 
 ## Challenges
 
