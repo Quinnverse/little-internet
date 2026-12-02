@@ -7,9 +7,10 @@ A cosy 3D world where a personal homepage is a house you live in, and a website 
 Kiroween 2026 · **Resurrection** · [Live app](https://preview-little.quinnverse.tech) ·
 [Devpost copy](docs/final-cut/DEVPOST.md) · [Final-cut index](docs/final-cut/README.md)
 
-> **Submission branch.** This is `final-cut/submission`, not the old `v8/game-world` preview. The application code is
-> `5263eac`; the deployed image adds Docker build fixes and the final documentation. The live app below was deployed on
-> 2026-12-02 and passed the live checks. The old preview at `022cd21` is no longer what this branch describes.
+> **Submission branch.** This is `final-cut/submission`, not the old `v8/game-world` preview. The freeze commit on
+> this branch is the code that was built into `little-internet:submission-final2` and is running at the live URL below.
+> The live app was re-deployed on 2026-12-02 and passed the live checks. The old preview at `022cd21` is no longer what
+> this branch describes.
 
 ## What it is
 
@@ -72,9 +73,10 @@ provenance and is not in the ring.
 | Offline ZIP | opened from a folder in a fresh Chrome; 1280×800 WebGL frame with 575 sampled colours and 4,096 opaque samples; zero HTTP requests |
 | Starry Cabinet tests | 14 tests written first, failed, then passed; a mutation adding an external `url(...)` turned the safety test red and was reverted |
 
-**Not verified, and not claimed:** a real hand in front of a real camera (the entry point exists and the film says the
-star was drawn with a mouse), a real phone (390 px checks are browser emulation), Safari and Firefox, and access from
-inside mainland China. The narration is a synthetic Piper voice; the music is generated in code.
+**Not verified, and not claimed:** a real hand in front of a real camera (the entry point and filters exist; the film
+uses a clearly labelled simulated concept shot for the gesture beat, not a real-hand pass), a real phone (390 px
+checks are browser emulation), Safari and Firefox, and access from inside mainland China. The narration is a synthetic
+Piper voice; the music is generated in code.
 
 Known issues and their user impact are listed in [docs/final-cut/KNOWN_ISSUES.md](docs/final-cut/KNOWN_ISSUES.md).
 
@@ -99,8 +101,8 @@ SERVER=http://localhost:8787 KEYS=./data/demo-keys.json node scripts/seed-demo.m
 Environment variables: `PORT` (default 8787), `DATA_DIR` (default `data`), `APP_DIR` (default `dist`), `HOST`,
 `PUBLIC_BASE_URL`, `TRUST_PROXY`.
 
-The submission container is described in [docs/final-cut/DEPLOY.md](docs/final-cut/DEPLOY.md); rollback is a saved nginx
-configuration and the untouched previous container and volume.
+The submission container is described in [docs/final-cut/DEPLOY.md](docs/final-cut/DEPLOY.md); rollback is a
+container swap to `li-submission-prev`, with a data backup taken before the switch.
 
 ## Test it
 

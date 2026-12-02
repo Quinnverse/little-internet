@@ -20,8 +20,8 @@ export type Stroke = Pt[]
 export const SIZE_DEFAULT = 0.5
 export const CUSTOM_BUDGET = 180
 export const CUSTOM_BUDGET_REDUCED = 90
-export const MAX_STROKES = 8
-export const MAX_STROKE_POINTS = 600
+export const MAX_STROKES = 32
+export const MAX_STROKE_POINTS = 4000
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 export const clamp01 = (v: number) => clamp(Number.isFinite(v) ? v : 0, 0, 1)

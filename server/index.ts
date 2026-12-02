@@ -512,7 +512,18 @@ export function createApp(opts: AppOptions): {
         const m = /^Bearer (.+)$/.exec(String(req.headers.authorization ?? ''))
         if (!m || !KEY.test(m[1]!)) throw new HttpError(401, 'Missing or malformed key')
         const row = site(slug)
-        if (row) owner(req, slug)
+        if (row) {
+          // A slug that already has an owner is not an authentication failure the visitor can retry:
+          // tell them the address is taken so the client can offer to change it.
+          try {
+            owner(req, slug)
+          } catch (e) {
+            if (e instanceof HttpError && e.status === 403) {
+              throw new HttpError(409, 'That address is already taken. Choose another address.')
+            }
+            throw e
+          }
+        }
         const body = await readBody(req, maxZip)
         const { files, meta } = readSiteZip(new Uint8Array(body), slug)
         const tmp = join(opts.dataDir, `tmp-${randomUUID()}`)

@@ -1,8 +1,16 @@
 # Real-hand test (Mac, about 10 minutes)
 
-**Status when this file was written: not run.** No real hand has been tracked by this build. Everything the
-sandbox did used a mouse, and the film says so. This protocol exists so that the first real run produces
-evidence, not a claim.
+**Status at freeze (2026-12-02 22:20 CST): real-hand sessions run, formal pass not yet.** The owner ran two
+sessions on 2026-12-02. In the first, the hand was holding the phone, so only the phone-holding hand was seen; the
+two-hand heart and **Keep** passed. In the second, the hand was free and the index finger drew a continuous trail,
+but the owner judged small handwriting unstable. A later build adds 30 fps inference, a median + One Euro filter,
+longer trails, a finer ribbon and a slower fog regrow; that build has **not** been re-tested with a real hand yet.
+The final film therefore uses an **explicitly labelled simulated concept shot** (`SIMULATED CONCEPT — NOT LIVE HAND
+TRACKING`) for the gesture beat; it is not presented as a real-hand pass. No gesture result is marked as passed
+until the owner reports it.
+
+The entry point is running at `http://localhost:8799`; reload the tab after a rebuild so it picks up the new hashed
+bundle. Run it again at any time with the command below; nothing about the build needs to change.
 
 ## Run it
 
@@ -10,9 +18,21 @@ evidence, not a claim.
 ./scripts/mac-hand-test.sh
 ```
 
-It builds the app, starts the real server on `http://localhost:8787` (localhost is a secure context, so the browser
+It builds the app, starts the real server on `http://localhost:8799` (localhost is a secure context, so the browser
 offers the camera) and opens it. Then: enter a name, open the door, **World > Star hill**, press
 **Paint with your hands**, allow the camera.
+
+## Framing first (the usual reason nothing works)
+
+The MacBook camera looks forward, not down. If you sit close, the preview shows only your face; a hand beside the
+keyboard or at the edge of the screen is outside the picture. In the owner's 2026-12-02 21:07 videos the preview
+shows a face and only the right edge of a hand, while the pill says `1 hand(s) tracked`; the resulting line is a
+few giant zigzags because those edge landmarks are being stretched across the whole sky.
+
+- Sit 60–80 cm back, or move the laptop back, until the preview shows **your head, shoulders and the whole hand**.
+- Keep the hand in front of your chest, wrist and all five fingertips inside the picture, not beside the keyboard.
+- The app now ignores a hand that is cut by the frame edge, so a partial hand draws nothing instead of a wild line.
+- Only after the preview shows the whole hand should you press the gesture button.
 
 ## How to know it is a hand and not the mouse
 
@@ -34,6 +54,7 @@ is fine). Say the gesture out loud before each one so the cut points are obvious
 | # | Gesture | Expected on screen | Pass? | Notes |
 |---|---|---|---|---|
 | 1 | Index finger up, move it | A golden trail follows the fingertip, no jumps | | |
+| 1b | Write “kiroween little internet” small, with the wrist steady | All three words readable; the line does not break or wobble into letters | | |
 | 2 | Lift the finger / drop the hand | The trail ends, the next stroke is not joined to it | | |
 | 3 | Close the hand into a fist and hold ~1.5 s | Light gathers, grows with the hold | | |
 | 4 | Open the hand | A firework launches, layered, with afterglow and sound | | |

@@ -14,7 +14,7 @@ import { Icon } from './icons.tsx'
  * The only door to the camera. Off until pressed. While on it always shows a "Camera on" light, a mirrored preview
  * and a Stop button. Video never leaves the page: only simple gesture events do, and the router decides what they may do.
  */
-export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; mode: Mode; onAction: (a: Action) => void; hint: string; immersive?:boolean; softwareRenderer?:boolean; onFace?:(cue:import('../../perception/face.ts').FaceCue)=>void }) {
+export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; mode: Mode; onAction: (a: Action) => void; hint: string; immersive?:boolean; softwareRenderer?:boolean; fullHand?:boolean; onFace?:(cue:import('../../perception/face.ts').FaceCue)=>void }) {
   const [stage,setStage]=useState(''),[mirror,setMirror]=useState(true)
   // Real bytes of the model that is downloading right now (nothing is shown when it is already cached).
   const [dl, setDl] = useState<LoadProgress | null>(null)
@@ -118,7 +118,9 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
           props.onFace?.(cue)
         }} : {}),
         onFrame:(detected,present)=>{
-          handFeed.current?.(detected)
+          // A hand cut by the frame edge gives wild coordinates; in a drawing surface only feed hands that are wholly inside.
+          const feed = props.fullHand ? detected.filter((h) => h.points.every((p) => p.x > 0.06 && p.x < 0.94 && p.y > 0.06 && p.y < 0.94)) : detected
+          handFeed.current?.(feed)
           setEdge(detected.some(hand=>hand.points.some(p=>p.x<.035 || p.x>.965 || p.y<.035 || p.y>.965)))
           setCount(detected.length)
           setFacePresent(present)
@@ -196,7 +198,7 @@ export function CameraControl(props: { onHands?:(hands:readonly Hand[])=>void; m
           {hands && <span>{count ? (zh?`已检测到 ${count} 只手`:`${count} hand(s) tracked`) : (zh?'寻找手部，请让手腕也入镜':'Looking for hands. Include your wrists.')}</span>}
           {face && <span>{facePresent ? (zh?'已检测到面部':'Face tracked') : (zh?'寻找面部':'Looking for face')}</span>}
         </>}
-        {edge && <span>{zh?'手靠近画面边缘了，稍微后退，让手腕和指尖都入镜。':'Move back slightly so wrists and fingertips stay inside the frame.'}</span>}
+        {edge && <span class="cam-edge">{zh?'手在画面边缘：请后退，让手腕和指尖全部进入画面；现在只看到一部分手。':'Hand at the frame edge: move back until the wrist and fingertips are all inside the picture.'}</span>}
         {hands && count===2 && !edge && !seen && <span>{zh?'两只手都看到了。比心时食指在上、拇指在下，保持片刻。':'Both hands visible. For a heart, touch index tips above the thumbs and hold briefly.'}</span>}
         {seen && <strong>{ta('cam.seen',{what:seen})}</strong>}
         {hint==='dark' && <span>{ta('cam.dark')}</span>}

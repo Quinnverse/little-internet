@@ -142,7 +142,9 @@ function Publish(props: { ctx: Ctx }) {
       ctx.toast(t('pub.done', { url: where }))
       await refresh()
     } catch (e) {
-      setError(t('pub.fail', { why: (e as Error).message }))
+      const why = (e as Error).message
+      setError(t('pub.fail', { why }))
+      if (/already taken|409/i.test(why)) setError(`${t('pub.fail', { why })} ${t('pub.taken')}`)
     } finally {
       setBusy(false)
     }

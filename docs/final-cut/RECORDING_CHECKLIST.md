@@ -1,5 +1,16 @@
 # Recording checklist (Mac, with a GPU)
 
+## Final status — 2026-12-02
+
+The automatic part is **done**. All four segments were recorded in real time on the owner's Mac (each
+`.film-work/segments/*.json` says `"mode": "realtime"`), composed to **2:53.08**, with English narration, burned
+subtitles, music and title cards. The final files are `.film-work/out/Little-Internet-Film.mp4` and `.srt`.
+The real-hand clip was **not** supplied, so the film keeps the mouse-drawn star and the honest on-screen note.
+The Kiro IDE clip was **not** supplied; the Kiro card is built from the real spec/tasks/commit/test files.
+
+What is left is owner-only: a real-hand clip if wanted (section 2), a Kiro IDE/Web clip if wanted (section 3), and
+the public YouTube upload (section 4).
+
 Almost everything is recorded by script. You supply two short clips, and only if you want them in the film.
 Total hands-on time: about 25 minutes, 12 of which are the script running by itself.
 

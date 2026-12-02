@@ -15,9 +15,9 @@ const feed = (s: ReturnType<typeof setup>, n: number, rtt: number, every = 100) 
 }
 
 describe('RateController', () => {
-  it('starts at the fastest level (about 20 per second) and stays there while answers are quick', () => {
+  it('starts at the fastest level (about 30 per second) and stays there while answers are quick', () => {
     const s = setup()
-    expect(s.rc.intervalMs).toBe(50)
+    expect(s.rc.intervalMs).toBe(33)
     feed(s, 100, 15)
     expect(s.rc.level).toBe(0)
     expect(s.rc.changes).toEqual([])
@@ -32,7 +32,7 @@ describe('RateController', () => {
   it('goes slower when the round trip p95 exceeds its share of the interval, jumping to a level that fits', () => {
     const s = setup()
     feed(s, DEFAULT_RATE.minRtt, 150, 200)
-    // 150 ms > 0.8 * 50, > 0.8 * 80, > 0.8 * 130 (104), fits 200 (160)
+    // 150 ms > 0.8 * 33, 0.8 * 50, 0.8 * 80, 0.8 * 130 (104), fits 200 (160)
     expect(s.rc.intervalMs).toBe(200)
     expect(s.rc.changes.at(-1)?.why).toBe('round trip over budget')
   })
@@ -61,7 +61,7 @@ describe('RateController', () => {
 
   it('goes back up only after a long calm stretch, one level at a time, and not before the cool-down', () => {
     const s = setup()
-    feed(s, DEFAULT_RATE.minRtt, 100, 200) // level 0 -> slower (100 > 40, 64, 104? fits 130)
+    feed(s, DEFAULT_RATE.minRtt, 100, 200) // level 0 -> slower (100 > 26, 40, 64, 104? fits 130)
     const slowed = s.rc.level
     expect(slowed).toBeGreaterThan(0)
     // plenty of calm samples but too soon after the change

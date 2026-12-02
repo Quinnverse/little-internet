@@ -31,6 +31,7 @@ export const ROOM_CSS = `html.li-lock,html.li-lock body{overflow:hidden}
 .li-intro small{display:block;color:#86705c;font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:.72rem}
 .li-intro h2{margin:2px 0 4px;font:700 1.6rem/1.2 "Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif SC","Songti SC",Georgia,serif}
 .li-intro p{margin:0 0 12px;color:#86705c}
+.li-intro .li-entry-hint{margin:-4px 0 12px;font-size:.8rem;line-height:1.35;color:#6d5948}
 .li-intro .li-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .li-hint{position:absolute;z-index:4;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;font-size:.8rem;color:#5a4332;pointer-events:none}
 .li-stage.is-night~.li-hint{color:#e8d8bd}

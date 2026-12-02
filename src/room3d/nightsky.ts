@@ -12,7 +12,10 @@ type Spark = { x: number; y: number; z: number; vx: number; vy: number; vz: numb
 
 const WHITE = new THREE.Color('#fff6e0')
 /** How many line segments the glowing stroke can hold at once (four vertices each). */
-const RIBBON_SEGMENTS = 900
+const RIBBON_SEGMENTS = 6000
+/** A long written line has to outlive the letters that were drawn first. */
+const TRAIL_LIFE_MS = 90_000
+const GUIDE_LIFE_MS = 120_000
 
 
 export class NightSky {
@@ -415,12 +418,12 @@ export class NightSky {
     this.penUntil = this.t + 0.12
   }
 
-  /** One sample of the glowing line. Width follows how fast the hand is moving: slow = thick and bright. */
+  /** One sample of the glowing line. Width follows speed, but stays fine enough for small letters. */
   private pushPoint(cur: { hue: number; pts: { p: THREE.Vector3; t: number; w: number }[] }, x: number, y: number, z: number) {
     const last = cur.pts[cur.pts.length - 1]
-    if (last && Math.hypot(x - last.p.x, y - last.p.y, z - last.p.z) < 0.012) return
+    if (last && Math.hypot(x - last.p.x, y - last.p.y, z - last.p.z) < 0.007) return
     const speed = last ? Math.hypot(x - last.p.x, y - last.p.y, z - last.p.z) / Math.max(0.008, (performance.now() - last.t) / 1000) : 0
-    const w = Math.max(0.032, Math.min(0.1, 0.1 - speed * 0.0028))
+    const w = Math.max(0.024, Math.min(0.062, 0.07 - speed * 0.0022))
     cur.pts.push({ p: new THREE.Vector3(x, y, z), t: performance.now(), w })
     // The tail is trimmed by age in update(); this cap only stops a scribble from growing without bound.
     while (cur.pts.length > RIBBON_SEGMENTS) cur.pts.shift()
@@ -651,7 +654,7 @@ export class NightSky {
 
   private updateRibbon() {
     const now = performance.now()
-    const life = (this.guideOn ? 9000 : 7000)
+    const life = this.guideOn ? GUIDE_LIFE_MS : TRAIL_LIFE_MS
     const pos = this.ribbonPos, uv = this.ribbonUv, al = this.ribbonA
     let v = 0
     const cap = RIBBON_SEGMENTS * 6

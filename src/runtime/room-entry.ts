@@ -323,6 +323,7 @@ function start(c: Clean) {
   const intro = el('div', 'li-intro')
   intro.append(el('small', undefined, c.t.someonesHome), el('h2', undefined, c.title))
   if (c.tagline) intro.append(el('p', undefined, c.tagline))
+  intro.append(el('p', 'li-entry-hint', c.t.entryHint))
   const row = el('div', 'li-row')
   const ringBtn = iconBtn('li-btn li-btn-primary', 'bell', c.t.ring)
   const skipBtn = iconBtn('li-btn', null, c.t.skip)

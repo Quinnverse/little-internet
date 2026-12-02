@@ -34,8 +34,9 @@ export type RateConfig = {
 }
 
 export const DEFAULT_RATE: RateConfig = {
-  levelsMs: [50, 80, 130, 200, 400],
-  lowPowerLevel: 2,
+  /** 33 ms is about 30 looks a second; slow devices back off from here. */
+  levelsMs: [33, 50, 80, 130, 200, 400],
+  lowPowerLevel: 3,
   minRtt: 8,
   rttWindow: 12,
   budgetRatio: 0.8,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import '../styles/gesture.css'
 import type { Action } from '../perception/router.ts'
+import { FOG_FILTER, OneEuroFilter2D } from '../perception/oneEuro.ts'
 import { CameraControl } from '../editor/ui/CameraControl.tsx'
 import type { Ctx } from '../editor/ui/common.tsx'
 import { useLang } from '../editor/i18n.ts'
@@ -31,6 +32,9 @@ export function FogGlass(props: { ctx: Ctx; onClose: () => void; /** A picture o
   // The pen: one smoother and one "is it down" flag shared by the pointer, the keyboard and the hand.
   const pen = useRef<{ smoother: StrokeSmoother; last: Pt | null; down: boolean; rad: number } | null>(null)
   const cursor = useRef<{ x: number; y: number; down: boolean } | null>(null)
+  // The camera pen is noisy at ~20 fps; One Euro keeps the wet line still when the hand pauses.
+  const handFilter = useRef<OneEuroFilter2D | null>(null)
+  const handAt = useRef(0)
 
   useEffect(() => { if (state.current) state.current.regrow = regrow }, [regrow])
 
@@ -64,9 +68,10 @@ export function FogGlass(props: { ctx: Ctx; onClose: () => void; /** A picture o
       // The fog follows the clock even when frames are slow; the drops take smaller steps so they do not jump.
       st.field.update(real, REGROW_SECONDS[st.regrow])
       for (let left = real; left > 0; left -= 0.1) st.drops?.update(Math.min(0.1, left), st.field)
-      // Wiping is drawn every frame; the slow fog and the drops need only a few frames a second.
+      // Wiping is drawn while the pen is down; the slow fog and the drops need only a few frames a second.
       const busyNow = !!pen.current?.down
-      if (busyNow || now - lastDraw > 90) { if (scene.render(st.field, st.drops, cursor.current)) lastDraw = now }
+      const frameGap = busyNow ? 32 : 90
+      if (busyNow ? now - lastDraw >= frameGap : now - lastDraw > frameGap) { if (scene.render(st.field, st.drops, cursor.current)) lastDraw = now }
     }
     raf = requestAnimationFrame(loop)
     // A real picture of the room, once the view has settled; until then (or without one) the drawn night is behind the glass.
@@ -142,17 +147,44 @@ export function FogGlass(props: { ctx: Ctx; onClose: () => void; /** A picture o
   }
   const onKeyUp = (e: KeyboardEvent) => { if (e.key === ' ' || e.key === 'Enter') { up(); const s = state.current; if (s) { cursor.current = { ...keyPos.current, down: false }; s.field.version++ } } }
 
+  /** Filter the camera pen in normalised glass coordinates; a new stroke snaps instead of dragging the old point. */
+  const smoothHand = (x: number, y: number, snap = false) => {
+    const t = performance.now() / 1000
+    if (!handFilter.current || t - handAt.current > 0.35) {
+      handFilter.current = new OneEuroFilter2D(FOG_FILTER)
+      handAt.current = t
+      return handFilter.current.snap(x, y, t)
+    }
+    handAt.current = t
+    return snap ? handFilter.current.snap(x, y, t) : handFilter.current.filter(x, y, t)
+  }
+
   // --- the hand: a pinch is the pen, in the same place on the glass the fingertip is on the picture.
   const onHand = (a: Action) => {
     const s = state.current
     if (!s || (a.kind !== 'draw' && a.kind !== 'cursor')) return
     const gain = 1.25
-    const at = { x: Math.min(1, Math.max(0, 0.5 + (a.x - 0.5) * gain)) * s.field.w, y: Math.min(1, Math.max(0, 0.5 + (a.y - 0.5) * gain)) * s.field.h }
+    // Filter in camera coordinates first: the gain would otherwise make the same hand movement look faster.
+    const p = smoothHand(a.x, a.y, a.kind === 'draw' && a.op === 'begin')
+    const rawX = Math.min(1, Math.max(0, 0.5 + (p.x - 0.5) * gain))
+    const rawY = Math.min(1, Math.max(0, 0.5 + (p.y - 0.5) * gain))
+    const at = { x: rawX * s.field.w, y: rawY * s.field.h }
     keyPos.current = { ...at }
-    if (a.kind === 'cursor') { cursor.current = { ...at, down: false }; s.field.version++; return }
-    if (a.op === 'begin') { down(at, radius()); cursor.current = { ...at, down: true } }
-    else if (a.op === 'point') { if (!pen.current?.down) down(at, radius()); else move(at); cursor.current = { ...at, down: true } }
-    else { up(); cursor.current = { ...at, down: false } }
+    if (a.kind === 'cursor') {
+      cursor.current = { ...at, down: false }
+      s.field.version++
+      return
+    }
+    if (a.op === 'begin') {
+      down(at, radius()); cursor.current = { ...at, down: true }
+    } else if (a.op === 'point') {
+      if (!pen.current?.down) down(at, radius()); else move(at)
+      cursor.current = { ...at, down: true }
+    } else {
+      up()
+      cursor.current = { ...at, down: false }
+      handFilter.current = null
+    }
     s.field.version++
   }
 
@@ -236,9 +268,9 @@ export function FogGlass(props: { ctx: Ctx; onClose: () => void; /** A picture o
         <button type="button" class="chip" data-testid="fog-keep" disabled={busy} onClick={() => void keepWriting()}>{zh ? '留住这行字' : 'Keep the writing'}</button>
         <label class="gesture-regrow">{tg('fog.regrow')}
           <select value={regrow} onChange={(e) => setRegrow(e.currentTarget.value as Regrow)} data-testid="fog-regrow">
-            <option value="slow">{tg('fog.regrow.slow')} · 40 s</option>
-            <option value="mid">{tg('fog.regrow.mid')} · 30 s</option>
-            <option value="fast">{tg('fog.regrow.fast')} · 20 s</option>
+            <option value="slow">{tg('fog.regrow.slow')} · 90 s</option>
+            <option value="mid">{tg('fog.regrow.mid')} · 60 s</option>
+            <option value="fast">{tg('fog.regrow.fast')} · 30 s</option>
           </select>
         </label>
         <button type="button" class="chip" aria-pressed={hands} onClick={() => setHands(!hands)}>{tg('fog.hands')}</button>

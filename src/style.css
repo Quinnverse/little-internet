@@ -1413,13 +1413,14 @@ button.mail-row { cursor: pointer; }
 .night-hint { position: absolute; z-index: 3; left: 50%; bottom: .7rem; transform: translateX(-50%); margin: 0; max-width: calc(100% - 1.4rem); padding: .35rem .8rem; border-radius: 999px; background: rgba(14, 16, 36, .62); color: #fff3d6; font-size: .8rem; text-align: center; backdrop-filter: blur(8px); pointer-events: none; }
 
 /* the camera panel is a small glass card in the corner of the sky, not a block of page above it */
-.night-cam { position: absolute; z-index: 3; left: .6rem; top: .6rem; width: min(15rem, 46%); max-height: calc(100% - 4.2rem); overflow: auto; padding: .55rem .6rem; border-radius: 14px; background: rgba(14, 16, 36, .62); color: #fff3d6; font-size: .8rem; backdrop-filter: blur(8px); }
+.night-cam { position: absolute; z-index: 3; left: .6rem; top: .6rem; width: min(18rem, 54%); max-height: calc(100% - 4.2rem); overflow: auto; padding: .55rem .6rem; border-radius: 14px; background: rgba(14, 16, 36, .62); color: #fff3d6; font-size: .8rem; backdrop-filter: blur(8px); }
 .night-cam .muted { color: #d9cdb4; }
 .night-cam input { width: auto; min-height: 0; }
 .night-cam .btn { background: rgba(255, 243, 214, .92); color: #2b1606; }
 .night-cam details, .night-cam .cam-guide { display: none; }
 .night-cam .cam-preview { width: 100%; margin: .3rem 0 0; }
 .night-cam .cam-feedback { text-align: left; }
+.night-cam .cam-edge { color: #ffd36e; font-weight: 600; }
 @media (max-width: 700px) { .night-cam { width: min(13rem, 56%); } }
 /* On the star hill the title block owns the top-left corner, so the camera panel sits below it, and narrower on a phone so it stays clear of the jar. */
 .place-hill .night-cam { top: 7.6rem; max-height: calc(100% - 16rem); }
@@ -1476,6 +1477,9 @@ button.mail-row { cursor: pointer; }
 .place { position: fixed; inset: 0; overflow: hidden; background: #0b0e22; color: #fff3dc; font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif; }
 .place-view, .hill-sky { position: absolute; inset: 0; }
 .hill-sky { cursor: crosshair; outline: none; touch-action: none; }
+.sky-guide { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .04em; pointer-events: none; transform: translateY(-3vh); text-align: center; color: rgba(255, 241, 214, .22); font-family: 'Snell Roundhand', 'Bradley Hand', 'Segoe Script', 'Comic Sans MS', cursive; font-size: clamp(1.45rem, 3.8vw, 3.1rem); line-height: .98; letter-spacing: .015em; text-shadow: 0 0 24px rgba(255, 220, 150, .14); }
+.sky-guide span { display: block; white-space: nowrap; }
+.sky-guide em { margin-top: 1.1rem; font: 600 .64rem/1.35 system-ui, -apple-system, 'Segoe UI', 'PingFang SC', sans-serif; font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 238, 205, .42); }
 .place-loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; background: #0b0e22; color: #e9d9b8; font-family: var(--serif); font-size: 1.2rem; z-index: 4; }
 .place-top { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: calc(12px + var(--safe-top)) 14px 0; pointer-events: none; background: linear-gradient(rgba(5, 6, 18, .55), transparent); padding-bottom: 28px; }
 .place-top > * { pointer-events: auto; }

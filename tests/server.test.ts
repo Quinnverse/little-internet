@@ -70,7 +70,7 @@ describe('server', () => {
   })
 
   it('only the key holder can update a slug', async () => {
-    expect((await put('moon', KEY_B, exportSite(project('moon')))).status).toBe(403)
+    expect((await put('moon', KEY_B, exportSite(project('moon')))).status).toBe(409)
     expect((await put('moon', null, exportSite(project('moon')))).status).toBe(401)
     expect((await put('moon', KEY_A, exportSite(project('moon')))).status).toBe(200)
   })

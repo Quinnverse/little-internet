@@ -9,12 +9,13 @@
 export type Pt = { x: number; y: number }
 
 /** How long a fully wiped place takes to fog over again, in seconds, for each setting. */
-export const REGROW_SECONDS = { slow: 40, mid: 30, fast: 20 } as const
+export const REGROW_SECONDS = { slow: 90, mid: 60, fast: 30 } as const
 export type Regrow = keyof typeof REGROW_SECONDS
-export const REGROW_DEFAULT: Regrow = 'mid'
+/** Default to the slow glass: a long line should still be there when the last word is finished. */
+export const REGROW_DEFAULT: Regrow = 'slow'
 
 /** Regrowth waits this long after the last wipe, so a line being written never fades under the pen. */
-export const REGROW_PAUSE_S = 1.5
+export const REGROW_PAUSE_S = 2
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 const smoothstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }

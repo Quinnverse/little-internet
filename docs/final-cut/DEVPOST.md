@@ -6,7 +6,7 @@
 |---|---|
 | Live app | **https://preview-little.quinnverse.tech** |
 | Source | **https://github.com/Quinnverse/little-internet**, branch `final-cut/submission` (MIT) |
-| Film | **2:53, English narration + English subtitles** — paste the public YouTube URL here (owner upload; file at `docs/final-cut/Little-Internet-Film.mp4`) |
+| Film | **2:53**, English narration + English subtitles. **YouTube URL: OWNER TO PASTE** (upload `Little-Internet-Film.mp4`; subtitle file `Little-Internet-Film.srt`) |
 | Run it | `npm ci && npm run build && PORT=8787 DATA_DIR=data APP_DIR=dist node server/index.ts`, then http://localhost:8787 |
 | Demo homes | [/@the-book-nook/](https://preview-little.quinnverse.tech/@the-book-nook/) · [/@somewhere-by-the-sea/](https://preview-little.quinnverse.tech/@somewhere-by-the-sea/) · [/@the-midnight-internet/](https://preview-little.quinnverse.tech/@the-midnight-internet/) |
 | Starlight gallery | [/@rowan/](https://preview-little.quinnverse.tech/@rowan/) |
@@ -25,7 +25,8 @@ take away as a folder of plain files.
 - **A sky you draw in.** On Star Hill you draw with starlight using a mouse, a finger, or your hand in front of the
   camera (MediaPipe, on device). A fist gathers light; an open hand sends it up as a firework. What you draw becomes a
   keepsake that Boo carries home and hangs on your wall. A pill on screen says whether the input is a mouse, a touch or
-  a camera hand, so a recording cannot be mistaken for something it is not.
+  a camera hand, so a recording cannot be mistaken for something it is not. The film’s gesture beat is a clearly
+  labelled **simulated concept** (`SIMULATED CONCEPT — NOT LIVE HAND TRACKING`), not a real-hand pass.
 - **A journal with a private side.** Everything starts private. You choose, entry by entry, what visitors may see.
 - **A website you edit for real.** The Web Atelier edits the same memories: words, components, size, order, colours, a
   phone preview. This round added **Starry Cabinet**, a night-sky starter style with gold hairlines and framed plates,
@@ -58,8 +59,9 @@ The Starry Cabinet task ran in this order, and each step is a file you can open:
 5. `scripts/final-cut/verify.sh`: the real-time end-to-end script, now **24 checks**, including a unique private marker
    that must appear in no public file and an offline 3D frame that must be non-empty.
 
-The film’s Kiro card reads those files off the repository when it is built. It is **not** a recording of Kiro IDE; the
-session ran in Kiro Web and its transcript lives in the owner’s Kiro account. We did not stage a fake Kiro execution.
+The film’s Kiro card walks through those files in sequence — requirement, tasks and passing tests, commit stat, then
+the published page — each enlarged so the text is readable. It is **not** a recording of Kiro IDE; the session ran in
+Kiro Web and its transcript lives in the owner’s Kiro account. We did not stage a fake Kiro execution.
 
 ## Challenges
 
@@ -82,11 +84,13 @@ session ran in Kiro Web and its transcript lives in the owner’s Kiro account. 
 `ANGLE Metal Renderer: Apple M4` (not SwiftShader): first-run, room, Star Hill, journal privacy, publish, visitor
 page, webring, ZIP export, privacy scan, offline `file://` page, offline 3D frame, and no platform requests from the
 export. The live domain passed 13/13 read-only checks, the three demo homes return 200, `@rowan` is the Starry Cabinet
-page, and the live WebSocket answered `welcome` and `pong`.
+page, and the live WebSocket answered `welcome` and `pong`. Publishing to an address another owner already holds now
+returns **409** with a friendly message and an inline new-address field; live-tested on `@the-book-nook`.
 
-**Not verified, not faked:** a real hand in front of a real camera (the entry point and the input pill exist; the film
-draws with a mouse and says so), a real phone (390 px checks are emulation), Safari/Firefox, and access from inside
-mainland China. The narration is a synthetic Piper voice; the music is generated in code.
+**Not verified, not faked:** a real hand in front of a real camera (the entry point, the input pill and the filters
+exist; the final film uses a clearly labelled simulated concept shot, not a real-hand pass), a real phone (390 px
+checks are emulation), Safari/Firefox, and access from inside mainland China. The narration is a synthetic Piper
+voice; the music is generated in code.
 
 ## Testing instructions for judges
 

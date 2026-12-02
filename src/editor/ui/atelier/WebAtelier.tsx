@@ -20,7 +20,7 @@ import {
 import * as D from '../../../core/designOps.ts'
 import { spriteSvg } from '../../../core/pixels.ts'
 import { publicProjection } from '../../../core/privacy.ts'
-import type { Project } from '../../../core/schema.ts'
+import { SITE_SLUG_PATTERN, type Project } from '../../../core/schema.ts'
 import { addAsset, collectGarbage, compose, design, publishDraft, revertDraft, setDraft, setGuestbookSnapshot, updateSite } from '../../commands.ts'
 import { WARM_PRESETS, warmRoom } from '../../../core/sitePresets.ts'
 import { t, useLang } from '../../i18n.ts'
@@ -1209,8 +1209,20 @@ export function PublishDialog(props: { ctx: Ctx; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [address, setAddress] = useState(p.site.slug)
+  const [taken, setTaken] = useState(false)
   const pub = publicProjection(p, 'draft')
   const hidden = p.posts.length - pub.posts.length
+
+  const useAddress = () => {
+    const next = address.trim().toLowerCase()
+    if (!SITE_SLUG_PATTERN.test(next)) return setError(ta('pubm.badAddress'))
+    const r = ctx.apply(updateSite({ slug: next }))
+    if (!r.ok) return setError(r.reason)
+    setTaken(false)
+    setError(null)
+    setUrl(null)
+  }
 
   const go = async () => {
     setBusy(true)
@@ -1223,9 +1235,12 @@ export function PublishDialog(props: { ctx: Ctx; onClose: () => void }) {
       const r = ctx.replace(next)
       if (!r.ok) throw new Error(r.reason)
       setUrl(where)
+      setTaken(false)
       ctx.toast(ta('pubm.done', { url: where }))
     } catch (e) {
-      setError(ta('pubm.fail', { why: (e as Error).message }))
+      const why = (e as Error).message
+      setError(ta('pubm.fail', { why }))
+      if (/already taken|409/i.test(why)) setTaken(true)
     } finally {
       setBusy(false)
     }
@@ -1252,6 +1267,23 @@ export function PublishDialog(props: { ctx: Ctx; onClose: () => void }) {
             </Field>
           </details>
           {error && <p class="error" role="alert">{error}</p>}
+          {taken && !url && (
+            <div class="card">
+              <p>{ta('pubm.taken')}</p>
+              <Field label={ta('pubm.address')} hint={ta('pubm.badAddress')}>
+                <input
+                  value={address}
+                  maxLength={32}
+                  autocapitalize="off"
+                  spellcheck={false}
+                  onInput={(e) => setAddress(e.currentTarget.value.toLowerCase())}
+                />
+              </Field>
+              <button type="button" class="btn btn-primary btn-block" onClick={useAddress}>
+                {ta('pubm.useAddress')}
+              </button>
+            </div>
+          )}
           {url ? (
             <div class="card">
               <p>{ta('pubm.done', { url })}</p>

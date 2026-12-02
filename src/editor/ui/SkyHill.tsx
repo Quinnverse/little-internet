@@ -67,6 +67,9 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   const [ready, setReady] = useState(false)
   const [sensing, setSensing] = useState(false)
   const [pose, setPose] = useState<StarPose>('none')
+  // A faint tracing guide, on while the camera is on. It is drawn in screen space, the same space the
+  // starlight ribbon uses, so a fingertip following it leaves a line on top of the letters.
+  const [guideOn, setGuideOn] = useState(false)
   // Where the last input came from. A person's hand in front of the camera, a mouse, a finger on glass and a
   // pen are different things and the product says which one it is hearing, so a recording of a real hand
   // cannot be mistaken for a mouse (and the other way round). Counts are kept for the hand-test report.
@@ -278,6 +281,9 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
       apply(ctl.current.reset())
       playFlies(game.current.reset())
       setPose('none')
+    } else {
+      // Turning the camera on is also "I want to write this"; the guide can be turned off in one tap.
+      setGuideOn(true)
     }
   }, [sensing])
   useEffect(() => {
@@ -342,6 +348,13 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
         onDblClick={(e) => { if (onControl(e) || mode === 'flies') return; const [x, y] = ndc(e); primeSound(); if (sky.current) magic.current.letGo(sky.current, x, y, 0.7); client.current?.burst(x, y, 0.7) }}
       />
       {!ready && <div class="place-loading">{zh ? '抬头…' : 'looking up…'}</div>}
+      {mode === 'sky' && guideOn && (
+        <div class="sky-guide" aria-hidden="true">
+          <span>kiroween</span>
+          <span>little internet</span>
+          <em>{zh ? '跟着淡字慢慢写 · 不用描得很准' : 'trace the faint letters · close is enough'}</em>
+        </div>
+      )}
 
       <header class="place-top">
         <div class="place-title">
@@ -362,6 +375,11 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
 
       <nav class="place-do" aria-label={zh ? '在这里可以做的事' : 'What you can do here'}>
         <button type="button" class="chip place-chip" onClick={() => setSensing(!sensing)}>{sensing ? (zh ? '关掉手势' : 'Stop the camera') : mode === 'flies' ? (zh ? '用手来抓' : 'Use your hands') : zh ? '用手势画星光' : 'Paint with your hands'}</button>
+        {mode === 'sky' && (
+          <button type="button" class={`chip place-chip ${guideOn ? 'is-on' : ''}`} aria-pressed={guideOn} onClick={() => setGuideOn(!guideOn)}>
+            {guideOn ? (zh ? '隐藏描红' : 'Hide the guide') : zh ? '描红：kiroween little internet' : 'Trace “kiroween little internet”'}
+          </button>
+        )}
         <button type="button" class={`chip place-chip ${mode === 'flies' ? 'is-on' : ''}`} aria-pressed={mode === 'flies'} onClick={() => setMode(mode === 'flies' ? 'sky' : 'flies')}>{mode === 'flies' ? (zh ? '回到星光' : 'Back to starlight') : zh ? '抓萤火虫' : 'Catch fireflies'}</button>
         <button type="button" class="chip place-chip" onClick={() => letGo()}>{zh ? '放一束烟花' : 'Let one go'}</button>
       </nav>
@@ -377,7 +395,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
         magic.current.clearShape(sky.current)
         setDrew(false)
       }} onLetGo={letGo} onKeep={keepSky} onHeart={() => setHeartOpen(true)} />}
-      {sensing && <div class="night-cam"><CameraControl mode="boo" hint="Starlight" onHands={feed} onAction={() => undefined} /></div>}
+      {sensing && <div class="night-cam"><CameraControl mode="boo" hint="Starlight" onHands={feed} onAction={() => undefined} fullHand /></div>}
       {heartOpen && <HeartKeepsake ctx={props.ctx} onClose={() => setHeartOpen(false)} />}
       <p class="place-hint">{mode === 'flies' ? fliesHint(sensing, zh) : sensing ? hint(pose, zh) : zh ? '拖动画星光 · 双击放烟花 · 按住空格聚光，松开放出' : 'Drag to draw starlight · double-click for fireworks · hold Space to gather, release to let go'}</p>
     </div>

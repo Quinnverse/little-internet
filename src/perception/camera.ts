@@ -361,8 +361,8 @@ export class CameraSession {
       this.steadySum += cost
       if (this.steadyN === 30) performance.mark('li-steady-state', { detail: { avgTickMs: Math.round(this.steadySum / 30) } })
     }
-    // Run at most ~20 fps and back off on slow devices so the page stays responsive.
-    this.schedule(Math.max(0, Math.min(200, Math.max(50, this.ema * 2) - cost)))
+    // Ask at the current rate (30 fps when the machine keeps up), then back off on slow devices.
+    this.schedule(Math.max(0, Math.min(200, Math.max(this.rate?.intervalMs ?? 50, this.ema * 2) - cost)))
   }
 
   /** Everything that happens once the hands of one frame are known (shared by the main-thread and worker loops). False if the session was stopped. */

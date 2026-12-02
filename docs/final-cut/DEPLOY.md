@@ -9,14 +9,14 @@ the owner gave full authorisation.
 | | |
 |---|---|
 | URL | https://preview-little.quinnverse.tech |
-| Server | `124.223.15.11` (Tencent Cloud), hostname `VM-24-10-ubuntu` |
-| App image | `little-internet:submission-5263eac`, image `sha256:90fb00e45c18710a567b168860f7d6b66e8835e1555d0e80eb0e91e3dbc4568d` |
-| Container | `li-submission`, `127.0.0.1:18092 -> 8787`, `--restart unless-stopped` |
+| Server | `124.223.15.11` (Tencent Cloud), `hostname` reports `VM-0-3-opencloudos` |
+| App image | `little-internet:submission-final2`, image `sha256:9449d12a61b0…` (built on the server 2026-12-02 22:00 CST) |
+| Container | `li-submission`, `127.0.0.1:18092 -> 8787`, `--restart unless-stopped`; previous container kept as `li-submission-prev` |
 | Data volume | `li-submission-data` (`/data`, uid 1000) |
 | Env | `PUBLIC_BASE_URL=https://preview-little.quinnverse.tech`, `TRUST_PROXY=1` |
-| Health | `{"status":"ok","sites":6}` |
+| Health | `{"status":"ok","sites":7}` (includes the archived `rowan-classic` and earlier test sites) |
 | Webring | 3 homes: The Book Nook, Somewhere by the Sea, The Midnight Internet |
-| Demo sites | `/@the-book-nook/`, `/@somewhere-by-the-sea/`, `/@the-midnight-internet/` all 200 |
+| Demo sites | `/@the-book-nook/`, `/@somewhere-by-the-sea/`, `/@the-midnight-internet/` all 200; re-published with the final build |
 | Rowan | `/@rowan/` is the Starry Cabinet page; old page kept at `/@rowan-classic/` and in the volume archive |
 | HTTPS | Let's Encrypt certificate, HTTP 301 to HTTPS |
 | WebSocket | `wss://preview-little.quinnverse.tech/presence` returned `welcome` and `pong` |
@@ -34,8 +34,9 @@ the app could start:
 2. The final stage copied only `server` and `src/core`, but the server imports `src/growth/schema.ts` through
    `src/core/schema.ts`. The final stage now copies `src` and then overlays the built `src/runtime`.
 
-The fixes are in `Dockerfile` on the branch. The app code itself is still `5263eac`; the container commit is the
-next commit, which contains only these build fixes and the verification-tool fixes.
+The fixes are in `Dockerfile` on the public branch. This freeze rebuilt the image from that Dockerfile on the
+server (`little-internet:submission-final2`), not by copying files into a running container. The app code and the
+image now come from the same tree.
 
 ## What was copied, and what was preserved
 
@@ -94,23 +95,24 @@ listing all three demos.
 
 ## Rollback
 
-The old container never stopped. To roll back:
+The previous container was stopped and renamed, not deleted; its volume `li-submission-data` is the same volume the
+new container uses, so rolling back is a container swap:
 
 ```bash
 ssh root@124.223.15.11
-cp /etc/nginx/conf.d/preview-little.conf.bak-20261202-191326 /etc/nginx/conf.d/preview-little.conf
-nginx -t && systemctl reload nginx
-# optional: docker stop li-submission
+docker stop li-submission
+docker rename li-submission li-submission-final2
+docker start li-submission-prev
+# nginx still points at 127.0.0.1:18092, so no nginx change is needed
 ```
 
-That returns the domain to `li-final-4331` on port 4331 and its old volume. No data is rolled back because the old
-volume was never modified. To restore the old Rowan directory inside the new volume, copy
-`/data/archive/rowan-before-starry-20261202` back to `/data/sites/rowan` and undo the `rowan`/`rowan-classic` rename
-in SQLite if that is ever wanted.
+The pre-switch data backup is at `/root/little-internet-backups/li-submission-data-20261202-2158.tgz` (19 MB). To
+restore the old Rowan directory inside the volume, copy `/data/archive/rowan-before-starry-20261202` back to
+`/data/sites/rowan` and undo the `rowan`/`rowan-classic` rename in SQLite if that is ever wanted.
 
 ## What is still owner-only
 
 - Upload the final MP4 to YouTube as a public video and paste the URL into Devpost.
 - Keep the application free and reachable through the end of judging (2027-01-30 05:00 CST).
-- The real camera/hand test and a real phone test, if the owner wants them in the submission. The film is honest
-  about the mouse-drawn star until a real-hand clip is supplied.
+- The real camera/hand test and a real phone test, if the owner wants them in the submission. The final film uses a
+  clearly labelled simulated concept for the gesture beat; it does not claim a real-hand pass.

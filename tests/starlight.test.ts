@@ -42,6 +42,21 @@ describe('starlight: synthetic landmarks, not a recorded camera', () => {
     expect(types(cmds)).not.toContain('launch')
   })
 
+  it('one bad fingertip sample is outvoted instead of drawn', () => {
+    const c = new Starlight()
+    const cmds: SkyCommand[] = []
+    for (let i = 0; i < 12; i++) {
+      const h = hand({ pose: 'point', cx: 0.4 + i * 0.01, cy: 0.5 })
+      const points = h.points.map((p) => ({ ...p }))
+      if (i === 6) points[8] = { x: 0.99, y: 0.01 }
+      cmds.push(...c.feed([{ ...h, points }], i * 50))
+    }
+    const xs = cmds.filter((k): k is Extract<SkyCommand, { type: 'draw' }> => k.type === 'draw').map((k) => k.x)
+    expect(xs.length).toBeGreaterThan(5)
+    // The spike would map near -1; the median keeps the stroke near the hand's actual path.
+    expect(Math.min(...xs)).toBeGreaterThan(-0.4)
+  })
+
   it('losing the hand lifts the pen, so a returning hand never draws a line across the sky', () => {
     const c = new Starlight()
     const a = run(c, 300, () => [hand({ pose: 'point', cx: 0.2 })])
