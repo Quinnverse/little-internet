@@ -1,197 +1,199 @@
 # Little Internet
 
 **The internet used to feel like a place. Let's make it feel like home again.**
-A cosy 3D world where your personal homepage is a house you live in, and a website you can take with you.
 
-Kiroween 2026, **Resurrection** category. What comes back is the **GeoCities-era personal homepage**: a plot of
-the web you decorate by hand and own, with a guestbook, friend links, 88×31 badges and a **webring** you walk without
-an algorithm.
+A cosy 3D world where a personal homepage is a house you live in, and a website you can take with you.
 
-> **Branch note.** This is the `v8/game-world` branch. It adds a walkable world, animated people and hand-gesture play
-> on top of the v7 home and website editor. Nothing from this branch is deployed, and nothing has been tested on a real
-> phone, a real GPU or with a real camera. See [docs/v8/KNOWN_ISSUES.md](docs/v8/KNOWN_ISSUES.md) before trusting any
-> claim below.
+Kiroween 2026 · **Resurrection** · [Live app](https://preview-little.quinnverse.tech) ·
+[Devpost copy](docs/final-cut/DEVPOST.md) · [Final-cut index](docs/final-cut/README.md)
 
-![Home on a phone](docs/screens/home-phone.png)
-![Web Atelier on a phone](docs/screens/atelier/atelier-phone-drawer.png)
+> **Submission branch.** This is `final-cut/submission`, not the old `v8/game-world` preview. The application code is
+> `5263eac`; the deployed image adds Docker build fixes and the final documentation. The live app below was deployed on
+> 2026-12-02 and passed the live checks. The old preview at `022cd21` is no longer what this branch describes.
 
-## Three pillars
+## What it is
 
-1. **Resurrection.** Revive the GeoCities-style personal site: hand-decorated, owned by its author, with a guestbook,
-   badges and a webring. The site is generated as an independent static website that runs without us.
-2. **Experience.** A cosy 3D game world for experiencing a personal homepage. Your home is a room you walk around in,
-   with a person who sits, lies down and uses the furniture. Outside are a yard, a plaza, a lantern garden, an exercise
-   lawn and a star hill.
-3. **Interaction.** Real hand gestures (through the camera, only if you turn it on) to make starlight and fireworks and
-   to catch fireflies. Every gesture also works with a mouse, touch or keyboard.
+Little Internet revives the GeoCities-era personal homepage: a plot of the web you decorate by hand and own, with a
+guestbook, friend links, 88×31 badges and a webring you walk without an algorithm. It is also a place: a small cabin at
+night, a hill under the stars, and a ghost called Boo.
 
-## The loop we are building
+The loop is deliberately small:
 
 1. Enter your own home.
-2. Make a star or firework piece with hand gestures.
-3. Collect it and place it in the room.
-4. Add it to your personal website.
-5. Publish.
-6. Export an independent static site.
+2. Draw a star on Star Hill with a mouse, a finger, or a hand in front of the camera.
+3. Keep the print; Boo carries it home and hangs it on your wall.
+4. Put it on your personal website in the Web Atelier.
+5. Publish it at a real address.
+6. Export the whole site as plain files, including the 3D room, and open it without Little Internet behind it.
 
-Where each step stands today (checked against the code; details in [docs/submission/DEMO_SCRIPT_3MIN.md](docs/submission/DEMO_SCRIPT_3MIN.md)):
+### The room and the world
 
-| Step | State |
-|---|---|
-| Enter your own home | Built (doorstep first run, walk in) |
-| Make starlight and fireworks with hands | Built; hand tracking tested only with synthetic hand data. Pointer, touch and keyboard paths work without a camera |
-| Collect and place it | **Partly built.** Caught fireflies earn a jar lamp you place in the room. A starlight or firework piece itself cannot be kept as an object yet; "Keep this wish" saves the wish text as a private entry |
-| Add it to the website | Built for entries and their keepsake objects (Memory collection component). Not built for a firework piece |
-| Publish | Built (needs the Node server) |
-| Export an independent static site | Built (website ZIP, checked by an independence test) |
-
-## What is in the repository
-
-- **Home** (3D room): tap or walk to the diary, the answering machine, the shelf, the record player, the computer, the
-  door. The owner walks to the furniture and sits, lies down, or takes a book before the panel opens. Five animated
-  people to choose from at the hall mirror.
-- **World:** home, yard, plaza, lantern garden, exercise lawn and star hill, with a map. The public places have
-  real-time presence over a WebSocket (anonymous "Guest" names by default, wave, heart, cheer, shared lanterns).
-- **Hand play:** *Starlight* (draw with a finger or pinch, gather light with a fist, release it as a firework, hold a ball
-  of stars with two hands, make a heart) and *fireflies* (catch, carry and keep in a jar). Three of them make a jar lamp.
-- **Rhythm rings** on the lawn: a beat game with no camera, no score and no failing.
-- **Coming back:** the home greets you with only true lines (time since last visit, a date you wrote, a post from a year
-  ago). No streaks, nothing "missed".
-- **Journal:** the same entries as a plain, searchable list.
-- **Web Atelier** decorates the website: add, remove, drag to reorder and resize components (Welcome, About, Diary,
-  Photo gallery, Bookshelf, Memory collection, Audio welcome, Boo, Guestbook, Cool links, Webring, 88×31 badge, Text,
-  Image/GIF, Stickers, Dividers, Under construction); change background colour, tiled patterns or an uploaded image,
-  fonts, colours, borders, corners, shadows; add pages; set favicon and a scrolling welcome banner; undo/redo; desktop
-  and phone preview; save a draft; publish when ready. Layout is a responsive column grid, so a site cannot overflow a
-  phone screen. Starter styles: Retro Internet, Scrapbook, Literary Journal, Blank Canvas.
+- A 3D room with a CRT, a lamp, a window onto the hill, a record player, a shelf and a diary. You walk to the furniture,
+  sit, lie down, or take a book before the panel opens. Five animated people can be chosen at the hall mirror.
+- Outside: a yard, a plaza, a lantern garden, an exercise lawn and Star Hill, with a map. Public places have anonymous
+  real-time presence over a WebSocket (wave, heart, cheer, shared lanterns).
+- **Hand play:** draw with a finger or pinch, gather light with a fist, release it as a firework, hold a ball of stars
+  with two hands, make a heart. Every gesture also works with a mouse, touch or keyboard. A pill on Star Hill says
+  whether the last input was a camera hand, mouse, touch or pen, so a recording cannot be mistaken for something it is
+  not.
+- **Journal:** everything starts private. You choose, entry by entry, what visitors may see.
+- **Web Atelier:** add, remove, drag to reorder and resize components; change colours, fonts, backgrounds, borders,
+  shadows; add pages; set a favicon and a scrolling welcome banner; undo/redo; desktop and phone preview; save a draft;
+  publish. The **Starry Cabinet** starter style (night sky, gold hairlines, framed plates) is what a new home starts
+  with.
 - **Webring:** Prev / Next / Random link real published homes in join order (`/ring/`), with no ranking. Make your own
-  88×31 badge (a real PNG with copyable HTML).
-- **Demo homes:** three published demo homes with fictional owners, each a different style, plus a private copy you can
-  decorate. They use the same data model, editor, publisher and renderer as yours.
+  88×31 badge as a real PNG with copyable HTML.
+- **Take it away:** “Move my home” downloads a ZIP of plain files. Unzip it anywhere and open `index.html` with no
+  Little Internet server; the 3D room and the diary still work.
 
-| Demo home | Owner (fictional) | Website | Room |
-|---|---|---|---|
-| The Book Nook | a reader who keeps notes | Literary: serif, long reading, bookshelf | sage walls, walnut floor, bookcase |
-| Somewhere by the Sea | a slow traveller | Scrapbook: paper, tape, polaroids, postcards | villa, sky walls, daylight |
-| The Midnight Internet | a hobbyist who hand-makes a homepage | Retro: tiled sky, window frames, badges, guestbook, webring | plum walls, checker floor, night |
+## Live
 
-On a new browser, the first screen is the doorstep of your home. The link at the bottom ("I already have a home, or show
-me a demo") leads to the demo homes, to **Try a demo home** and to restoring a backup. A demo copy lives on your device
-and has a different address, so it cannot overwrite the public demos.
+| | |
+|---|---|
+| App | **https://preview-little.quinnverse.tech** |
+| The Book Nook | https://preview-little.quinnverse.tech/@the-book-nook/ |
+| Somewhere by the Sea | https://preview-little.quinnverse.tech/@somewhere-by-the-sea/ |
+| The Midnight Internet | https://preview-little.quinnverse.tech/@the-midnight-internet/ |
+| Rowan, Starry Cabinet | https://preview-little.quinnverse.tech/@rowan/ |
+| Source | https://github.com/Quinnverse/little-internet, branch `final-cut/submission` (MIT) |
 
-## Privacy principles
+The three demo homes are fictional, use the same data model, editor, publisher and renderer as a real home, and are
+listed in the webring. Rowan is the Starry Cabinet showcase; `@rowan-classic` keeps the earlier cream-coloured page for
+provenance and is not in the ring.
 
-- **Camera and microphone only with your consent.** They are off until you press a visible button. While on, a camera
-  indicator and a Stop button stay visible, and stopping releases the stream. Video frames are analysed in memory and
-  are not stored or uploaded. The hand-tracking model and its WebAssembly are served from this app, not a CDN.
-- **Nothing public without an explicit opt-in.** Every entry, recording and keepsake starts private. Publishing is
-  always a deliberate act. Hidden components are never published, and the diary component shows only public entries.
-  How many fireflies you caught, your chosen person, and your last visit stay on your device.
-- **Anonymous by default.** In public places, others see "Guest" and a few letters. Showing your home's title is a
-  per-device opt-in. Position and emotes are shared in a place; video, hands, faces and private data are never sent.
-  Walking into a public place connects you to that place's room; there is no separate prompt before that.
-- **No streaks, no push.** No streaks, timers, penalties for absence, notifications, visitor counters or accounts. A
-  presence count is the number of open connections and nothing else.
-- **Close the Door** deletes the published copy from the server: page, media, RSS, guestbook and webring entry. It cannot
-  recall copies others already downloaded, and the app says so.
-- Published pages are served in a CSP `sandbox`, so a user's site cannot read the editor's data or keys. No user-written
-  HTML, JavaScript or iframes (video embeds are limited to YouTube/Vimeo ids).
+## What was verified
 
-Rules that apply when changing the code live in `.kiro/steering/` (`security.md`, `human-internet.md`, `v8-world.md`).
+| Area | Result |
+|---|---|
+| Real GPU, real Chrome, full flow | **24/24** on an Apple M4; Chrome reported `ANGLE Metal Renderer: Apple M4` (not SwiftShader); p50 33.3 ms, p95 50.1 ms |
+| Flow covered | first run, room, Star Hill, keep + hang, journal privacy, publish, visitor page, friend badges, webring, ZIP export, private-marker scan, offline `file://` page, offline 3D frame, no platform requests from the export |
+| Live HTTPS | **13/13** read-only checks; three demo homes and Rowan return 200; HSTS, `X-Content-Type-Options`, `Referrer-Policy` present |
+| WebSocket | `wss://preview-little.quinnverse.tech/presence` answered `welcome` and `pong` |
+| Offline ZIP | opened from a folder in a fresh Chrome; 1280×800 WebGL frame with 575 sampled colours and 4,096 opaque samples; zero HTTP requests |
+| Starry Cabinet tests | 14 tests written first, failed, then passed; a mutation adding an external `url(...)` turned the safety test red and was reverted |
+
+**Not verified, and not claimed:** a real hand in front of a real camera (the entry point exists and the film says the
+star was drawn with a mouse), a real phone (390 px checks are browser emulation), Safari and Firefox, and access from
+inside mainland China. The narration is a synthetic Piper voice; the music is generated in code.
+
+Known issues and their user impact are listed in [docs/final-cut/KNOWN_ISSUES.md](docs/final-cut/KNOWN_ISSUES.md).
 
 ## Run it locally
 
-Needs Node 22 (the server runs TypeScript directly with `node server/index.ts`).
+Needs Node 22 and a modern browser with WebGL.
 
 ```bash
-npm install
+npm ci
 npm run build              # copies the vision files, builds the visitor runtime, typechecks, builds the app into dist/
 npm run server             # app + publishing + webring + presence on http://localhost:8787
-SERVER=http://localhost:8787 KEYS=./data/demo-keys.json node scripts/seed-demo.mjs   # optional: publish the 3 demo homes
 ```
 
-`npm run dev` starts the Vite dev server instead. Publishing, the webring and presence need `npm run server`.
-Environment variables the server reads: `PORT` (default 8787), `DATA_DIR` (default `data`), `APP_DIR` (default `dist`),
-`HOST`, `PUBLIC_BASE_URL`, `TRUST_PROXY`.
+To seed the three demo homes:
 
-Deploying the V8 preview to a server is done with `deploy/v8ctl.sh`; the commands and what has and has not been checked are
-in [docs/v8/DEPLOY.md](docs/v8/DEPLOY.md). **It has never run on a real server.** The older v7 deployment notes are in
-[deploy/README.md](deploy/README.md).
+```bash
+SERVER=http://localhost:8787 KEYS=./data/demo-keys.json node scripts/seed-demo.mjs
+```
+
+`npm run dev` starts the Vite dev server. Publishing, the webring and presence need `npm run server`.
+
+Environment variables: `PORT` (default 8787), `DATA_DIR` (default `data`), `APP_DIR` (default `dist`), `HOST`,
+`PUBLIC_BASE_URL`, `TRUST_PROXY`.
+
+The submission container is described in [docs/final-cut/DEPLOY.md](docs/final-cut/DEPLOY.md); rollback is a saved nginx
+configuration and the untouched previous container and volume.
 
 ## Test it
 
 ```bash
-npm test                   # unit and property tests (vitest --run)
-npm run typecheck          # tsc
-npm run check:export       # an unpacked export served by a bare static server, every link crawled
-npm run e2e:atelier        # builds, starts the server and a static host, drives headless Chromium
-                           # first time: npx playwright install chromium
-BASE=http://localhost:8787 node scripts/e2e-browser.mjs   # cross-browser smoke (BROWSER=webkit|firefox|chromium)
-BASE=http://localhost:8787 node scripts/presence-proof.mjs   # multiplayer protocol check against a running server
-BASE=https://your.host node scripts/live-check.mjs        # acceptance check of a deployment
+npm test                    # unit and property tests
+npm run typecheck           # tsc
+npm run check:export        # an unpacked export served by a bare static server, every link crawled
+npm run e2e:atelier         # builds, starts the server and a static host, drives headless Chromium
+scripts/final-cut/verify.sh # real GPU end-to-end, 24 checks, about 6 minutes
 ```
 
-What the tests do and do not show:
+A real-hand test protocol is in [docs/final-cut/HAND_TEST.md](docs/final-cut/HAND_TEST.md). It has not been run by a
+human yet; the entry is `scripts/mac-hand-test.sh`.
 
-- Unit and property tests run in Node. The last full-suite count recorded is in [docs/v8/STATUS.md](docs/v8/STATUS.md);
-  this README does not repeat it because it changes with every commit.
-- Browser checks run in **headless Chromium with software rendering and synthetic input** (a test-pattern camera and
-  hand landmarks generated by the test). They are not a real GPU, phone, camera, hand, Safari or human play.
-- Some older scripts (`e2e-check.mjs` and others) are known to be stale or were not re-run on this branch. The list is in
-  [docs/v8/STATUS.md](docs/v8/STATUS.md) and [docs/v8/KNOWN_ISSUES.md](docs/v8/KNOWN_ISSUES.md).
-- The real-device checklist is [docs/REAL_DEVICE_CHECKLIST.md](docs/REAL_DEVICE_CHECKLIST.md). None of it has been run.
+## Kiro
 
-## Status
+The repository is spec-first. `.kiro/specs/` has thirteen specs, `.kiro/steering/` five files and `.kiro/hooks/` five
+hooks. This round ran in **Kiro Web**, which the 2026 Kiroween rules explicitly allow.
 
-| Area | State |
-|---|---|
-| Automated tests | Unit, property and headless-browser only. Counts and per-area results: [docs/v8/STATUS.md](docs/v8/STATUS.md), [docs/acceptance-matrix.md](docs/acceptance-matrix.md) |
-| Real phones, real GPU, real camera, Safari | **Not tested** |
-| Real users, human play | **Not tested** |
-| Production / preview server | **Not deployed** |
-| Kiro | Specs, steering, hooks and property tests are in `.kiro/`. What the repository does and does not prove about Kiro use: [docs/v8/KNOWN_ISSUES.md](docs/v8/KNOWN_ISSUES.md) |
-| Figma | Not updated |
-| Chinese strings | Written without a native review |
-| Not built | Pixel World and Midnight Garden site styles; a separate 3D-only export (the public 3D home is inside the website ZIP); voice guestbook; keeping a starlight or firework piece as an object; growth, weather and other changes while you are away |
+The Starry Cabinet work is traceable as files, not as a staged screen recording:
 
-## 3D assets
+1. `.kiro/specs/starry-cabinet/requirements.md` — five requirements, written before the code.
+2. `design.md` — the files that change and the evidence each requirement needs.
+3. `tests/starry-style.test.ts` — written first, failed, then passed (14 tests); a mutation adding an external `url(...)`
+   turned the safety test red and was reverted.
+4. Commit `3f78353` — implementation in 10 files, 454 insertions; follow-ups in `15ba65d`; final cut `5263eac`.
+5. `scripts/final-cut/verify.sh` — the real-time end-to-end script, now 24 checks.
 
-- **People:** five animated people from KayKit Adventurers (CC0, Kay Lousberg), with weapons and hats removed and the
-  animations cut down. A capsule figure stays as the fallback if the files do not load.
-- **Furniture:** the armchair, floor lamp, stool, cactus, bed and couch are KayKit Furniture Bits (CC0). The rest of the
-  room's objects, the pet and both houses are low-poly models written in **Blender from code**
-  (`assets/blender/build_props.py`); the app falls back to objects drawn in code (`src/room3d/builders.ts`) if a model is
-  missing. This mix of two modelling sources is visible in the room and is listed as a known issue.
-- **Outdoors:** built from primitives and a procedural grass texture, with no image or model files. It looks low-poly.
+The film’s Kiro card reads those files from the repository when it is built. It is **not** a recording of Kiro IDE; the
+session ran in Kiro Web and its transcript lives in the owner’s account. See
+[docs/final-cut/KIRO_EVIDENCE.md](docs/final-cut/KIRO_EVIDENCE.md).
+
+## Privacy principles
+
+- **Camera and microphone only with consent.** They are off until a visible button is pressed. A camera indicator and a
+  Stop button stay visible; stopping releases the stream. Frames are analysed in memory and are not stored or uploaded.
+  The hand-tracking model and its WebAssembly are served by the app, not a CDN.
+- **Nothing public without an explicit opt-in.** Every entry, recording and keepsake starts private. Publishing is a
+  deliberate act. Hidden components are never published; the diary component shows only public entries.
+- **Anonymous by default.** In public places others see “Guest” and a few letters. Showing a home’s title is a
+  per-device opt-in. Position and emotes are shared in a place; video, hands, faces and private data are never sent.
+- **No streaks, no push, no accounts.** No timers, penalties for absence, notifications, visitor counters or accounts. A
+  presence count is the number of open connections and nothing else.
+- **Close the Door** deletes the published copy from the server (page, media, RSS, guestbook, webring entry). It cannot
+  recall copies others already downloaded, and the app says so.
+- Published pages are served in a CSP `sandbox`, so a user’s site cannot read the editor’s data or keys. No user-written
+  HTML, JavaScript or iframes; video embeds are limited to YouTube/Vimeo ids.
+
+## 3D assets and licences
+
+- **People:** five animated people from KayKit Adventurers (CC0, Kay Lousberg), weapons and hats removed, animations cut
+  down. A capsule figure is the fallback.
+- **Furniture:** armchair, floor lamp, stool, cactus, bed and couch from KayKit Furniture Bits (CC0). The rest of the
+  room, the pet and both houses are low-poly models written in Blender from code (`assets/blender/build_props.py`), with
+  code-drawn fallbacks (`src/room3d/builders.ts`).
+- **Outdoors:** primitives and a procedural grass texture, no image or model files.
 - **Sound:** synthesised in the browser; no audio files.
-- **No AI-generated model ships.** An earlier Hunyuan3D-2 experiment output was removed because that model's licence
-  excludes the EU, UK and South Korea.
+- **No AI-generated model ships.** An earlier Hunyuan3D-2 output was removed because that model’s licence excludes the
+  EU, UK and South Korea.
 - Pixel stickers, demo photos and 88×31 badges are drawn in code (`src/core/pixels.ts`, `src/demo/`).
+
+MIT for the project. Third-party licences and provenance: [docs/LICENSES.md](docs/LICENSES.md).
 
 ## Layout
 
 ```
-src/core/       pure TypeScript: schema, design model, privacy projection, renderer, CSS, ZIP, RSS, keeps, welcome, presence protocol
-src/editor/     the app: commands, store, i18n, UI (ui/), Web Atelier (ui/atelier/), presence client
-src/room3d/     Three.js home, outdoor places, people, camera, asset registry (assets.ts), pet, props
+src/core/       schema, design model, privacy projection, renderer, CSS, ZIP, RSS, keeps, welcome, presence protocol
+src/editor/     app, commands, store, i18n, UI, Web Atelier, presence client
+src/room3d/     Three.js home, outdoor places, people, camera, asset registry, pet, props
 src/perception/ camera, hand tracking, starlight, fireflies, gestures (MediaPipe, served locally)
-src/world/      the place graph (home, yard, plaza, garden, lawn, hill)
+src/world/      place graph (home, yard, plaza, garden, lawn, hill)
 src/runtime/    scripts shipped inside published sites
-src/demo/       the three demo homes + seeding        server/    publish, door, webring, guestbook, presence
-tests/          unit, property and server tests        scripts/   e2e, presence proof, live check, seeding, asset pipeline
-deploy/         Docker, nginx, v8ctl.sh                 docs/      status, art bible, licences, submission drafts
-.kiro/          steering, specs (including v8-world), hooks
+src/demo/       the three demo homes and seeding
+server/         publish, door, webring, guestbook, presence
+tests/          unit, property and server tests
+scripts/        e2e, presence proof, live check, seeding, asset pipeline, final-cut film
+deploy/         Docker, nginx, v8ctl.sh
+docs/           status, art bible, licences, submission drafts, final-cut evidence
+.kiro/          steering, specs, hooks
 ```
 
 ## Documents
 
-- [docs/v8/STATUS.md](docs/v8/STATUS.md): what was done on this branch and how each item was checked
-- [docs/v8/KNOWN_ISSUES.md](docs/v8/KNOWN_ISSUES.md): unfinished work and limits
-- [docs/v8/ART_BIBLE.md](docs/v8/ART_BIBLE.md): what the art looks like and the rules for adding to it
-- [docs/v8/DEPLOY.md](docs/v8/DEPLOY.md): the preview deployment
-- [docs/submission/devpost.md](docs/submission/devpost.md) and [docs/submission/DEMO_SCRIPT_3MIN.md](docs/submission/DEMO_SCRIPT_3MIN.md): competition drafts
-- [docs/kiro-log.md](docs/kiro-log.md) and [docs/KIRO_TASKS.md](docs/KIRO_TASKS.md): how Kiro was used, as recorded
+- [docs/final-cut/README.md](docs/final-cut/README.md) — final-cut index and status
+- [docs/final-cut/DEPLOY.md](docs/final-cut/DEPLOY.md) — live deploy, backup and rollback
+- [docs/final-cut/KNOWN_ISSUES.md](docs/final-cut/KNOWN_ISSUES.md) — what is not verified, and the rough edges
+- [docs/final-cut/KIRO_EVIDENCE.md](docs/final-cut/KIRO_EVIDENCE.md) — Kiro Web evidence
+- [docs/final-cut/RULES_CHECK.md](docs/final-cut/RULES_CHECK.md) — 2026 rules check
+- [docs/final-cut/DEVPOST.md](docs/final-cut/DEVPOST.md) — submission copy
+- [docs/final-cut/HAND_TEST.md](docs/final-cut/HAND_TEST.md) — real-hand protocol
+- [docs/final-cut/RECORDING_CHECKLIST.md](docs/final-cut/RECORDING_CHECKLIST.md) — how the film was recorded
+- [docs/LICENSES.md](docs/LICENSES.md) — third-party licences
 
 ## Licence
 
-MIT, see [LICENSE](./LICENSE). Third-party licences and asset provenance: [docs/LICENSES.md](docs/LICENSES.md).
+MIT, see [LICENSE](./LICENSE).
