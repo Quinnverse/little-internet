@@ -74,9 +74,9 @@ provenance and is not in the ring.
 | Starry Cabinet tests | 14 tests written first, failed, then passed; a mutation adding an external `url(...)` turned the safety test red and was reverted |
 
 **Not verified, and not claimed:** a real hand in front of a real camera (the entry point and filters exist; the film
-uses a clearly labelled simulated concept shot for the gesture beat, not a real-hand pass), a real phone (390 px
-checks are browser emulation), Safari and Firefox, and access from inside mainland China. The narration is a synthetic
-Piper voice; the music is generated in code.
+uses a real mouse-mode capture, labelled `Drawn here with a mouse`, for the Star Hill beat, not a real-hand pass), a
+real phone (390 px checks are browser emulation), Safari and Firefox, and access from inside mainland China. The
+narration is a synthetic Piper voice; the music is generated in code.
 
 Known issues and their user impact are listed in [docs/final-cut/KNOWN_ISSUES.md](docs/final-cut/KNOWN_ISSUES.md).
 

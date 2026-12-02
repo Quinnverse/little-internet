@@ -5,9 +5,9 @@ sessions on 2026-12-02. In the first, the hand was holding the phone, so only th
 two-hand heart and **Keep** passed. In the second, the hand was free and the index finger drew a continuous trail,
 but the owner judged small handwriting unstable. A later build adds 30 fps inference, a median + One Euro filter,
 longer trails, a finer ribbon and a slower fog regrow; that build has **not** been re-tested with a real hand yet.
-The final film therefore uses an **explicitly labelled simulated concept shot** (`SIMULATED CONCEPT — NOT LIVE HAND
-TRACKING`) for the gesture beat; it is not presented as a real-hand pass. No gesture result is marked as passed
-until the owner reports it.
+The final film therefore uses a **real mouse-mode capture** for the Star Hill beat, labelled on screen
+`Drawn here with a mouse` / `Input: mouse`; it is not presented as a real-hand pass. No gesture result is marked as
+passed until the owner reports it.
 
 The entry point is running at `http://localhost:8799`; reload the tab after a rebuild so it picks up the new hashed
 bundle. Run it again at any time with the command below; nothing about the build needs to change.

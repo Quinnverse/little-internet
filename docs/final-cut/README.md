@@ -36,7 +36,7 @@ scripts/final-cut/verify.sh                                     # real GPU end-t
 
 | File | State |
 |---|---|
-| `.film-work/out/Little-Internet-Film-final-v6.mp4` | **2:53.08**, 1280×720, H.264 + AAC, English narration/burned captions; new 3 s room opening, labelled simulated gesture beat, sequential Kiro evidence |
+| `.film-work/final-edit-v7/final-v7e.mp4` | **2:53.08**, 1280×720, H.264 + AAC, English narration/burned captions; v7 judge cut: 3 s room opening, 13 s life montage, real mouse-mode Star Hill beat, 25 s editor, public-site scroll, sequential Kiro evidence |
 | `.film-work/out/Little-Internet-Film.srt` | English subtitles |
 | `.film-work/export/rowan-site/` | the real ZIP export opened in the offline check; copy as `rowan-site.zip` |
 | `docs/final-cut/screens/gpu3/` | desktop 1440, phone 390, offline 3D evidence |
@@ -51,7 +51,7 @@ scripts/final-cut/verify.sh                                     # real GPU end-t
 | Starry Cabinet, tests, spec, commit | **done**; 14 new tests pass; commit `3f78353` |
 | Publish, public address, webring, export, privacy, offline 3D | **24/24 on a real M4 GPU** (`evidence/gpu3/`) |
 | Film | **done**, 173.08 s, real-time Mac recording, final judge cut |
-| Real hand | **not passed**; the film uses a clearly labelled simulated concept shot, not a real-hand pass |
+| Real hand | **not passed**; the film uses a real mouse-mode capture, labelled `Drawn here with a mouse`, not a real-hand pass |
 | Real phone / Safari / Firefox | **not tested**; 390 px is emulation |
 | Deploy of this branch | **done** 2026-12-02; image `little-internet:submission-final2`; live checks 13/13, demos re-published |
 | Kiro evidence | `KIRO_EVIDENCE.md`; Kiro Web, no fake IDE recording |

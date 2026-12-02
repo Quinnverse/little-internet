@@ -8,7 +8,7 @@
 | Frame pacing in the 3D room | p50 33.3 ms, p95 50.1 ms at 1280×800 in the verification run |
 | Offline ZIP, real 3D | The exported copy opened from `file://` in a fresh Chrome, produced a 1280×800 WebGL frame with 575 sampled colours and 4096 opaque samples, and made no request to the platform server. The packaged deliverable `rowan-site.zip` was re-checked after zipping: 1024×640, 695 colours, 6,757 opaque samples, zero HTTP requests. |
 | Live HTTPS, nginx, WebSocket | 13/13 live checks; `wss://…/presence` returned `welcome` and `pong` |
-| Film recording | Four segments recorded in real time on the Mac (`.film-work/segments/*.json` all say `"mode": "realtime"`), not frame-stepped in the cloud. The final gesture beat is a clearly labelled **simulated concept**, not a real-hand capture. |
+| Film recording | Four segments recorded in real time on the Mac (`.film-work/segments/*.json` all say `"mode": "realtime"`), not frame-stepped in the cloud. The final Star Hill beat is a **real mouse-mode capture**, labelled `Drawn here with a mouse` / `Input: mouse`; it is not a real-hand capture. |
 | Address collision | PUT to an owned slug with a different key now returns **409** and the message “That address is already taken. Choose another address.”; the publish dialog offers an inline new-address field. Live-tested 2026-12-02. |
 | Visitor entries | A published home now offers **Visit the 3D home** and **Read the website** side by side, with the line “Walk in, or read the website. Both are the same home.” Seen on the live `@the-book-nook` page after re-publishing the three demos with the final build. |
 | Mobile layout | Checked at 390×844 CSS pixels in Chrome: no horizontal scroll on the public page and the starry page |
@@ -45,7 +45,7 @@
    when the machine keeps up, a median + One Euro filter runs on the fingertip, the starlight trail lives 90 s and
    the ribbon is finer. A real-hand pass on “kiroween little internet” has **not** been repeated yet; treat camera
    small text as unverified until `HAND_TEST.md` row 1b is filled in. The film does **not** claim a pass: its
-   gesture beat is labelled `SIMULATED CONCEPT — NOT LIVE HAND TRACKING`.
+   Star Hill beat is a real mouse-mode capture, labelled `Drawn here with a mouse`.
 
 ## Fixed in this freeze
 
@@ -65,9 +65,8 @@
   verified separately; the film does not claim the local address is the public one.
 - The cursor, the narration caption and the one-line notes are drawn into the page by the recorder. Nothing else is
   composited.
-- The gesture beat in the final film is a **simulated concept** built from the owner’s real camera preview and a
-  generated star trail. It is labelled on screen: `SIMULATED CONCEPT — NOT LIVE HAND TRACKING`. It is not a real-hand
-  pass, and the film never says it is.
+- The Star Hill beat in the final film is a **real mouse-mode capture**. The on-screen label says
+  `Drawn here with a mouse` / `Input: mouse`. It is not a real-hand pass, and the film never says it is.
 - The Kiro card now walks through four real repository artifacts in sequence, each enlarged: the requirement, the
   tasks and passing test output, the commit stat, and the published Starry Cabinet page. It is **not** a screen
   recording of Kiro, and the film never shows a fake Kiro execution.

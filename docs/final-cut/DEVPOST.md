@@ -25,8 +25,10 @@ take away as a folder of plain files.
 - **A sky you draw in.** On Star Hill you draw with starlight using a mouse, a finger, or your hand in front of the
   camera (MediaPipe, on device). A fist gathers light; an open hand sends it up as a firework. What you draw becomes a
   keepsake that Boo carries home and hangs on your wall. A pill on screen says whether the input is a mouse, a touch or
-  a camera hand, so a recording cannot be mistaken for something it is not. The film’s gesture beat is a clearly
-  labelled **simulated concept** (`SIMULATED CONCEPT — NOT LIVE HAND TRACKING`), not a real-hand pass.
+  a camera hand, so a recording cannot be mistaken for something it is not. The film’s Star Hill beat is a real
+  mouse-mode capture, labelled on screen **Drawn here with a mouse** / **Input: mouse**; it is not a real-hand pass.
+  Camera hand tracking exists in the build, but a correctly framed real hand was not verified for this submission, so
+  the film does not claim it.
 - **A journal with a private side.** Everything starts private. You choose, entry by entry, what visitors may see.
 - **A website you edit for real.** The Web Atelier edits the same memories: words, components, size, order, colours, a
   phone preview. This round added **Starry Cabinet**, a night-sky starter style with gold hairlines and framed plates,
@@ -88,9 +90,9 @@ page, and the live WebSocket answered `welcome` and `pong`. Publishing to an add
 returns **409** with a friendly message and an inline new-address field; live-tested on `@the-book-nook`.
 
 **Not verified, not faked:** a real hand in front of a real camera (the entry point, the input pill and the filters
-exist; the final film uses a clearly labelled simulated concept shot, not a real-hand pass), a real phone (390 px
-checks are emulation), Safari/Firefox, and access from inside mainland China. The narration is a synthetic Piper
-voice; the music is generated in code.
+exist; the final film uses a real mouse-mode capture labelled `Drawn here with a mouse`, not a real-hand pass), a real
+phone (390 px checks are emulation), Safari/Firefox, and access from inside mainland China. The narration is a
+synthetic Piper voice; the music is generated in code.
 
 ## Testing instructions for judges
 

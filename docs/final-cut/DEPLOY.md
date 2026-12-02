@@ -115,4 +115,4 @@ restore the old Rowan directory inside the volume, copy `/data/archive/rowan-bef
 - Upload the final MP4 to YouTube as a public video and paste the URL into Devpost.
 - Keep the application free and reachable through the end of judging (2027-01-30 05:00 CST).
 - The real camera/hand test and a real phone test, if the owner wants them in the submission. The final film uses a
-  clearly labelled simulated concept for the gesture beat; it does not claim a real-hand pass.
+  real mouse-mode capture, labelled `Drawn here with a mouse` / `Input: mouse`; it does not claim a real-hand pass.
