@@ -6,11 +6,17 @@ a Kiro feature was not used, we say so rather than inventing a story.
 
 ## Which Kiro surface
 
-We used **Kiro Web in Vibe mode** as the primary assistant. We did not run Kiro
-IDE, CLI, Kiro Crew, custom agents, hooks, MCP servers or Kiro powers in this
-build. Those were conscious scope choices for a time-boxed hackathon; the
+We used **Kiro Web in Vibe mode** as the primary assistant. During the main build
+we did not run Kiro IDE, CLI, Kiro Crew, custom agents, hooks, MCP servers or Kiro
+powers. Those were conscious scope choices for a time-boxed hackathon; the
 write-up below therefore focuses on steering, spec-driven development and
 property-based testing, which is where the real leverage was.
+
+**Agent hooks were added at the end (R2)** as three real, validated definitions
+in `.kiro/hooks/` — see section 7. To be honest about timing: they did not drive
+the original build, and two of them require Kiro IDE / CLI V3 because file
+triggers are unavailable on Kiro Web. We do not claim hooks shaped the whole
+project. Custom agents, MCP and Kiro Crew remain unused.
 
 ## 1. Steering first
 
@@ -115,9 +121,35 @@ Some problems only surfaced when we looked at rendered output in a real browser:
   flag cannot leak drafts.
 - Prefer additive schema changes with zod defaults and a compatibility test.
 
+## 7. Agent hooks (added in R2)
+
+Three hooks now live in `.kiro/hooks/`, using the official v1 schema
+(`version`, `hooks[]`, `trigger`, `matcher`, `action`):
+
+| File | Trigger | Action | Availability |
+|------|---------|--------|--------------|
+| `verify-on-stop.json` | `AgentStop` | command: `npm run typecheck` + full vitest run | IDE, CLI V3, **Kiro Web** |
+| `typecheck-on-save.json` | `FileSave` (`src/.*\.tsx?$`) | command: `npm run typecheck` | IDE, CLI V3 |
+| `privacy-guard.json` | `FileSave` (core/server files) | agent prompt: re-run publish/privacy PBT and state how private data stays out | IDE, CLI V3 |
+
+Evidence that these are real, not decorative:
+- All three files are valid JSON against the documented v1 schema.
+- The `verify-on-stop` command was executed directly in the project and returned
+  `[hook] typecheck + tests OK` (102 tests). The command is the same one the hook runs.
+- The privacy-guard prompt references the actual test files that exist and that
+  were run throughout the build.
+
+Honest limits: hooks were configured **after** the main build, so they did not
+shape early decisions; the two `FileSave` hooks activate only in Kiro IDE / CLI
+V3 (Kiro Web supports `AgentStop`, `PreToolUse`, `PostToolUse`, `PromptSubmit`,
+`SessionStart` but not file triggers). They are included to show correct hook
+design and a working validation workflow, not to pretend the whole project was
+hook-driven. Custom agents, MCP, Crew and Kiro powers remain unused.
+
 ## Limitations / what we did not do
 
-No Kiro hooks, custom agents, MCP, Crew or Kiro powers were used, so this project
-does not demonstrate those features. Playwright's browser download stalled in the
-environment; E2E was driven through the locally installed Google Chrome channel.
-No physical device testing was performed (see the device checklist, NOT TESTED).
+No Kiro custom agents, MCP servers, Crew or Kiro powers were used, so this
+project does not demonstrate those features. Playwright's browser download
+stalled in the environment; E2E was driven through the locally installed Google
+Chrome channel. No physical device testing was performed (see the device
+checklist, NOT TESTED).

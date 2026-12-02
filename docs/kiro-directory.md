@@ -5,6 +5,10 @@ requires that it NOT be gitignored. In this repo `.kiro/` is tracked.
 
 ```
 .kiro/
+├── hooks/                      # agent hooks (v1 schema, added in R2)
+│   ├── verify-on-stop.json     # AgentStop: typecheck + full test run
+│   ├── typecheck-on-save.json  # FileSave: typecheck (IDE / CLI V3)
+│   └── privacy-guard.json      # FileSave: re-run privacy PBT + state invariant
 ├── steering/                   # always-applied project rules
 │   ├── product.md              # frozen scope, positioning, priority order
 │   ├── security.md             # trust boundaries, output encoding, privacy rule

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "verify-project-on-stop",
+      "description": "When the agent finishes a turn that touched code, run the fast checks so regressions are caught before handoff. Works on IDE, CLI V3 and Kiro Web.",
+      "trigger": "AgentStop",
+      "action": {
+        "type": "command",
+        "command": "npm run typecheck --silent && npx vitest --run --silent >/dev/null && echo '[hook] typecheck + tests OK' || echo '[hook] VERIFY FAILED — inspect before handoff'"
+      },
+      "timeout": 180
+    }
+  ]
+}

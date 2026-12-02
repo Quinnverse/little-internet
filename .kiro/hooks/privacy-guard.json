@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "privacy-invariants",
+      "description": "Agent action: after edits to the generator or privacy code, require the publish/privacy property tests to be run and reasoned about explicitly.",
+      "trigger": "FileSave",
+      "matcher": "(src/core/(generate|privacy|publish)|server/).*\\.(ts|mjs)$",
+      "action": {
+        "type": "agent",
+        "prompt": "You just changed a file that affects published or private content. Re-run tests/publish-privacy.pbt.test.ts and tests/publish.test.ts, and state explicitly in your reply how private posts/photos/recordings stay out of the public artifact. Do not claim safety without running the tests."
+      }
+    }
+  ]
+}
