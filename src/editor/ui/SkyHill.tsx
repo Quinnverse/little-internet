@@ -22,6 +22,15 @@ import { StarMagic } from '../../gesture/starMagic.ts'
 import { StarPicker } from '../../gesture/StarPicker.tsx'
 import { HeartKeepsake } from '../../gesture/HeartKeepsake.tsx'
 
+export type InputSource = 'none' | 'mouse' | 'touch' | 'pen' | 'camera'
+const sourceOf = (pointerType: string): InputSource => (pointerType === 'touch' ? 'touch' : pointerType === 'pen' ? 'pen' : 'mouse')
+const inputLabel = (k: InputSource, zh: boolean): string =>
+  k === 'camera' ? (zh ? '输入：摄像头里的手' : 'Input: camera hand')
+  : k === 'touch' ? (zh ? '输入：触摸' : 'Input: touch')
+  : k === 'pen' ? (zh ? '输入：笔' : 'Input: pen')
+  : k === 'mouse' ? (zh ? '输入：鼠标' : 'Input: mouse')
+  : zh ? '输入：等待你的手' : 'Input: waiting for your hand'
+
 /**
  * Star hill. The whole screen is the night sky. You draw in it with a finger, a mouse or a pen, or with your hands if you
  * turn the camera on; what you let off is seen by everyone else on the hill, and what they let off is seen by you.
@@ -58,6 +67,17 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   const [ready, setReady] = useState(false)
   const [sensing, setSensing] = useState(false)
   const [pose, setPose] = useState<StarPose>('none')
+  // Where the last input came from. A person's hand in front of the camera, a mouse, a finger on glass and a
+  // pen are different things and the product says which one it is hearing, so a recording of a real hand
+  // cannot be mistaken for a mouse (and the other way round). Counts are kept for the hand-test report.
+  const [source, setSource] = useState<InputSource>('none')
+  const counts = useRef<Record<InputSource, number>>({ none: 0, mouse: 0, touch: 0, pen: 0, camera: 0 })
+  const [, refresh] = useState(0)
+  const heard = (k: InputSource) => {
+    counts.current[k]++
+    if (k !== source) setSource(k)
+    else if (k === 'camera' && counts.current.camera % 15 === 0) refresh((n) => n + 1) // keep the counter text fresh
+  }
   const [status, setStatus] = useState<PresenceStatus>('connecting')
   const [others, setOthers] = useState<Peer[]>([])
   const { project } = props.ctx
@@ -248,6 +268,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
     return kept
   }
   const feed = (hands: readonly Hand[]) => {
+    if (hands.length) heard('camera')
     if (modeRef.current === 'flies') return playFlies(game.current.feed(hands))
     apply(ctl.current.feed(hands, performance.now()))
     if (ctl.current.pose !== pose) setPose(ctl.current.pose)
@@ -277,7 +298,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
     if (!env?.DEV && env?.MODE !== 'e2e') return
     const w = window as unknown as { __liFeedHands?: typeof feed; __liFlies?: unknown; __liStar?: unknown }
     w.__liFeedHands = feed
-    w.__liStar = { magic: magic.current, sky: () => sky.current }
+    w.__liStar = { magic: magic.current, sky: () => sky.current, inputCounts: () => ({ ...counts.current }) }
     w.__liFlies = { game: game.current, mode: () => modeRef.current, kept: () => countKeeps(ctxRef.current.project, 'firefly') }
     return () => { delete w.__liFeedHands; delete w.__liFlies; delete w.__liStar }
   })
@@ -314,7 +335,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           const [x, y] = lastPointer.current
           apply([{ type: 'launch', x, y, tx: x, ty: Math.min(0.9, y + 0.55), power: Math.min(1, 0.25 + (held / 1500) * 0.75) }])
         }}
-        onPointerDown={(e) => { if (onControl(e)) return; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const [x, y] = ndc(e); lastPointer.current = [x, y]; if (mode === 'flies') return playFlies(game.current.pointerDown(x, y)); apply([{ type: 'lift' }, { type: 'draw', x, y }]) }}
+        onPointerDown={(e) => { if (onControl(e)) return; heard(sourceOf(e.pointerType)); e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.focus(); const [x, y] = ndc(e); lastPointer.current = [x, y]; if (mode === 'flies') return playFlies(game.current.pointerDown(x, y)); apply([{ type: 'lift' }, { type: 'draw', x, y }]) }}
         onPointerMove={(e) => { if (onControl(e)) return; const [x, y] = ndc(e); lastPointer.current = [x, y]; if (mode === 'flies') return playFlies(game.current.pointerMove(x, y)); if (e.buttons) apply([{ type: 'draw', x, y }]) }}
         onPointerUp={() => { if (mode === 'flies') return playFlies(game.current.pointerUp()); apply([{ type: 'lift' }]) }}
         onPointerCancel={() => { if (mode === 'flies') playFlies(game.current.reset()); else apply([{ type: 'lift' }]) }}
@@ -327,6 +348,11 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           <h1>{zh ? def.name.zh : def.name.en}</h1>
           <p>{zh ? def.blurb.zh : def.blurb.en}</p>
           <span class={`presence presence-${status}`}><i aria-hidden="true" /> {line}</span>
+          {(sensing || source !== 'none') && (
+            <span class={`presence input-source input-${source}`} data-testid="input-source" data-input-source={source} role="status">
+              <i aria-hidden="true" /> {inputLabel(source, zh)}{source === 'camera' ? ` · ${counts.current.camera}` : ''}
+            </span>
+          )}
         </div>
         <div class="place-actions">
           <button type="button" class="round" data-guide="map" onClick={props.onMap} aria-label={zh ? '世界地图' : 'World map'}><Icon name="globe" size={20} /></button>

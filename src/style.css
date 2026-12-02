@@ -1488,6 +1488,9 @@ button.mail-row { cursor: pointer; }
 .presence-live i { background: #7fe0a0; box-shadow: 0 0 8px #7fe0a0; }
 .presence-reconnecting i, .presence-connecting i { background: #f0c070; animation: rec-pulse 1s ease-in-out infinite; }
 .presence-full i { background: #e07a6a; }
+.input-source { margin-top: 6px; }
+.input-source.input-camera i { background: #ffd27a; box-shadow: 0 0 8px #ffd27a; }
+.input-source.input-mouse i, .input-source.input-touch i, .input-source.input-pen i { background: #9ab7ff; }
 .place-do { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(46px + var(--safe-bottom)); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 28px); }
 .place-chip { background: rgba(255, 250, 240, .92); color: #3a2a20; border: 1px solid #cbae86; min-height: 44px; padding: 0 16px; font-weight: 700; }
 .place-chip.is-on { background: linear-gradient(#ffe6a8, #f2c66d); border-color: #ffdca0; }

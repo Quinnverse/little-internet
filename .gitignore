@@ -59,3 +59,4 @@ docs/v8.1/experience-review/*/frames/
 
 # v8.2 competition film: the mp4 ships, the raw browser recording stays local
 docs/v8.2/final-film/*.webm
+.film-work/

@@ -124,7 +124,7 @@ body.style-starry .w.t-welcome h2::before,body.style-starry .w.t-welcome h2::aft
 body.style-starry .w.t-welcome p{font-family:var(--hfont);font-style:italic;font-size:clamp(16px,2vw,20px);line-height:1.6;color:#cfd4ee;max-width:34ch;margin:0 auto;text-align:center}
 body.style-starry .w.t-sticker{align-self:center}
 body.style-starry .w.t-sticker svg{filter:drop-shadow(0 0 12px rgba(232,200,114,.5))}
-body.style-starry .gallery{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:20px}
+body.style-starry .gallery{grid-template-columns:repeat(auto-fit,minmax(150px,230px));justify-content:center;gap:20px}
 body.style-starry .gallery li{margin:0}
 body.style-starry .gallery img{aspect-ratio:1;object-fit:contain;padding:8px;background:#070b26;border:1px solid #c9a85c;border-radius:2px;box-shadow:0 0 0 5px rgba(8,12,36,.8),0 0 36px -6px rgba(232,200,114,.35)}
 body.style-starry .gallery a:hover img{box-shadow:0 0 0 5px rgba(8,12,36,.8),0 0 44px -2px rgba(232,200,114,.6)}
