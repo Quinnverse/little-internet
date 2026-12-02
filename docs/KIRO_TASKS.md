@@ -1,8 +1,9 @@
 # Kiro hand-off: Tasks A / B / C
 
-Status: **executed once in a Kiro Web session on 2026-11-24** (the session that wrote this file;
-evidence below). **Not yet executed in Kiro IDE on a local machine** (`KIRO_EXECUTION_PENDING` for
-the IDE run). Nothing here was run by another tool pretending to be Kiro.
+Status: **executed twice.** Once in a Kiro Web session on 2026-11-24 (the session that wrote this
+file), and once on a local machine through **Kiro CLI 3.8.1 on 2026-12-02** — the run that closes
+`KIRO_EXECUTION_PENDING`. Raw transcript: `docs/kiro-evidence/2026-12-02-kiro-cli-run.log`.
+Nothing here was run by another tool pretending to be Kiro.
 
 - Repo: https://github.com/Quinnverse/little-internet
 - Branch: `feat/web-atelier` (PR #2)
@@ -11,7 +12,10 @@ the IDE run). Nothing here was run by another tool pretending to be Kiro.
   `.kiro/specs/room3d/requirements.md` (Requirement 2, privacy), `.kiro/specs/site-core/design.md` (P1–P7)
 - Hook present: `.kiro/hooks/typecheck-before-stop.json` (Stop → `npx tsc -p .`). Written in the
   `version: v1` hook format that the Kiro Web `createHook` tool documents (the tool call was interrupted, so the file was
-  written by hand in that format). Not verified to load in Kiro IDE: open it once locally and confirm.
+  written by hand in that format). **Verified loading in Kiro IDE 1.6.8 on 2026-12-02** — the agent log
+  records `hooks.reload.loaded {"read":5,"registered":5}`, and in the same log
+  `hooks.v2.executionDisabledUntrustedWorkspace`, i.e. loaded everywhere, executed only once the
+  workspace is trusted.
 
 ## Rules for the run
 1. Do not break correct code to create evidence. If a property holds, say so.
@@ -59,16 +63,17 @@ public.
 Tests: `tests/portability.pbt.test.ts` (C1–C4), `tests/site-core.pbt.test.ts` (P2), browser:
 `npm run e2e:atelier` (step 16, restore in a fresh browser).
 
-## How to record real evidence (fill in; keep raw output)
+## How to record real evidence
+
 | Item | Value |
 |---|---|
-| Kiro surface and version | |
-| Date, start/end time | |
-| Commands run and exit codes | paste output |
-| Mutations tried and which tests failed | |
-| Commits made (SHA + message) | |
-| Anything Kiro found that was wrong | write "nothing" if nothing |
-| Screens/logs saved to | `docs/kiro-evidence/` |
+| Kiro surface and version | Kiro CLI 3.8.1, macOS arm64, one non-interactive turn |
+| Date, start/end time | 2026-12-02, 14:16 → 14:24 CST |
+| Commands run and exit codes | A: `npx vitest --run tests/cross-view.pbt.test.ts tests/web-privacy.pbt.test.ts tests/server.test.ts` → **0** (20 passed), then **1** under the mutation. B: `npx vitest --run tests/cross-view.pbt.test.ts tests/server.test.ts` → **0** (18 passed), then **1** under the mutation. C: `npx vitest --run tests/portability.pbt.test.ts tests/site-core.pbt.test.ts` → **0** (11 passed, C1–C4 + P2) |
+| Mutations tried and which tests failed | A: the whole post filter in `publicProjection` replaced with `p.posts` → **A1** red, plus 8 server tests (publish returns 400 once the export carries private entries). B: `chosenDesign` returns `p.web.draft` always → **B3** red, and only B3 (`qqmarkx9draftwelcome` found in `index.html`). Both reverted; `git status --short` and `git diff --stat` empty afterwards |
+| Commits made (SHA + message) | none — the run was instructed not to commit, so the tree stayed clean |
+| Anything Kiro found that was wrong | three things: (1) the branch/commit in this header (`feat/web-atelier` @ `d85ed16`) is stale — the checkout is `v8.2/final-experience`; (2) **B1 is a weaker test than it looks** — it stayed green under the draft mutation because it compares the generated site against `publicProjection(p).web.draft`, and that path goes through `chosenDesign`, so both sides switched to the draft together; B3 is the only test that catches the leak; (3) Task A's mutation is not a single-test signal, it cascades into the server suite |
+| Screens/logs saved to | `docs/kiro-evidence/2026-12-02-kiro-cli-run.log` |
 
 ## Evidence from the Kiro Web session of 2026-11-24
 - Tests added in this session: `tests/cross-view.pbt.test.ts` (5 tests), `tests/portability.pbt.test.ts`

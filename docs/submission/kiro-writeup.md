@@ -126,9 +126,12 @@ the right default, and it is why "the hooks exist" and "the hooks ran" are two d
   the steering files and the hooks — not a drawing of one.
 - `docs/KIRO_TASKS.md` holds three executable tasks (A: cross-view privacy, B: design ↔ preview ↔
   publish ↔ export consistency, C: backup and restore) with the mutation each one requires: break the
-  code, watch the named test go red, revert, prove `git diff` is empty. Evidence from the web session
-  of 2026-11-24 is pasted there, including the two mutations that were tried and the one false alarm
-  found in a test rather than in the product.
+  code, watch the named test go red, revert, prove `git diff` is empty. It was executed twice — in the
+  web session of 2026-11-24, and again through Kiro CLI 3.8.1 on 2026-12-02 (`docs/kiro-evidence/`),
+  which is the run that closes the `KIRO_EXECUTION_PENDING` item in
+  `.kiro/specs/web-atelier/tasks.md`. That second run found two things worth keeping: B1 is a weaker
+  test than it looks (it went green under the draft mutation because both sides of the comparison go
+  through the same function), and the privacy mutation does not produce one red test but nine.
 - `docs/kiro-log.md` is 297 lines of raw session notes, including the days where the work went wrong.
 
 ---

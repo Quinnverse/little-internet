@@ -9,9 +9,9 @@
 - [x] 7. Demo homes, Try a demo, seeding (Req 6) — `tests/demo.test.ts`, e2e step 17
 - [ ] 8. Pixel World and Midnight Garden starter styles (deferred)
 - [ ] 9. Standalone public-3D-home export package (deferred; stated in Move My Home)
-- [ ] 10. KIRO_EXECUTION_PENDING: run Task A/B/C below inside Kiro and record the real session
+- [x] 10. Task A/B/C run inside Kiro — Kiro Web 2026-11-24, then Kiro CLI 3.8.1 on 2026-12-02; evidence in `docs/KIRO_TASKS.md` and `docs/kiro-evidence/2026-12-02-kiro-cli-run.log`
 
-## Tasks for Kiro (not yet run in Kiro)
+## Tasks for Kiro (run in Kiro: Web 2026-11-24, CLI 2026-12-02)
 - **Task A (cross-view privacy):** make a public entry with a keepsake, publish, make it private;
   extend W1/W2 or `tests/room.pbt.test.ts` until room data, page, RSS, Boo index and media all
   provably drop it; fix any failure found.
