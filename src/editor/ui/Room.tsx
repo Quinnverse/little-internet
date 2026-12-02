@@ -134,6 +134,12 @@ export function Room(props: { ctx: Ctx }) {
         </span>
       </div>
       {moving && <p class="hint-bar">Tap where the top-left corner should go.</p>}
+      {!moving && project.posts.length === 0 && project.blocks.length === 3 && (
+        <div class="room-onboard" role="note">
+          <strong>Your room is ready.</strong>
+          <span>Start with the Diary tab below — write something only you can see. Open its door when you want visitors to read it. Add more blocks with + Add.</span>
+        </div>
+      )}
 
       <div class="room-wrap">
         <div class={`room-grid ${moving ? 'is-moving' : ''}`} style={{ gridTemplateRows: `repeat(${rows}, var(--cell))` }}>

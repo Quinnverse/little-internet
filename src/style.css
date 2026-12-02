@@ -178,6 +178,9 @@ input[aria-invalid='true'] { border-color: var(--danger); }
 .room .muted { color: var(--room-muted); }
 .room h1 { color: var(--room-fg); }
 .hint-bar { background: var(--accent); color: #fff; padding: 8px 12px; border-radius: 10px; }
+.room-onboard { background: var(--room-card, var(--card)); color: var(--room-fg, var(--fg)); border: 1px solid var(--room-border, var(--border)); border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: .85rem; line-height: 1.5; }
+.room-onboard strong { display: block; margin-bottom: 2px; color: var(--room-fg, var(--fg)); }
+.room-onboard span { color: var(--room-muted, var(--muted)); }
 .room-wrap { container-type: inline-size; }
 .room-grid { --gap: 8px; --cell: calc((100cqi - 3 * var(--gap)) / 4); display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
 .cell { border: 1px dashed transparent; background: transparent; border-radius: 12px; padding: 0; }
