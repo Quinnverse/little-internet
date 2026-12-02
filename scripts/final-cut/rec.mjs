@@ -8,6 +8,11 @@
 // caption, and (optionally) a one-line note. CSS animations are stepped on the same virtual clock.
 //
 // What this is not: a recording of real-time performance. Load times and frame rate are not shown by this film.
+//
+// FILM_MODE=realtime is the other mode, for a machine with a GPU (the owner's Mac): no virtual clock, no
+// frame stepping, a normal headed browser, Playwright's own video. The same segment scripts run unchanged.
+// Spans the script marks as `quiet` (loading) are not removed here; they are written to the segment's JSON as
+// `cuts`, and compose.mjs drops them. Real-time performance is whatever the machine does.
 import { chromium } from 'playwright'
 import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -73,13 +78,15 @@ export class Film {
   /** @param {{ name: string, w?: number, h?: number, time?: string, profile?: string, fresh?: boolean, keepFrames?: boolean }} o */
   constructor(o) {
     this.name = o.name
+    this.realtime = process.env.FILM_MODE === 'realtime'
+    this._n = 0
+    this.cuts = []
     this.w = o.w ?? 1280
     this.h = o.h ?? 720
     this.time = o.time ?? '2026-12-02T22:40:00'
     this.profile = resolve(WORK, 'profile')
     this.fresh = !!o.fresh
     this.dir = resolve(WORK, 'frames', o.name)
-    this.n = 0
     this.cues = []
     this.speech = null // { id, endFrame }
     this.marks = []
@@ -87,23 +94,41 @@ export class Film {
     this.t0 = Date.now()
   }
 
+  get n() { return this.realtime ? Math.max(this._n, Math.floor((Date.now() - this.tv) / (1000 / FPS))) : this._n }
+  set n(v) { this._n = v }
+
   async start() {
     rmSync(this.dir, { recursive: true, force: true })
     mkdirSync(this.dir, { recursive: true })
     if (this.fresh) rmSync(this.profile, { recursive: true, force: true })
-    this.ctx = await chromium.launchPersistentContext(this.profile, {
-      headless: true, viewport: { width: this.w, height: this.h }, locale: 'en-US', acceptDownloads: true, deviceScaleFactor: 1, args: GL,
-    })
-    this.page = this.ctx.pages()[0] ?? (await this.ctx.newPage())
+    if (this.realtime) {
+      this.videoDir = resolve(WORK, 'video', this.name); rmSync(this.videoDir, { recursive: true, force: true }); mkdirSync(this.videoDir, { recursive: true })
+      this.ctx = await chromium.launchPersistentContext(this.profile, {
+        headless: process.env.FILM_HEADLESS === '1', viewport: { width: this.w, height: this.h }, locale: 'en-US', acceptDownloads: true, deviceScaleFactor: 1,
+        recordVideo: { dir: this.videoDir, size: { width: this.w, height: this.h } }, args: process.env.FILM_HEADLESS === '1' ? GL : ['--hide-scrollbars', '--ignore-gpu-blocklist'],
+      })
+      await this.ctx.addInitScript(pageInit)
+      this.page = this.ctx.pages()[0] ?? (await this.ctx.newPage())
+      this.tv = Date.now()
+    } else {
+      this.ctx = await chromium.launchPersistentContext(this.profile, {
+        headless: true, viewport: { width: this.w, height: this.h }, locale: 'en-US', acceptDownloads: true, deviceScaleFactor: 1, args: GL,
+      })
+      this.page = this.ctx.pages()[0] ?? (await this.ctx.newPage())
+      await this.ctx.addInitScript(pageInit)
+      await this.page.clock.install({ time: new Date(this.time) })
+    }
     this.page.setDefaultTimeout(60000)
     this.page.on('pageerror', (e) => console.log('  pageerror:', String(e.message).slice(0, 160)))
-    await this.ctx.addInitScript(pageInit)
-    await this.page.clock.install({ time: new Date(this.time) })
     return this
   }
 
   /** Real-time work (loading, saving): the clock runs, nothing is recorded. */
   async quiet(fn) {
+    if (this.realtime) {
+      const a = (Date.now() - this.tv) / 1000
+      try { return await fn() } finally { this.cuts.push([+a.toFixed(2), +((Date.now() - this.tv) / 1000).toFixed(2)]) }
+    }
     await this.resume()
     try { return await fn() } finally { await this.pause() }
   }
@@ -117,6 +142,11 @@ export class Film {
 
   /** One video frame: advance the page clock, step CSS animations, save a JPEG. */
   async frame() {
+    if (this.realtime) {
+      await this.syncOverlay()
+      await new Promise((r) => setTimeout(r, 1000 / FPS))
+      return
+    }
     if (!this.paused) await this.pause()
     await this.page.clock.fastForward(Math.round(1000 / FPS))
     if (!process.env.FILM_NO_ANIMSTEP) await this.page.evaluate(() => window.__stepAnims?.()).catch(() => {})
@@ -138,7 +168,7 @@ export class Film {
       }
     }
     writeFileSync(resolve(this.dir, String(this.n).padStart(5, '0') + '.jpg'), buf)
-    this.n++
+    this._n++
   }
   async syncOverlay() {
     const sp = this.speech
@@ -202,8 +232,8 @@ export class Film {
     const k = Math.max(1, Math.round(sec * FPS)); const [fx, fy] = this.cur
     for (let i = 1; i <= k; i++) { const t = i / k, e = t * t * (3 - 2 * t); await this.cursorTo(fx + (x - fx) * e, fy + (y - fy) * e); await this.frame() }
   }
-  async pressAt(x, y) { await this.cursorTo(x, y); await this.page.evaluate(() => document.getElementById('film-cursor')?.classList.add('tap')); await this.page.mouse.down(); await this.frame() }
-  async release() { await this.page.mouse.up(); await this.page.evaluate(() => document.getElementById('film-cursor')?.classList.remove('tap')); await this.frame() }
+  async pressAt(x, y) { await this.cursorTo(x, y); await this.page.evaluate(() => document.getElementById('film-cursor')?.classList.add('tap')).catch(() => {}); await this.page.mouse.down(); await this.frame() }
+  async release() { await this.page.mouse.up(); await this.page.evaluate(() => document.getElementById('film-cursor')?.classList.remove('tap')).catch(() => {}); await this.frame() }
   async tap(x, y, glideSec = 0.5) { await this.glide(x, y, glideSec); await this.pressAt(x, y); await this.release(); await this.frames(2) }
   async box(locator) {
     try { await locator.first().waitFor({ state: 'visible', timeout: 20000 }) } catch (e) {
@@ -254,12 +284,23 @@ export class Film {
   // ---------------------------------------------------------------- finish
   /** Encode the frames of this segment to <name>.mp4 and write its cues and marks next to it. */
   async finish() {
-    await this.ctx.close()
     const out = resolve(WORK, 'segments'); mkdirSync(out, { recursive: true })
     const mp4 = resolve(out, this.name + '.mp4')
+    if (this.realtime) {
+      const total = (Date.now() - this.tv) / 1000
+      const video = this.page.video()
+      await this.ctx.close()
+      const webm = await video.path()
+      const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', webm, '-r', String(FPS), '-vf', `scale=${this.w}:${this.h}`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], { stdio: 'inherit' })
+      if (r.status !== 0) throw new Error('ffmpeg failed')
+      writeFileSync(resolve(out, this.name + '.json'), JSON.stringify({ name: this.name, mode: 'realtime', fps: FPS, seconds: +total.toFixed(2), cues: this.cues, marks: this.marks, cuts: this.cuts }, null, 2))
+      console.log(`segment ${this.name} (realtime): ${total.toFixed(1)}s, ${this.cuts.length} loading span(s) to cut -> ${mp4}`)
+      return
+    }
+    await this.ctx.close()
     const r = spawnSync(FFMPEG, ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', resolve(this.dir, '%05d.jpg'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], { stdio: 'inherit' })
     if (r.status !== 0) throw new Error('ffmpeg failed')
-    writeFileSync(resolve(out, this.name + '.json'), JSON.stringify({ name: this.name, fps: FPS, frames: this.n, seconds: this.n / FPS, cues: this.cues, marks: this.marks }, null, 2))
+    writeFileSync(resolve(out, this.name + '.json'), JSON.stringify({ name: this.name, mode: 'stepped', fps: FPS, frames: this.n, seconds: this.n / FPS, cues: this.cues, marks: this.marks, cuts: [] }, null, 2))
     console.log(`segment ${this.name}: ${this.n} frames, ${(this.n / FPS).toFixed(1)}s, wall ${((Date.now() - this.t0) / 60000).toFixed(1)} min -> ${mp4}`)
   }
 }

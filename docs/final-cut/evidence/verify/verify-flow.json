@@ -1,0 +1,125 @@
+{
+  "at": "2026-12-02T08:49:34.932Z",
+  "base": "http://127.0.0.1:8787",
+  "marker": "PRIVATE-2bcf5ef96f",
+  "slug": "@rowan",
+  "passed": 23,
+  "failed": 0,
+  "results": [
+    {
+      "name": "front door: a new home opens with the Starry Cabinet style",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Star Hill: input pill says the input was a mouse",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the print is kept privately and hung in the room",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reload: the home is still there (data restored from the device)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "journal: the private entry stays private, the star entry is public",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "publish: the real server accepted the site and gave it an address",
+      "ok": true,
+      "detail": "http://127.0.0.1:8787/@rowan/"
+    },
+    {
+      "name": "neighbours: saved friend badges and joined the webring (real server)",
+      "ok": true,
+      "detail": "3 homes were listed"
+    },
+    {
+      "name": "public page: shows the star entry (excerpt) and its entry page carries the full diary text",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "public page: shows the owner's own About text, not placeholder copy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "public page: friend badges and the webring are present",
+      "ok": true,
+      "detail": "2 friend links, 3 ring links"
+    },
+    {
+      "name": "public page: the private entry marker is absent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "public page at 390 px: no horizontal scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "server files (index, site.json, feed, style) contain no private marker",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "server site.json lists exactly the public entries",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "export ZIP: private marker appears in no file",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "export ZIP: every image in assets/ is used by a public page (the private photo is not there)",
+      "ok": true,
+      "detail": "3 image(s) (the star print and the saved friend badge); unreferenced: none"
+    },
+    {
+      "name": "export ZIP: has page, style, scripts, feed, data, 3D room runtime",
+      "ok": true,
+      "detail": "assets/74uyt98pz5.png assets/9w2wdi8d52.png assets/rlieixynju.png feed.xml ghost.js index.html posts/a-star-for-the-way-home.html room.js site.js site.json style.css"
+    },
+    {
+      "name": "offline copy from a folder (file://): the page and the diary excerpt are there",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline copy: the 3D room runtime ran (a canvas exists)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline copy on a plain static host: page loads",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline copy: the entry page opens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "offline copy never asked the platform server for anything",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no uncaught page errors during the run",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

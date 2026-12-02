@@ -1,0 +1,10 @@
+
+ RUN  v5.1.1 /projects/sandbox/little-internet
+
+ ✓ tests/starry-style.test.ts (14 tests) 336ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  09:16:36
+   Duration  710ms (tests 55%, import 24%, transform 21%)
+

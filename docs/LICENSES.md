@@ -81,3 +81,11 @@ test fails if an entry has no source or licence. The Blender models they replace
 Considered and not used, with the reason: KayKit's Halloween Bits are CC0 too (licence file read) and are the likely next step for
 the Halloween theme. Kenney and poly.pizza refused downloads from this environment (HTTP 403), so nothing from them was checked or
 used. Poly Haven and ambientCG were reachable; their models are photoscans and would not match the stylised look.
+
+## Film narration and music (added 2026-12-02)
+
+| Asset | Source | Licence |
+| --- | --- | --- |
+| Narration voice | **Alba** (en_GB, medium), a Piper voice trained on the University of Edinburgh CSTR Alba corpus, via https://huggingface.co/rhasspy/piper-voices | **CC BY 4.0**. Attribution: "Alba voice, University of Edinburgh, CSTR (CC BY 4.0), synthesised with Piper." The narration in the film is **synthetic speech**, not a person. |
+| Speech engine | Piper TTS (used offline at build time to render the audio files; not shipped in the app) | see the Piper project |
+| Music bed | Generated in code by `scripts/final-cut/compose.mjs` | none needed |

@@ -1,7 +1,9 @@
 // Segment B2: publish from the Web Atelier, then walk the neighbourhood and join the webring.
 // Continues from state 'b1' (draft saved, not published). The Atelier is opened (unrecorded) so the room can finish loading first; the
 // editor; the cut hides a page load, not an action.
-import { Film, BASE } from './rec.mjs'
+import { writeFileSync, mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { Film, BASE, WORK } from './rec.mjs'
 
 const film = await new Film({ name: 'b2-publish' }).start()
 const { page } = film
@@ -27,8 +29,13 @@ film.mark('published')
 await film.hold(2.2)
 const slug = await page.evaluate(() => (document.body.innerText.match(/@[a-z0-9][a-z0-9-]{4,}/i) ?? [''])[0])
 console.log('  slug', slug)
-await film.page.keyboard.press('Escape'); await film.hold(0.5)
+mkdirSync(WORK, { recursive: true }); writeFileSync(resolve(WORK, 'slug.txt'), slug + '\n')
+// Close the publish sheet by tapping outside it, then leave the Atelier.
+await film.page.keyboard.press('Escape'); await film.hold(0.4)
+if (await page.locator('.sheet-backdrop').count()) { const bb = await page.locator('.sheet-backdrop').first().boundingBox(); if (bb) await film.tap(bb.x + 14, bb.y + bb.height - 14, 0.5) }
+await film.hold(0.4)
 await film.click(page.getByRole('button', { name: 'Back home' }), 0.6)
+await film.until(() => !document.querySelector('.atelier'), undefined, 20)
 await film.quiet(async () => { await page.locator('.home').waitFor({ timeout: 60000 }); await page.waitForTimeout(1500) })
 
 await film.say('n06')

@@ -1,0 +1,59 @@
+{
+  "at": "2026-12-02T09:21:03.083Z",
+  "base": "https://preview-little.quinnverse.tech",
+  "from": "the sandbox (outside mainland China)",
+  "passed": 9,
+  "failed": 1,
+  "rows": [
+    {
+      "name": "HTTPS with a valid certificate",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "plain HTTP redirects to HTTPS",
+      "ok": true,
+      "detail": "301 https://preview-little.quinnverse.tech/"
+    },
+    {
+      "name": "healthz",
+      "ok": true,
+      "detail": "{\"status\":\"ok\",\"sites\":3} 229 ms"
+    },
+    {
+      "name": "app shell loads",
+      "ok": true,
+      "detail": "227 ms, 1.0 KB"
+    },
+    {
+      "name": "deployed bundle is the same build as /projects/sandbox/.work/wt-022/dist",
+      "ok": true,
+      "detail": "identical file names"
+    },
+    {
+      "name": "built 3D models and vision files are served",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "app shell cache header present",
+      "ok": true,
+      "detail": "no-cache"
+    },
+    {
+      "name": "webring API answers",
+      "ok": true,
+      "detail": "0 homes: "
+    },
+    {
+      "name": "path traversal refused",
+      "ok": true,
+      "detail": "404"
+    },
+    {
+      "name": "security headers on the app shell",
+      "ok": false,
+      "detail": "x-content-type-options:no content-security-policy:no strict-transport-security:no"
+    }
+  ]
+}

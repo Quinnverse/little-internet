@@ -295,3 +295,14 @@ their clicks. Both were found by driving the real controls.
 
 **Not done, and said so.** The furniture is now the mismatched part of the room; nothing at home makes the new people sit, read
 or lie down yet; no other screens were redesigned. Nothing was seen on a real phone.
+
+## 2026-12-02: Starry Cabinet and the final cut (Kiro Web session)
+
+- Read the design model with a read-only context-gatherer sub-agent (widget kinds, tokens, starter styles, renderer, Atelier selectors) before touching code.
+- Wrote `.kiro/specs/starry-cabinet/{requirements,design,tasks}.md` first.
+- Wrote `tests/starry-style.test.ts` before the implementation; it failed (`TypeError ... reading 'map'`), then passed (14 tests) after commit `3f78353`.
+- Mutation check: injected an external `url(...)` into the stylesheet, the "cannot fetch anything" test failed, reverted.
+- Found while looking at the real page: the "hide empty modules" rule also hid them in the owner's preview. Added an `is-preview` body class so the owner still sees and can fill them; test updated.
+- Real-time end-to-end check (`scripts/final-cut/verify.sh`): 23 of 23 pass, including a unique private marker absent from every public file and the export opened with the platform blocked.
+- Recording: the cloud sandbox has no GPU; a frame-stepped recorder produced segments A and B1; B2 stalled in that environment. Recording moved to the owner's Mac (`scripts/final-cut/record-all.sh`).
+- Not done in this session: Kiro IDE (never used), real hand footage, phone, deployment.
