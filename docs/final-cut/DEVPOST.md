@@ -4,33 +4,38 @@
 
 | | |
 |---|---|
-| Live app | https://preview-little.quinnverse.tech (**update after deploying this branch**, see `DEPLOY.md`) |
-| Source | https://github.com/Quinnverse/little-internet, branch `final-cut/submission` (MIT) |
-| Film | *(paste the upload link; the file is `.film-work/out/Little-Internet-Film.mp4`, under 3 minutes)* |
+| Live app | **https://preview-little.quinnverse.tech** |
+| Source | **https://github.com/Quinnverse/little-internet**, branch `final-cut/submission` (MIT) |
+| Film | **2:53, English narration + English subtitles** — paste the public YouTube URL here (owner upload; file at `docs/final-cut/Little-Internet-Film.mp4`) |
 | Run it | `npm ci && npm run build && PORT=8787 DATA_DIR=data APP_DIR=dist node server/index.ts`, then http://localhost:8787 |
+| Demo homes | [/@the-book-nook/](https://preview-little.quinnverse.tech/@the-book-nook/) · [/@somewhere-by-the-sea/](https://preview-little.quinnverse.tech/@somewhere-by-the-sea/) · [/@the-midnight-internet/](https://preview-little.quinnverse.tech/@the-midnight-internet/) |
+| Starlight gallery | [/@rowan/](https://preview-little.quinnverse.tech/@rowan/) |
 
 ## Inspiration
 
 GeoCities is gone, and with it the idea that a person could own a place on the web: a homepage with a guestbook, a
 webring, a photograph of a desk, a diary nobody indexed. What replaced it is a profile, rented and ranked.
 
+Little Internet is a small act of resurrection: a home you can walk into, decorate by hand, and actually own — then
+take away as a folder of plain files.
+
 ## What it does
 
 - **A room you walk into.** A small cabin at night with a CRT, a lamp, a window onto a hill, and Boo, a small ghost.
 - **A sky you draw in.** On Star Hill you draw with starlight using a mouse, a finger, or your hand in front of the
-  camera (MediaPipe, on device). A fist gathers light, an open hand sends it up as a firework. What you draw becomes a
+  camera (MediaPipe, on device). A fist gathers light; an open hand sends it up as a firework. What you draw becomes a
   keepsake that Boo carries home and hangs on your wall. A pill on screen says whether the input is a mouse, a touch or
   a camera hand, so a recording cannot be mistaken for something it is not.
 - **A journal with a private side.** Everything starts private. You choose, entry by entry, what visitors may see.
 - **A website you edit for real.** The Web Atelier edits the same memories: words, components, size, order, colours, a
   phone preview. This round added **Starry Cabinet**, a night-sky starter style with gold hairlines and framed plates,
-  now what a new home starts with. It is data (tokens, starter components, one scoped stylesheet), so everything on it can
-  be changed in the editor.
-- **Neighbours without an algorithm.** Save a friend's 88x31 badge, join the webring: Prev, Next, Random.
-- **A site you can take away.** `Move my home` gives a ZIP of plain files. Unzip it anywhere, with no Little Internet behind
-  it, and it opens. We checked that with the platform's server blocked: the page asked it for nothing.
+  now what a new home starts with. It is data (tokens, starter components, one scoped stylesheet), so everything on it
+  can be changed in the editor.
+- **Neighbours without an algorithm.** Save a friend’s 88×31 badge, join the webring: Prev, Next, Random.
+- **A site you can take away.** “Move my home” gives a ZIP of plain files. Unzip it anywhere, with no Little Internet
+  behind it, and it opens — including the 3D room. We checked it with the platform’s server blocked.
 
-## How it was built
+## How we built it
 
 Preact, TypeScript and Three.js. The site generator is pure functions that return strings, which is why the export is
 really static. One Node process serves the app, the API, published sites and a presence channel, with SQLite from
@@ -38,38 +43,67 @@ really static. One Node process serves the app, the API, published sites and a p
 
 ## The Kiro part
 
-The repository is spec-first: `.kiro/specs/` has thirteen specs, `.kiro/steering/` five files, `.kiro/hooks/` five hooks
-(including one that runs the type checker before an agent may stop).
+The repository is spec-first: `.kiro/specs/` has thirteen specs, `.kiro/steering/` five files, `.kiro/hooks/` five
+hooks (including one that runs the type checker before an agent may stop). This round ran in **Kiro Web**, which the
+2026 rules explicitly allow.
 
-This round's task, **Starry Cabinet**, ran in this order, and each step is a file you can open:
+The Starry Cabinet task ran in this order, and each step is a file you can open:
 
-1. `requirements.md`: five requirements, written before any code.
-2. `design.md`: which files change and what evidence each requirement needs.
-3. `tests/starry-style.test.ts`: written first, failed, then passed (14 tests). A mutation (an external `url(...)` in the
-   stylesheet) turned the safety test red, and was reverted.
-4. Commit `3f78353`: the implementation (10 files, 454 insertions).
-5. A real-time end-to-end script (`scripts/final-cut/verify.sh`), 23 checks, including a unique private marker that
-   must appear in no public file.
+1. `.kiro/specs/starry-cabinet/requirements.md`: five requirements, written before any code.
+2. `design.md`: which files change, and what evidence each requirement needs.
+3. `tests/starry-style.test.ts`: written first, failed, then passed (14 tests). A mutation (an external `url(...)` in
+   the stylesheet) turned the safety test red, and was reverted.
+4. Commit [`3f78353`](https://github.com/Quinnverse/little-internet/commit/3f78353): the implementation, 10 files,
+   454 insertions. Follow-ups in `15ba65d`; the final cut is `5263eac`.
+5. `scripts/final-cut/verify.sh`: the real-time end-to-end script, now **24 checks**, including a unique private marker
+   that must appear in no public file and an offline 3D frame that must be non-empty.
 
-The film's Kiro card reads those files off the repository when it is built. It is **not** a recording of Kiro IDE; the
-session ran in Kiro Web and its transcript lives in the owner's Kiro account.
+The film’s Kiro card reads those files off the repository when it is built. It is **not** a recording of Kiro IDE; the
+session ran in Kiro Web and its transcript lives in the owner’s Kiro account. We did not stage a fake Kiro execution.
 
 ## Challenges
 
-- **Privacy that does not depend on remembering.** One projection function builds what the site generator, the publish API
-  and the exporter all show. Property tests generate random homes and assert no private text reaches a public file.
-- **An export that runs offline.** The ZIP was complete and still broken until the exported page's CSP allowed `blob:` on
-  `file://`.
-- **Recording a 3D scene without a GPU.** The cloud machine drew the room at about 5 frames per second, so the first cut was
-  recorded frame by frame on a paused clock. That is honest about the picture and dishonest about performance, so the final
-  film is recorded in real time on a Mac.
+- **Privacy that does not depend on remembering.** One projection function builds what the site generator, the publish
+  API and the exporter all show. Property tests generate random homes and assert that no private text reaches a public
+  file.
+- **An export that runs offline.** The ZIP was complete and still broken until the exported page’s CSP allowed `blob:`
+  on `file://`. The final check opens the ZIP from a folder, in a fresh browser, and reads the actual WebGL frame — not
+  just the presence of a `<canvas>`.
+- **Recording a 3D scene without lying about performance.** An earlier cloud machine drew the room at about 5 fps, so
+  the first cut was recorded frame by frame on a paused clock. That is honest about the picture and dishonest about
+  performance, so the final film is recorded in real time on the owner’s Mac.
+- **Shipping the container.** A clean Docker build exposed two real faults: `npm ci` ran a `postinstall` script before
+  that script was copied, and the runtime image omitted `src/growth`, which the server imports. Both are fixed and
+  recorded in `DEPLOY.md`.
 
-## What is verified, and what is not
+## What we verified — and what we did not
 
-Verified (headless Chromium, software GPU, a mouse): the whole flow from the front door to the public page, the webring, the
-export, the privacy scan, and the ZIP opened from a folder and from a static host with the platform blocked
-(`docs/final-cut/evidence/verify/verify-flow.md`, 23 of 23). 700+ unit and property tests pass.
+**Verified on real hardware:** 24/24 end-to-end checks on an Apple M4 in real Chrome, with Chrome reporting
+`ANGLE Metal Renderer: Apple M4` (not SwiftShader): first-run, room, Star Hill, journal privacy, publish, visitor
+page, webring, ZIP export, privacy scan, offline `file://` page, offline 3D frame, and no platform requests from the
+export. The live domain passed 13/13 read-only checks, the three demo homes return 200, `@rowan` is the Starry Cabinet
+page, and the live WebSocket answered `welcome` and `pong`.
 
-**Not verified, and not faked:** a real hand in front of a real camera (an entry point and a protocol exist; the film
-shows the star drawn with a mouse and says so), a real phone, Safari and Firefox, frame rate on a real GPU, access from inside
-mainland China. The narration is a synthetic voice.
+**Not verified, not faked:** a real hand in front of a real camera (the entry point and the input pill exist; the film
+draws with a mouse and says so), a real phone (390 px checks are emulation), Safari/Firefox, and access from inside
+mainland China. The narration is a synthetic Piper voice; the music is generated in code.
+
+## Testing instructions for judges
+
+1. Open https://preview-little.quinnverse.tech. Type a name at the door, or choose one of the three demo homes.
+2. In the room, open **World → Star Hill**. Draw with the mouse; the pill must say `Input: mouse`.
+3. Open the **Web Atelier** from the room. Change a heading, add a component, save, then **Publish**.
+4. Open the public address in a new tab. The private entry must not appear.
+5. Back in the room, use **Move my home** to download the ZIP. Unzip it and open `index.html` with the network off.
+6. `@rowan` is the Starry Cabinet showcase; `@the-book-nook`, `@somewhere-by-the-sea` and `@the-midnight-internet` are
+   the three demo homes in the webring.
+
+## Built with
+
+Preact · TypeScript · Three.js · Vite · `node:sqlite` · `ws` · MediaPipe Tasks Vision · Kiro Web
+
+## Assets and licences
+
+MIT for the project. Three.js, Preact, Zod, fflate, ws (MIT); MediaPipe (Apache-2.0); KayKit character and furniture
+packs (CC0, credit to Kay Lousberg); Poly Haven wood texture (CC0); Piper “Alba” narration (CC BY 4.0, University of
+Edinburgh CSTR). Full provenance: `docs/LICENSES.md`. No GeoCities page, GIF or text is copied.
