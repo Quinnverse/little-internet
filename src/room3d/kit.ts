@@ -473,8 +473,14 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
     // window twitching. The pane replaces the glass, so the old surface stops drawing.
     const gm = (glass as THREE.Mesh).material
     for (const m of Array.isArray(gm) ? gm : [gm]) m.visible = false
-    const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.19,1.39),new THREE.MeshBasicMaterial({transparent:true}))
-    pane.name='view-through-window';pane.position.set(3.2,1.7,-.062);pane.userData.pick='window'
+    const paneMat = new THREE.MeshBasicMaterial({transparent:true})
+    // Add polygon offset to prevent z-fighting with veil and other surfaces
+    paneMat.polygonOffset = true
+    paneMat.polygonOffsetFactor = 1
+    paneMat.polygonOffsetUnits = 1
+    const pane=new THREE.Mesh(new THREE.PlaneGeometry(1.19,1.39), paneMat)
+    pane.name='view-through-window';pane.position.set(3.2,1.7,-0.063);pane.userData.pick='window'  // Behind veil at -0.063
+    pane.renderOrder = 5  // Ensure consistent rendering order
     walls[0]!.group.add(pane);walls[0]!.mats.push(pane.material)
     // A window without joinery is a poster: two muntins and a hint of haze give the opening a scale
     // and put the landscape behind glass instead of on it.
@@ -486,9 +492,11 @@ export function kitShell(house: House, wallId: WallId, floorId: FloorId, ctx: Bu
       walls[0]!.group.add(bar)
     }
     const veilTex=softenTex('wall_diff',2)
-    const veil=new THREE.Mesh(new THREE.PlaneGeometry(1.19,1.39),
-      new THREE.MeshBasicMaterial({color:'#efe8da',transparent:true,opacity:0.13,depthWrite:false}))
-    veil.position.set(3.2,1.7,-0.052)
+    const veilMat = new THREE.MeshBasicMaterial({color:'#efe8da',transparent:true,opacity:0.13,depthWrite:false})
+    // Ensure veil doesn't z-fight with pane by adjusting position slightly
+    const veil=new THREE.Mesh(new THREE.PlaneGeometry(1.19,1.39), veilMat)
+    veil.position.set(3.2, 1.7, -0.051)  // Slightly in front of pane (-0.052) to prevent z-fighting
+    veil.renderOrder = 6  // Render after pane
     walls[0]!.group.add(veil);walls[0]!.mats.push(veil.material)
     void veilTex
   }
