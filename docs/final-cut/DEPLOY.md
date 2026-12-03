@@ -10,8 +10,8 @@ the owner gave full authorisation.
 |---|---|
 | URL | https://preview-little.quinnverse.tech |
 | Server | `124.223.15.11` (Tencent Cloud), `hostname` reports `VM-0-3-opencloudos` |
-| App image | `little-internet:submission-final2`, image `sha256:9449d12a61b0…` (built on the server 2026-12-02 22:00 CST) |
-| Container | `li-submission`, `127.0.0.1:18092 -> 8787`, `--restart unless-stopped`; previous container kept as `li-submission-prev` |
+| App image | `little-internet:submission-final3`, image `sha256:9d46ee0d3052…` (built on the server 2026-12-03 16:57 CST) |
+| Container | `li-submission`, `127.0.0.1:18092 -> 8787`, `--restart unless-stopped`; previous containers kept as `li-submission-prev2` (final2) and `li-submission-prev` (v8.2) |
 | Data volume | `li-submission-data` (`/data`, uid 1000) |
 | Env | `PUBLIC_BASE_URL=https://preview-little.quinnverse.tech`, `TRUST_PROXY=1` |
 | Health | `{"status":"ok","sites":7}` (includes the archived `rowan-classic` and earlier test sites) |
@@ -23,6 +23,19 @@ the owner gave full authorisation.
 
 The previous container `li-final-4331` and its volume `li-final-4331-data` are still running and untouched.
 Nginx now points at the new container, so rollback is one config restore away.
+
+## 2026-12-03: merged window and starlight build
+
+The award-sprint work (window-flicker fix, longer starlight ribbon, first-visit Star Hill guide, `src/gesture/feel.ts`)
+was cherry-picked onto `final-cut/submission` instead of deploying `award-sprint` alone, because that branch predated the
+409 address handoff, the visitor entry and the final README/Devpost. The merge was built and tested locally first:
+`npx tsc --noEmit` clean, `npx vitest --run --no-file-parallelism` 735/735, and the 23-check end-to-end flow 23/23.
+The server image was built from the merged tree, smoke-tested on `127.0.0.1:18093` against a copy of the live volume,
+then switched on `18092`.
+
+- Data backup before the switch: `/root/little-internet-backups/li-submission-data-pre-final3-20261203-165747.tgz`
+- Previous container: `li-submission-prev2` (image `submission-final2`), stopped but kept
+- Live check after the switch: 13/13, and the app shell serves `assets/index-Vx8zU360.js`
 
 ## Build fixes required for a clean container
 
@@ -101,8 +114,8 @@ new container uses, so rolling back is a container swap:
 ```bash
 ssh root@124.223.15.11
 docker stop li-submission
-docker rename li-submission li-submission-final2
-docker start li-submission-prev
+docker rename li-submission li-submission-final3
+docker start li-submission-prev2
 # nginx still points at 127.0.0.1:18092, so no nginx change is needed
 ```
 
