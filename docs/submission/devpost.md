@@ -1,3 +1,7 @@
+> **Historical pack (v8.2).** The current Kiroween submission is documented in
+> [`docs/final-cut/`](../final-cut/README.md). This folder is kept for provenance; the film path and test counts in it
+> are older than the deployed final cut.
+
 # Little Internet: the internet used to be a place we called home
 
 **Kiroween / Resurrection — submission copy**

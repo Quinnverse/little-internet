@@ -1,3 +1,7 @@
+> **Historical pack (v8.2).** The current Kiroween submission is documented in
+> [`docs/final-cut/`](../final-cut/README.md). This folder is kept for provenance; the film path and test counts in it
+> are older than the deployed final cut.
+
 # Submission pack
 
 Everything a judge needs, in the order they will look for it.

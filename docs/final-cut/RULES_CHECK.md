@@ -17,9 +17,9 @@ Source of truth: [official Devpost rules](https://kiroween.devpost.com/rules), r
 | Working application built using Kiro IDE, CLI, Web and/or Crew | **Done** | Built in a Kiro Web session; `.kiro/specs/starry-cabinet/`; commits `3f78353`, `15ba65d`, `5263eac`; `KIRO_EVIDENCE.md` |
 | Resurrection category | **Done** | GeoCities-era owned, decorated personal web revived as a living home |
 | Project created after 30 October 2026; disclose pre-existing work | **Done** | Repository begins 23 November 2026; open-source libraries and assets are listed in `docs/LICENSES.md` |
-| Functional application URL, free and unrestricted through judging | **Done and live** | `https://preview-little.quinnverse.tech`; deployed 2 December 2026 19:20 CST; 13/13 live checks; owner must keep it online and free until 30 January 2027 |
+| Functional application URL, free and unrestricted through judging | **Done and live** | `https://preview-little.quinnverse.tech`; re-deployed 3 December 2026 16:58 CST with the merged award fixes; 13/13 live checks; owner must keep it online and free until 30 January 2027 |
 | English description | **Done** | `docs/final-cut/DEVPOST.md` |
-| Public YouTube demonstration, under 3 minutes, functioning on its intended device | **Film done; upload owner-only** | `.film-work/out/Little-Internet-Film.mp4`, 2:53.08, English narration and burned subtitles; upload publicly and paste the URL |
+| Public YouTube demonstration, under 3 minutes, functioning on its intended device | **Film done; upload owner-only** | `.film-work/final-edit-v7/final-v7e.mp4` (submission copy `Little-Internet-Demo.mp4`), 2:53.08, English narration and burned subtitles; upload publicly and paste the URL |
 | No unlicensed trademarks, music or other copyrighted material in the film | **Done** | Original generated music; Piper/Alba narration disclosed CC BY 4.0 in `docs/LICENSES.md` and on the end card; CC0 assets listed there |
 | Public GitHub repository, all source/assets/instructions, visible OSI licence | **Done** | `https://github.com/Quinnverse/little-internet`, MIT `LICENSE`; confirm GitHub About shows MIT |
 | Root `/.kiro` tracked and not ignored | **Done** | 13 specs, 5 steering files, 5 hooks tracked; `git check-ignore` returns no match |

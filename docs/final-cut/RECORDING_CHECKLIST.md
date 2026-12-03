@@ -4,7 +4,7 @@
 
 The automatic part is **done**. All four segments were recorded in real time on the owner's Mac (each
 `.film-work/segments/*.json` says `"mode": "realtime"`), composed to **2:53.08**, with English narration, burned
-subtitles, music and title cards. The final files are `.film-work/out/Little-Internet-Film.mp4` and `.srt`.
+subtitles, music and title cards. The final cut is `.film-work/final-edit-v7/final-v7e.mp4`; the subtitle file is `.film-work/out/Little-Internet-Film.srt`; the submission copies are `Little-Internet-Demo.mp4` and `.srt`.
 The real-hand clip was **not** supplied, so the film keeps the mouse-drawn star and the honest on-screen note.
 The Kiro IDE clip was **not** supplied; the Kiro card is built from the real spec/tasks/commit/test files.
 
@@ -35,7 +35,7 @@ windows so nothing covers it.
 | `b2-publish.mp4` | publish, Internet Walk, save two friend badges, join the webring | about 45 s |
 | `c-own.mp4` | the public address, a neighbour through the webring, download the ZIP, open it from a folder with Little Internet blocked | about 35 s |
 
-When it finishes it runs `compose.mjs` and writes `.film-work/out/Little-Internet-Film.mp4` and `.srt`. Loading
+When it finishes it runs `compose.mjs` and writes the composed cut under `.film-work/out/`; the current approved cut is `.film-work/final-edit-v7/final-v7e.mp4`. Loading
 waits are cut and only silent stretches are sped up (never under narration). If the result is over 180 s, run
 `node scripts/final-cut/compose.mjs --target 170 --maxspeed 4`. The report is `.film-work/out/compose-report.json`.
 
