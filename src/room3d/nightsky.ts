@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { planBurst, type BurstOpts, type PatternId } from '../gesture/patterns.ts'
+import { heartOutline, heartSchedule, rocketSpeedFor, swirlFor } from '../gesture/feel.ts'
 
 /**
  * The sky outside the window, as a place rather than a picture. A dome whose shader draws the
@@ -8,7 +9,7 @@ import { planBurst, type BurstOpts, type PatternId } from '../gesture/patterns.t
  * let go of a firework. Everything is a point cloud, so a thousand sparks cost one draw call.
  */
 
-type Spark = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; hue: number; size: number; drag: number; grav: number; tw: number; warm: number; trail: boolean; still: boolean; tr?: number; guide?: boolean }
+type Spark = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; hue: number; size: number; drag: number; grav: number; tw: number; warm: number; trail: boolean; still: boolean; tr?: number; guide?: boolean; att?: { x: number; y: number; z: number; k: number } }
 
 const WHITE = new THREE.Color('#fff6e0')
 /** How many line segments the glowing stroke can hold at once (four vertices each). */
@@ -32,6 +33,15 @@ export class NightSky {
   private lastTrail = 0
   onSpent: ((n: number) => void) | null = null
   private later: { at: number; fn: () => void }[] = []
+  /** One colour reused for every spark every frame (a new one per spark per frame was most of the garbage). */
+  private tmpC = new THREE.Color()
+  /** A low warm glow that outlasts the flash of a burst, so the sky does not snap back to dark. */
+  private glow = 0
+  /** A very small push on the field of view when light is released or lands (0 with reduced motion). */
+  private kick = 0
+  private readonly baseFov = 52
+  private lastGather = -1
+  private charged = false
 
   constructor() {
     // --- sky dome: a gradient, a horizon glow, stars and a soft galactic band, all in one shader.
@@ -410,7 +420,9 @@ export class NightSky {
     this.lastTrail = now
     this.pen.position.copy(p)
     this.pen.visible = true
-    this.pen.scale.setScalar(0.55 + 0.35 * Math.min(1, strength))
+    this.pen.scale.setScalar(0.9 + 0.5 * Math.min(1, strength))
+    // A hot head under the fingertip: it is what the eye follows.
+    this.spawn(p.x, p.y, p.z, 0, 0, 0, 0.12, 44, 3.4, 0, 0, false, true)
     ;(this.pen.material as THREE.SpriteMaterial).opacity = 0.9
     this.penUntil = this.t + 0.12
   }
@@ -420,7 +432,7 @@ export class NightSky {
     const last = cur.pts[cur.pts.length - 1]
     if (last && Math.hypot(x - last.p.x, y - last.p.y, z - last.p.z) < 0.012) return
     const speed = last ? Math.hypot(x - last.p.x, y - last.p.y, z - last.p.z) / Math.max(0.008, (performance.now() - last.t) / 1000) : 0
-    const w = Math.max(0.032, Math.min(0.1, 0.1 - speed * 0.0028))
+    const w = Math.max(0.044, Math.min(0.13, 0.13 - speed * 0.0034))
     cur.pts.push({ p: new THREE.Vector3(x, y, z), t: performance.now(), w })
     // The tail is trimmed by age in update(); this cap only stops a scribble from growing without bound.
     while (cur.pts.length > RIBBON_SEGMENTS) cur.pts.shift()
@@ -457,6 +469,9 @@ export class NightSky {
   private lightUp(p: THREE.Vector3, hue: number, strength: number) {
     const k = this.reduced ? 0.35 : 1
     this.flashLevel = Math.min(1.5, this.flashLevel + strength * k)
+    // What stays after the flash: a low, warm glow for a couple of seconds. It is small on purpose; the night must stay night.
+    this.glow = Math.min(0.25, this.glow + strength * 0.16 * k)
+    if (!this.reduced) this.kick = Math.min(1, this.kick + 0.3 * Math.min(1, strength))
     this.flashColor.setHSL(hue / 360, 0.8, 0.62).lerp(WHITE, 0.3)
     ;(this.dome.material as THREE.ShaderMaterial).uniforms.uFlashDir.value.copy(p).normalize()
     this.flashLight.position.copy(p)
@@ -509,40 +524,73 @@ export class NightSky {
     this.pen.visible = false
   }
 
-  /** A closed fist collecting light: sparks fall inward and a core grows. `level` is 0..1. */
+  /** A closed fist collecting light: it swirls in and speeds up, a ring orbits and grows, the core whitens. `level` is 0..1. */
   gather(nx: number, ny: number, level: number) {
     const p = this.screenToWorld(nx, ny, 9)
+    if (this.t - this.lastGather > 0.4) this.charged = false
+    this.lastGather = this.t
     this.chargeLevel = level
-    const n = this.reduced ? 2 : 3 + Math.round(level * 7)
-    const radius = 1.5 - level * 0.7
-    for (let i = 0; i < n; i++) {
+    const w = swirlFor(level, this.reduced)
+    const att = { x: p.x, y: p.y, z: p.z, k: w.pull }
+    for (let i = 0; i < w.inflow; i++) {
       const a = Math.random() * Math.PI * 2, b = (Math.random() - 0.5) * Math.PI
       const dx = Math.cos(a) * Math.cos(b), dy = Math.sin(b), dz = Math.sin(a) * Math.cos(b)
-      this.spawn(p.x + dx * radius, p.y + dy * radius, p.z + dz * radius, -dx * radius * 3, -dy * radius * 3, -dz * radius * 3, 0.34, 38 + level * 20, 0.8 + level * 0.6, 0, 0, false, true)
+      // Start sideways, not straight in, and let the pull do the rest: the light spirals and gains speed as it arrives.
+      this.spawn(p.x + dx * w.inflowRadius, p.y + dy * w.inflowRadius, p.z + dz * w.inflowRadius, -Math.sin(a) * w.spin, dy * 0.4, Math.cos(a) * w.spin, 0.5, 36 + w.eased * 22, 0.7 + w.eased * 0.7, 0.35, 0, false, true)
+      this.sparks[this.sparks.length - 1]!.att = att
     }
-    // The core: brighter and larger the longer you hold, with a soft halo that breathes and a ring of sparks near full charge.
-    this.spawn(p.x, p.y, p.z, 0, 0, 0, 0.14, 44, 2.2 + level * 5, 0, 0, false, true)
+    // A ring of light that orbits the fist and widens with the hold.
+    for (let j = 0; j < w.ringCount; j++) {
+      const ang = (j / w.ringCount) * Math.PI * 2 + this.t * w.ringSpeed
+      const R = w.ringRadius
+      this.spawn(p.x + Math.cos(ang) * R, p.y + Math.sin(ang) * R, p.z, -Math.sin(ang) * R * w.ringSpeed, Math.cos(ang) * R * w.ringSpeed, 0, 0.1, 44 + w.eased * 8, 0.65 + w.eased * 0.5, 0, 0, false, true)
+    }
+    // The core: larger and whiter the longer you hold, with a halo that breathes.
+    this.spawn(p.x, p.y, p.z, 0, 0, 0, 0.14, 44, 2.4 + w.eased * 5.5, 0, 0, false, true)
     this.core.position.copy(p)
     const breathe = this.reduced ? 1 : 0.9 + 0.1 * Math.sin(this.t * 14)
-    this.core.scale.setScalar((1.6 + level * 4.2) * breathe)
-    ;(this.core.material as THREE.SpriteMaterial).opacity = (0.2 + level * 0.5) * (this.reduced ? 0.6 : 1)
+    this.core.scale.setScalar((1.6 + w.eased * 4.6) * breathe)
+    const cm = this.core.material as THREE.SpriteMaterial
+    cm.opacity = (0.2 + w.eased * 0.55) * (this.reduced ? 0.6 : 1)
+    cm.color.set('#ffe3a6').lerp(WHITE, w.whiten * 0.8)
     this.core.visible = true
     this.coreUntil = this.t + 0.16
-    if (level > 0.85 && !this.reduced && Math.random() < 0.5) {
-      const a = Math.random() * Math.PI * 2
-      this.spawn(p.x + Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.5, p.z, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 0, 0.4, 48, 1.2, 0.3, 0, false, true)
+    // Full charge: one clear pop, once per hold (the sound is played by StarMagic at the same level).
+    if (level >= 0.98 && !this.charged) {
+      this.charged = true
+      this.ringPop(p, 28, 3.2, 48)
+      if (!this.reduced) this.kick = Math.min(1, this.kick + 0.5)
     }
   }
 
-  /** A rocket from the fist to where it was thrown, then a firework (pattern and size as given) as bright as the charge. */
+  /** A ring of sparks going outward from a point: the "now" of a release or a full charge. */
+  private ringPop(p: THREE.Vector3, n: number, speed: number, hue: number) {
+    const count = this.reduced ? Math.ceil(n / 3) : n
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.2, v = speed * (0.75 + Math.random() * 0.5)
+      this.spawn(p.x, p.y, p.z, Math.cos(a) * v, Math.sin(a) * v, (Math.random() - 0.5) * 0.4, 0.38 + Math.random() * 0.2, hue + Math.random() * 10, 1.2, 1.2, 0, false, true)
+    }
+  }
+
+  /** A rocket from the fist to where it was thrown, easing out as it climbs, then a firework (pattern and size as given) as bright as the charge. */
   launch(nx: number, ny: number, tx: number, ty: number, power: number, opts: Pick<BurstOpts, 'pattern' | 'size' | 'strokes' | 'hue'> = {}) {
     const from = this.screenToWorld(nx, ny, 9), to = this.screenToWorld(tx, ty, 16)
+    // The burst sound is scheduled 560 ms after the release (see StarMagic.launch); keep the flight at 0.55 s.
     const dur = this.reduced ? 0.25 : 0.55
-    this.spawn(from.x, from.y, from.z, (to.x - from.x) / dur, (to.y - from.y) / dur, (to.z - from.z) / dur, dur, 44, 2.6, 0, 0, true, true)
+    const drag = this.reduced ? 0 : 0.35
+    const v0 = rocketSpeedFor(1, dur, drag)
+    this.spawn(from.x, from.y, from.z, (to.x - from.x) * v0, (to.y - from.y) * v0, (to.z - from.z) * v0, dur, 44, 2.8, drag, 0, true, true)
     this.sparks[this.sparks.length - 1]!.tr = this.reduced ? 20 : 120
     this.later.push({ at: this.t + dur, fn: () => this.burst(tx, ty, undefined, power, opts) })
     this.chargeLevel = 0
-    this.coreUntil = 0
+    // The release: a pop at the hand, so opening it is felt before the rocket is seen.
+    this.ringPop(from, 22, 2.6 + power * 1.6, 44)
+    this.core.position.copy(from)
+    this.core.scale.setScalar(5.5)
+    ;(this.core.material as THREE.SpriteMaterial).opacity = this.reduced ? 0.35 : 0.8
+    this.core.visible = true
+    this.coreUntil = this.t + 0.12
+    if (!this.reduced) this.kick = Math.min(1, this.kick + 0.35)
   }
 
   /** Two hands holding a ball of stars. `radius` is in sky units (0..1). */
@@ -559,23 +607,25 @@ export class NightSky {
     this.spawn(c.x, c.y, c.z, 0, 0, 0, 0.16, 48, 1.5 + radius * 5, 0, 0, false, true)
   }
 
-  /** A heart of light between the hands. */
+  /** A heart of light between the hands. It draws itself around its outline in under a second. */
   heart(nx: number, ny: number) {
     const c = this.screenToWorld(nx, ny, 14)
     const k = 0.2
     const steps = this.reduced ? 70 : 170
+    const outline = heartOutline(steps), when = heartSchedule(steps, this.reduced)
+    this.spawn(c.x, c.y + 0.4, c.z, 0, 0, 0, 0.5, 350, 3.2, 0, 0, false, true)
     for (let i = 0; i < steps; i++) {
-      const t = (i / steps) * Math.PI * 2
-      const x = 16 * Math.sin(t) ** 3
-      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)
-      this.spawn(c.x + x * k, c.y + y * k, c.z, (Math.random() - 0.5) * 0.1, 0.05, 0, 4.2 + Math.random() * 0.8, 340 + Math.random() * 14, 1.25, 0.02, 0, false, true)
+      const o = outline[i]!, hx = c.x + o.x * k, hy = c.y + o.y * k
+      this.later.push({ at: this.t + when[i]!, fn: () => this.spawn(hx, hy, c.z, (Math.random() - 0.5) * 0.1, 0.05, 0, 4.2 + Math.random() * 0.8, 340 + Math.random() * 14, 1.25, 0.02, 0, false, true) })
     }
+    const tail = this.reduced ? 0.2 : 0.8
     for (let i = 0; i < (this.reduced ? 20 : 60); i++) {
       const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random())
       const x = 14 * r * Math.sin(a) * 0.8, y = 11 * r * Math.cos(a) * 0.9 + 1
-      this.spawn(c.x + x * k, c.y + y * k, c.z, 0, 0, 0, 3 + Math.random(), 350, 0.7, 0.02, 0, false, true)
+      this.later.push({ at: this.t + tail * 0.6 + Math.random() * tail * 0.4, fn: () => this.spawn(c.x + x * k, c.y + y * k, c.z, 0, 0, 0, 3 + Math.random(), 350, 0.7, 0.02, 0, false, true) })
     }
-    this.burst(nx, ny + 0.02, undefined, 0.55)
+    // Once the heart is closed, it lights up in its own colour rather than a random one.
+    this.later.push({ at: this.t + tail * 0.95, fn: () => this.burst(nx, ny + 0.02, undefined, 0.6, { pattern: 'heart', size: 0.5 }) })
   }
 
   private spell(word: string, centre: THREE.Vector3) {
@@ -613,6 +663,11 @@ export class NightSky {
     ;(this.dome.material as THREE.ShaderMaterial).uniforms.uTime.value = this.t
     ;(this.fireflies.material as THREE.ShaderMaterial).uniforms.uTime.value = this.t
     this.updateLight(dt)
+    if (this.kick > 0.002) {
+      this.kick *= Math.exp(-dt * 7)
+      this.camera.fov = this.baseFov - this.kick * 0.9
+      this.camera.updateProjectionMatrix()
+    } else if (this.camera.fov !== this.baseFov) { this.kick = 0; this.camera.fov = this.baseFov; this.camera.updateProjectionMatrix() }
     // Slow parallax so the sky is never a still image: the camera breathes with a 20 s period.
     if (!this.reduced) { this.camera.position.x = Math.sin(this.t * 0.31) * 0.5; this.camera.position.y = 1.6 + Math.sin(this.t * 0.23) * 0.12 }
     let i = 0
@@ -621,6 +676,7 @@ export class NightSky {
       const p = s[k]
       p.life -= dt
       if (p.life <= 0) { s.splice(k, 1); k--; continue }
+      if (p.att) { const k = p.att.k * dt; p.vx += (p.att.x - p.x) * k; p.vy += (p.att.y - p.y) * k; p.vz += (p.att.z - p.z) * k }
       const damp = Math.exp(-dt * p.drag * 6)
       p.vx *= damp; p.vz *= damp; p.vy = p.vy * damp - p.grav * dt
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt
@@ -630,7 +686,7 @@ export class NightSky {
       this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = p.y; this.pos[i * 3 + 2] = p.z
       // Hot core to coloured rim: white when it is fresh and warm, its own hue as it cools.
       const cool = p.still ? 0.6 : Math.min(1, (1 - p.life / p.max) * 3.2)
-      const c = new THREE.Color().setHSL(p.hue / 360, 0.9 * cool, 0.6 + 0.32 * p.warm * (1 - cool))
+      const c = this.tmpC.setHSL(p.hue / 360, 0.9 * cool, 0.6 + 0.32 * p.warm * (1 - cool))
       if (p.still) c.lerp(WHITE, 0.45)
       this.col[i * 3] = c.r; this.col[i * 3 + 1] = c.g; this.col[i * 3 + 2] = c.b
       this.siz[i] = p.size * (0.5 + 0.5 * a) * twk
@@ -659,7 +715,14 @@ export class NightSky {
     const pa = new THREE.Vector3(), pb = new THREE.Vector3()
     let newest = 0
     for (const st of this.strokes) {
-      while (st.pts.length && now - st.pts[0]!.t > life) st.pts.shift()
+      let shed = 0
+      while (st.pts.length && now - st.pts[0]!.t > life) {
+        const o = st.pts.shift()!
+        // The tail does not just vanish: each point that expires lets go of a spark that drifts up and out.
+        if (!this.reduced && shed++ < 4 && this.sparks.length < this.max - 300) {
+          this.spawn(o.p.x, o.p.y, o.p.z, (Math.random() - 0.5) * 0.4, 0.12 + Math.random() * 0.3, (Math.random() - 0.5) * 0.2, 0.7 + Math.random() * 0.8, 38 + Math.random() * 20, 0.4 + Math.random() * 0.4, 0.6, 0.05, false, true)
+        }
+      }
       const n = st.pts.length
       if (n < 2) continue
       newest = st.hue
@@ -712,13 +775,16 @@ export class NightSky {
   private updateLight(dt: number) {
     this.flashLevel *= Math.exp(-dt * (this.reduced ? 1.5 : 2.4))
     if (this.flashLevel < 0.004) this.flashLevel = 0
+    this.glow *= Math.exp(-dt * 0.5)
+    if (this.glow < 0.004) this.glow = 0
     const f = this.flashLevel
+    const g = this.glow
     const u = (this.dome.material as THREE.ShaderMaterial).uniforms
-    u.uFlash.value = f
+    u.uFlash.value = f + g
     u.uFlashCol.value.copy(this.flashColor)
     this.flashLight.color.copy(this.flashColor)
-    this.flashLight.intensity = f * 380
-    for (const r of this.ridgeMats) r.mat.color.copy(r.base).lerp(this.flashColor, Math.min(0.16, f * 0.11))
+    this.flashLight.intensity = f * 380 + g * 140
+    for (const r of this.ridgeMats) r.mat.color.copy(r.base).lerp(this.flashColor, Math.min(0.16, (f + g * 0.8) * 0.11))
     this.bloom.visible = f > 0.02
     if (this.bloom.visible) {
       this.bloom.scale.setScalar(7 + 15 * (1.5 - Math.min(1.5, f)) * (this.reduced ? 0.3 : 1) + 6 * f)

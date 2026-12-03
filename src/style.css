@@ -1905,6 +1905,8 @@ body:has(.sheet) .boo-say, body:has(.worldmap) .boo-say, body:has(.atelier) .boo
 .boo-tour .bt-skip{position:absolute;right:.7rem;top:.55rem;border:0;background:none;color:#b3a189;
   font-size:.74rem;cursor:pointer;padding:.15rem .3rem}
 .boo-tour .bt-skip:hover{color:#7d6b55}
+.boo-invite .bi-actions{display:flex;gap:.5rem;margin-top:.55rem;flex-wrap:wrap}
+.boo-invite .bt-line{padding-right:.2rem}
 .home:has(.scene.is-night) .boo-tour{background:#2b2436;color:#f0e3cc;border-color:#483c58}
 .home:has(.scene.is-night) .boo-tour .bt-do{color:#e0b884}
 @media (max-width:899px){.boo-tour{bottom:5.2rem;width:min(24rem,92vw);padding:.6rem .85rem .7rem}}
@@ -2322,3 +2324,10 @@ body:has(.gesture-heart) .guide { display: none }
 .pubm-advanced { margin: 0 0 16px; }
 .pubm-advanced summary { cursor: pointer; color: var(--muted); font-size: .84rem; }
 .pubm-advanced[open] summary { margin-bottom: 10px; }
+
+/* Boo's one line on the hill, first visit only */
+.hill-boo{position:absolute;left:50%;top:5.4rem;transform:translateX(-50%);z-index:8;margin:0;padding:.5rem .9rem;border-radius:999px;background:rgba(14,16,36,.62);color:#fff3d6;font-size:.86rem;border:1px solid rgba(255,233,184,.28);backdrop-filter:blur(6px);animation:hill-boo-in .6s ease both;pointer-events:none;max-width:90vw;text-align:center}
+.hill-boo b{color:#ffd9a0;letter-spacing:.1em;text-transform:uppercase;font-size:.7rem;margin-right:.4rem}
+@keyframes hill-boo-in{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.hill-boo{animation:none}}
+.chip.is-primary{background:#f3b46a;color:#2b1d10;border-color:#f3b46a}

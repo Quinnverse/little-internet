@@ -1,5 +1,5 @@
 import type { NightSky } from '../room3d/nightsky.ts'
-import { ChargeVoice, burstVoices, launchVoices, playVoices, prefersReducedMotion } from './sound.ts'
+import { ChargeVoice, burstVoices, chargedVoices, launchVoices, playVoices, prefersReducedMotion } from './sound.ts'
 import { SIZE_DEFAULT, StrokeCollector, clamp01, isPattern, type PatternId, type Stroke } from './patterns.ts'
 
 /**
@@ -23,6 +23,8 @@ export class StarMagic {
   onChange: (() => void) | null = null
   private charge = new ChargeVoice()
   private lastSizeNote = 0
+  /** The "fully charged" cue plays once per hold. */
+  private pinged = false
 
   constructor() {
     try {
@@ -72,6 +74,8 @@ export class StarMagic {
   gather(sky: NightSky, x: number, y: number, level: number): void {
     sky.gather(x, y, level)
     this.charge.set(level)
+    if (level >= 0.98 && !this.pinged) { this.pinged = true; playVoices(chargedVoices(prefersReducedMotion())) }
+    else if (level < 0.5) this.pinged = false
   }
 
   orb(sky: NightSky, x: number, y: number, radius: number, size: number): void {
@@ -82,6 +86,7 @@ export class StarMagic {
   /** Light let go: a rocket, then the firework of the chosen shape and size. `size` from the hands wins over the slider. */
   launch(sky: NightSky, c: Launch): void {
     this.charge.stop()
+    this.pinged = false
     const size = c.size ?? this.size
     if (c.size !== undefined) this.setSize(c.size, true)
     const opts = this.take(size)
@@ -109,6 +114,6 @@ export class StarMagic {
     return { pattern: this.pattern === 'custom' ? 'peony' : this.pattern, size }
   }
 
-  stopCharge(): void { this.charge.stop() }
+  stopCharge(): void { this.charge.stop(); this.pinged = false }
   dispose(): void { this.charge.stop(); this.onChange = null }
 }

@@ -22,7 +22,7 @@ import type { Post, Project } from '../../core/schema.ts'
 import type { RoomView } from '../../room3d/view.ts'
 import {processPhoto} from '../images.ts'
 import {randomId} from '../ids.ts'
-import { addAsset,addPost,compose,moveDecor, updateSite, type Command } from '../commands.ts'
+import { addAsset,addPost,compose,moveDecor, setVisibility, updateSite, type Command } from '../commands.ts'
 import { setLang, t, useLang } from '../i18n.ts'
 import { run, type Ctx } from './common.tsx'
 import { Decorate } from './Decorate.tsx'
@@ -149,13 +149,42 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
   const [tour,setTour]=useState(-1)
   const [tourList,setTourList]=useState(TOUR)
   // Only walk to what this room actually has: the screen comes and goes with the furniture.
-  const startTour=(from=0)=>{
+  const startTour=(from=0,full=true)=>{
+    // First time in the house the walk is just the welcome: one line, one tap on the window, then the hill.
+    // The full walk (door, computer, Boo, diary) is still there under "Tour with Boo".
+    if(!full){setTourList([WELCOME]);setTour(0);return}
     let list=TOUR
     try{const here=TOUR.filter((s)=>document.querySelector(`.hotspot[data-id="${s.id}"]`));if(here.length>=3)list=here}catch{}
     // A welcome first, then the walk. The door is the last thing taught here: leaving is the last thing you need.
     setTourList([WELCOME, ...list.filter((s)=>s.id!=='door'), ...list.filter((s)=>s.id==='door')]);setTour(Math.max(0,from))
   }
-  const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1');localStorage.removeItem('boo-at:'+ctx.project.site.slug)}catch{}}
+  const finishTour=()=>{setTour(-1);try{localStorage.setItem('boo-tour:'+ctx.project.site.slug,'1');localStorage.removeItem('boo-at:'+ctx.project.site.slug)}catch{};queueHillInvite()}
+  // Boo's two invitations on a first day. Each is one card, can be waved away, and is never shown twice per home.
+  const [invite,setInvite]=useState<null|'hill'|'site'>(null)
+  const flag=(k:string)=>{try{return !!localStorage.getItem(k+':'+ctx.project.site.slug)}catch{return true}}
+  const setFlag=(k:string)=>{try{localStorage.setItem(k+':'+ctx.project.site.slug,'1')}catch{}}
+  const queueHillInvite=()=>{if(flag('boo-hill'))return;window.setTimeout(()=>setInvite((cur)=>cur??'hill'),1100)}
+  // A star the owner kept and hung is the one thing worth asking about: "should it be on your page?"
+  const starPost=useMemo(()=>ctx.project.posts.find((p)=>p.tags?.includes('star')&&p.visibility!=='public'&&ctx.project.room.memory.some((m)=>m.postId===p.id)),[ctx.project.posts,ctx.project.room.memory])
+  useEffect(()=>{
+    if(!view||tour>=0||invite||panel||!starPost||flag('boo-site'))return
+    const t=window.setTimeout(()=>setInvite((cur)=>cur??'site'),2600)
+    return()=>window.clearTimeout(t)
+  },[view,tour,invite,!!panel,starPost?.id])
+  useEffect(()=>{
+    if(!invite||!view)return
+    view.say(invite==='hill'?(lang==='zh'?'今晚的天很清。去山丘上画一颗星吧？':'The sky is clear tonight. Want to draw something on the hill?'):(lang==='zh'?'它已经挂在墙上了。也想放到你的网页上吗？':'It is on your wall now. Want it on your page too?'),8000)
+    if(invite==='site')document.querySelector('.hotspot[data-id="computer"]')?.setAttribute('data-guide-on','1')
+    return()=>{document.querySelector('.hotspot[data-id="computer"]')?.removeAttribute('data-guide-on')}
+  },[invite,view,lang])
+  const answerInvite=(yes:boolean)=>{
+    const which=invite;setInvite(null)
+    if(which==='hill'){setFlag('boo-hill');if(yes)props.onGo?.('hill')}
+    if(which==='site'){
+      setFlag('boo-site')
+      if(yes&&starPost){const r=ctx.apply(setVisibility(starPost.id,'public'));if(r.ok)setPreviewing('draft')}
+    }
+  }
   // The visit is not a card with a Next button: Boo walks the room and waits for your hand at each thing.
   useEffect(()=>{
     if(!view||tour<0)return
@@ -176,9 +205,15 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
     let seen=false, at=0
     try{seen=!!localStorage.getItem('boo-tour:'+ctx.project.site.slug);at=Number(localStorage.getItem('boo-at:'+ctx.project.site.slug))||0}catch{}
     if(seen||flatMode)return
-    const t=window.setTimeout(()=>startTour(at),1500)
+    const t=window.setTimeout(()=>startTour(at,false),1500)
     return()=>window.clearTimeout(t)
   },[])
+  // Nobody is made to do the welcome: left alone for a while, it steps aside and the invitation follows.
+  useEffect(()=>{
+    if(tour!==0||tourList.length!==1)return
+    const t=window.setTimeout(finishTour,24000)
+    return()=>window.clearTimeout(t)
+  },[tour,tourList.length])
   const [toolsOpen,setToolsOpen]=useState(false)
   const [tray, setTray] = useState<NavGroup['id'] | null>(null)
   const [directory, setDirectory] = useState(false)
@@ -569,10 +604,20 @@ export function Home(props: { ctx: Ctx; onGo?: (to: import('../../world/places.t
       {momentInvite && !panel && <button class="moment-invite" onClick={() => { const m = ctx.project.privateHome?.moments?.find((x) => x.id === momentInvite); try { localStorage.setItem('li-moment-seen:' + momentInvite, '1') } catch {} setMomentInvite(null); if (m) setPanel({ kind: 'moment-play', moment: m }) }}><span class="gi-k">today</span><b>{lang==='zh'?'有人为今天准备了一点东西':'Someone prepared something for today'}</b><span class="gi-a">{lang==='zh'?'去看看':'see it'} →</span></button>}
       {!!unread&&!panel&&!decorating&&!immersed&&<button class="letter-at-door" onClick={()=>onPick('pet')}>✉ {lang==='zh'?'接过 Boo 的信':'Take the letter from Boo'}</button>}
       {tour>=0 && !panel && !immersed && !perceive && tourList[tour] && <aside class="boo-tour" role="region" aria-label="Boo">
-        <div class="bt-who"><span class="bt-dots">{tourList.map((_,i)=><i class={i<=tour?'on':''}/>)}</span><span class="bt-name">{petName}</span></div>
+        <div class="bt-who">{tourList.length>1&&<span class="bt-dots">{tourList.map((_,i)=><i class={i<=tour?'on':''}/>)}</span>}<span class="bt-name">{petName}</span></div>
         <p class="bt-line">{(lang==='zh'?tourList[tour].zh:tourList[tour].en).replace(/\bBoo\b/g, petName)}</p>
         <p class="bt-do">{lang==='zh'?tourList[tour].doZh:tourList[tour].doEn}</p>
         <button class="bt-skip" onClick={finishTour}>{lang==='zh'?'我自己逛':'I’ll look around'}</button>
+      </aside>}
+      {invite && tour<0 && !panel && !immersed && !perceive && !decorating && <aside class="boo-tour boo-invite" role="region" aria-label="Boo" data-testid={`boo-invite-${invite}`}>
+        <div class="bt-who"><span class="bt-name">{petName}</span></div>
+        <p class="bt-line">{invite==='hill'
+          ?(lang==='zh'?'今晚的天很清。去山丘上画一颗星吧？画好了，我帮你带回家。':'The sky is clear tonight. Want to draw something on the hill? Keep it, and I will carry it home.')
+          :(lang==='zh'?'那颗星已经挂在墙上了。也想放到你的网页上吗？只有你点头它才会出现，发布前谁也看不到。':'That star is on your wall now. Want it on your page too? It only appears if you say so, and nobody sees it until you publish.')}</p>
+        <div class="bi-actions">
+          <button class="btn btn-primary btn-small" data-testid="boo-invite-yes" onClick={()=>answerInvite(true)}>{invite==='hill'?(lang==='zh'?'带我去星空山丘':'Take me to Star Hill'):(lang==='zh'?'放到我的网页上':'Show it on my page')}</button>
+          <button class="btn btn-small" data-testid="boo-invite-no" onClick={()=>answerInvite(false)}>{invite==='hill'?(lang==='zh'?'以后再说':'Later'):(lang==='zh'?'先不了':'Not now')}</button>
+        </div>
       </aside>}
       <header class="hud-top">
         <div class="hud-scrim" aria-hidden="true"/>
