@@ -7,10 +7,12 @@ Kiroween 2026, **Resurrection** category. What comes back is the **GeoCities-era
 the web you decorate by hand and own, with a guestbook, friend links, 88×31 badges and a **webring** you walk without
 an algorithm.
 
-> **Branch note.** This is the `v8/game-world` branch. It adds a walkable world, animated people and hand-gesture play
-> on top of the v7 home and website editor. Nothing from this branch is deployed, and nothing has been tested on a real
-> phone, a real GPU or with a real camera. See [docs/v8/KNOWN_ISSUES.md](docs/v8/KNOWN_ISSUES.md) before trusting any
-> claim below.
+> **Superseded for the Kiroween submission.** This branch holds the window-flicker fix and the starlight/feel work.
+> It is **not** what is deployed: the deployed source is
+> [`final-cut/submission`](https://github.com/Quinnverse/little-internet/tree/final-cut/submission), which cherry-picks
+> those commits on top of the final docs, the 409 address handoff and the visitor entry.
+> Live: https://preview-little.quinnverse.tech. The older v8/game-world notes below are kept for history and are not
+> the submission copy.
 
 ![Home on a phone](docs/screens/home-phone.png)
 ![Web Atelier on a phone](docs/screens/atelier/atelier-phone-drawer.png)
