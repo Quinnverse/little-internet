@@ -3,6 +3,11 @@
 **The internet used to feel like a place. Let's make it feel like home again.**
 Build a home. Build a website. Build your own little internet.
 
+> **Kiroween 2026 submission:** the deployed, frozen source is the
+> [`final-cut/submission`](https://github.com/Quinnverse/little-internet/tree/final-cut/submission) branch
+> ([live app](https://preview-little.quinnverse.tech), [Devpost copy](https://github.com/Quinnverse/little-internet/blob/final-cut/submission/docs/final-cut/DEVPOST.md)).
+> This `main` branch is the earlier public preview and is kept for history.
+
 Kiroween 2026, **Resurrection** category. What comes back is the **GeoCities-era personal homepage**: a plot of
 the web you decorate by hand and own, with a guestbook, friend links, 88×31 badges and a **webring** you walk without
 an algorithm. What is new: a lit 3D room in the browser, a visual website editor (not a template picker), life entries
