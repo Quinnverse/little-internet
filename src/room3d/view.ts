@@ -403,9 +403,11 @@ export class RoomView {
     const pane=this.root.getObjectByName('view-through-window') as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>|undefined
     const period=wt.period
     if(pane&&pane.userData.period!==period){
-      pane.userData.period=period;pane.material.map?.dispose()
+      pane.userData.period=period
+      const oldTex = pane.material.map
       const tex=new THREE.CanvasTexture(windowLandscape(512,512,period));tex.colorSpace=THREE.SRGBColorSpace
       pane.material.map=tex;pane.material.needsUpdate=true
+      oldTex?.dispose()
     }
     this.buildHotspots()
     this.dirty = true
@@ -754,9 +756,10 @@ export class RoomView {
             tex.repeat.set(1, have / want)
             tex.offset.set(0, (1 - have / want) / 2)
           }
-          ;(m.material as THREE.MeshStandardMaterial).map?.dispose()
+          const oldTex = (m.material as THREE.MeshStandardMaterial).map
           ;(m.material as THREE.MeshStandardMaterial).map = tex
           ;(m.material as THREE.MeshStandardMaterial).needsUpdate = true
+          oldTex?.dispose()
         })
         this.dirty = true
       },
@@ -2023,8 +2026,11 @@ export class RoomView {
     this.stringLights?.update(now,!!this.opts.reduceMotion)
     const animated = !this.opts.reduceMotion
     // The curtains are the only thing in the frame that moves on its own, so they get the clock.
-    if (animated) for (const m of this.ctx.winds) for (const sh of (m.userData.shaders as { uniforms: Record<string, { value: number }> }[] | undefined) ?? []) {
-      if (sh.uniforms.uWind) sh.uniforms.uWind.value = t
+    if (animated) for (const m of this.ctx.winds) {
+      const shaders = m.userData.shaders as { uniforms: Record<string, { value: number }> }[] | undefined
+      if (shaders) for (const sh of shaders) {
+        if (sh.uniforms.uWind) sh.uniforms.uWind.value = t
+      }
     }
 
     // Camera: the controller eases the pose, keeps it inside the room and clear of furniture, and says what is in the way.
