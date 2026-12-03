@@ -70,6 +70,15 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   // A faint tracing guide, on while the camera is on. It is drawn in screen space, the same space the
   // starlight ribbon uses, so a fingertip following it leaves a line on top of the letters.
   const [guideOn, setGuideOn] = useState(false)
+  // The first time on the hill, Boo says what to do in one line. It goes on the first stroke, or after nine seconds.
+  const hintKey = 'boo-hill-hint:' + props.ctx.project.site.slug
+  const [booHint, setBooHint] = useState(() => { try { return !localStorage.getItem(hintKey) } catch { return false } })
+  useEffect(() => {
+    if (!booHint) return
+    try { localStorage.setItem(hintKey, '1') } catch { /* the line may appear again; harmless */ }
+    const h = window.setTimeout(() => setBooHint(false), 9000)
+    return () => window.clearTimeout(h)
+  }, [])
   // Where the last input came from. A person's hand in front of the camera, a mouse, a finger on glass and a
   // pen are different things and the product says which one it is hearing, so a recording of a real hand
   // cannot be mistaken for a mouse (and the other way round). Counts are kept for the hand-test report.
@@ -295,7 +304,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!space.current) return
-      sky.current?.gather(lastPointer.current[0], lastPointer.current[1], Math.min(1, (performance.now() - space.current) / 1500))
+      if (sky.current) magic.current.gather(sky.current, lastPointer.current[0], lastPointer.current[1], Math.min(1, (performance.now() - space.current) / 1500))
     }, 50)
     return () => window.clearInterval(id)
   }, [])
@@ -388,7 +397,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
           <b>{kept}</b>
         </div>
       )}
-      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" keepInTheOpen={drew} keepLabel={drew ? (zh ? '收藏这幅星光' : 'Keep this starlight') : undefined} artworkName={drew ? { value: printTitle, change: setPrintTitle } : undefined} onHang={(postId) => run(ctxRef.current, setPostObject(postId, 'photo', randomId(), true))}
+      {mode === 'sky' && <StarPicker magic={magic.current} placement="hill" keepInTheOpen={drew} keepLabel={drew ? (zh ? '收藏这幅星光' : 'Keep this starlight') : undefined} artworkName={drew ? { value: printTitle, change: setPrintTitle } : undefined} onHang={(postId) => run(ctxRef.current, setPostObject(postId, 'photo', randomId(), true))} onHome={() => props.onGo('home')}
         onNewDrawing={() => {
         setPrintTitle('')
         paper.current.clear()
@@ -397,6 +406,7 @@ export function SkyHill(props: { ctx: Ctx; onGo: (to: PlaceId) => void; onMap: (
       }} onLetGo={letGo} onKeep={keepSky} onHeart={() => setHeartOpen(true)} />}
       {sensing && <div class="night-cam"><CameraControl mode="boo" hint="Starlight" onHands={feed} onAction={() => undefined} fullHand /></div>}
       {heartOpen && <HeartKeepsake ctx={props.ctx} onClose={() => setHeartOpen(false)} />}
+      {booHint && !drew && <p class="hill-boo" role="status" data-testid="hill-boo"><b>{props.ctx.project.ghost.name || 'Boo'}</b> {zh ? '随便画点什么。收藏它，我帮你带回家。' : 'Draw anything you like. Keep it, and I will carry it home.'}</p>}
       <p class="place-hint">{mode === 'flies' ? fliesHint(sensing, zh) : sensing ? hint(pose, zh) : zh ? '拖动画星光 · 双击放烟花 · 按住空格聚光，松开放出' : 'Drag to draw starlight · double-click for fireworks · hold Space to gather, release to let go'}</p>
     </div>
   )

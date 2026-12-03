@@ -18,6 +18,15 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 
 
 export const prefersReducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** One soft rising two-note "ready" when a fist has gathered all it can. Short and quiet; softer with reduced motion. */
+export function chargedVoices(reduced = false): Voice[] {
+  const g = reduced ? 0.5 : 1
+  return [
+    { kind: 'tone', at: 0, dur: 0.32, peak: 0.016 * g, freq: 880, freqEnd: 1320, type: 'sine' },
+    { kind: 'tone', at: 0.07, dur: 0.42, peak: 0.011 * g, freq: 1320, freqEnd: 1760, type: 'sine' },
+  ]
+}
+
 /** The rising whoosh of the light leaving the hand. Heavier charges sound lower and longer. */
 export function launchVoices(power: number, reduced = false): Voice[] {
   const p = clamp01(power)

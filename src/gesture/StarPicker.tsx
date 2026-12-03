@@ -36,6 +36,8 @@ export function StarPicker(props: {
   artworkName?: { value: string; change: (value: string) => void }
   onHang?: (postId: string) => boolean
   onNewDrawing?: () => void
+  /** After keeping: take the print home. It is hung first if it is not hung yet. */
+  onHome?: () => void
   keepInTheOpen?: boolean
 }) {
   const zh = useLang() === 'zh'
@@ -114,6 +116,12 @@ export function StarPicker(props: {
         <button type="button" class="chip" disabled={hung} onClick={() => setHung(props.onHang?.(saved.postId) ?? false)}>
           {hung ? (zh ? '已挂在家里' : 'Hanging at home') : (zh ? '挂到家里' : 'Hang at home')}
         </button>
+      )}
+      {saved?.ok && props.onHome && (
+        <button type="button" class="chip is-primary" data-testid="star-home" onClick={() => {
+          if (!hung && props.onHang) setHung(props.onHang(saved.postId) ?? false)
+          props.onHome?.()
+        }}>{hung ? (zh ? '回家' : 'Go home') : (zh ? '带回家' : 'Take it home')}</button>
       )}
       {saved?.ok && props.onNewDrawing && <button type="button" class="chip" onClick={() => {
         setSaved(null)
