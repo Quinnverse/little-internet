@@ -76,21 +76,11 @@ BROWSER=webkit BASE=http://localhost:8787 node scripts/e2e-browser.mjs   # cross
 BASE=https://your.host node scripts/live-check.mjs                       # acceptance check of a deployment
 ```
 
-Deploying to a server: [deploy/README.md](deploy/README.md) (status: written, not yet built in Docker).
+Deploying to a server: [deploy/README.md](deploy/README.md). The submitted build is documented on the `final-cut/submission` branch.
 
-## Status (honest)
+## Status
 
-| Area | State |
-|---|---|
-| Tests | 135 unit and property tests; 36 headless-Chromium end-to-end checks; 17-check cross-browser smoke (Chromium) |
-| Safari / WebKit | **Not tested**: the WebKit build cannot start in the dev sandbox. Run `scripts/e2e-browser.mjs` with `BROWSER=webkit` |
-| Real phones | **Not tested.** Checklist: [docs/REAL_DEVICE_CHECKLIST.md](docs/REAL_DEVICE_CHECKLIST.md) |
-| Real users | **Not tested.** None were run. A task script exists on branch `feat/online-publish-r1` (`docs/user-testing/`) |
-| Production | **Not deployed** from this repo yet. Owner deploys with `deploy/README.md` |
-| Figma | **Not updated** (no write access); screenshots in `docs/screens/` are from the running product |
-| Kiro | Specs, steering, one hook and mutation-checked property tests; see [docs/KIRO_TASKS.md](docs/KIRO_TASKS.md) |
-| Pixel World, Midnight Garden styles; separate 3D-only export; voice guestbook | not built |
-| Chinese strings | written without a native review |
+This `main` branch is the earlier public preview and is kept for history. It is not the submitted build. For the deployed, frozen source and its current verification record, use [`final-cut/submission`](https://github.com/Quinnverse/little-internet/tree/final-cut/submission).
 
 ## 3D models
 
