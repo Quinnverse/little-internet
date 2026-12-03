@@ -1,9 +1,9 @@
 {
-  "at": "2026-12-02T09:21:03.083Z",
+  "at": "2026-12-03T09:56:28.073Z",
   "base": "https://preview-little.quinnverse.tech",
   "from": "the sandbox (outside mainland China)",
-  "passed": 9,
-  "failed": 1,
+  "passed": 13,
+  "failed": 0,
   "rows": [
     {
       "name": "HTTPS with a valid certificate",
@@ -18,15 +18,15 @@
     {
       "name": "healthz",
       "ok": true,
-      "detail": "{\"status\":\"ok\",\"sites\":3} 229 ms"
+      "detail": "{\"status\":\"ok\",\"sites\":7} 22 ms"
     },
     {
       "name": "app shell loads",
       "ok": true,
-      "detail": "227 ms, 1.0 KB"
+      "detail": "24 ms, 1.0 KB"
     },
     {
-      "name": "deployed bundle is the same build as /projects/sandbox/.work/wt-022/dist",
+      "name": "deployed bundle is the same build as local dist",
       "ok": true,
       "detail": "identical file names"
     },
@@ -43,7 +43,22 @@
     {
       "name": "webring API answers",
       "ok": true,
-      "detail": "0 homes: "
+      "detail": "3 homes: the-book-nook, somewhere-by-the-sea, the-midnight-internet"
+    },
+    {
+      "name": "@the-book-nook: page loads, served in a CSP sandbox",
+      "ok": true,
+      "detail": "32 ms, 13 KB"
+    },
+    {
+      "name": "@somewhere-by-the-sea: page loads, served in a CSP sandbox",
+      "ok": true,
+      "detail": "24 ms, 19 KB"
+    },
+    {
+      "name": "@the-midnight-internet: page loads, served in a CSP sandbox",
+      "ok": true,
+      "detail": "26 ms, 27 KB"
     },
     {
       "name": "path traversal refused",
@@ -52,8 +67,8 @@
     },
     {
       "name": "security headers on the app shell",
-      "ok": false,
-      "detail": "x-content-type-options:no content-security-policy:no strict-transport-security:no"
+      "ok": true,
+      "detail": "x-content-type-options:yes content-security-policy:no strict-transport-security:yes"
     }
   ]
 }
