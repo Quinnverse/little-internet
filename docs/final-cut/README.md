@@ -1,4 +1,4 @@
-# Final cut: where everything is (frozen 2026-12-02)
+# Final cut: where everything is (updated 2026-12-03)
 
 Branch **`final-cut/submission`**, based on `v8.2/final-experience` (`022cd21`). `main` is untouched.
 
@@ -8,7 +8,7 @@ Branch **`final-cut/submission`**, based on `v8.2/final-experience` (`022cd21`).
 |---|---|
 | App | https://preview-little.quinnverse.tech |
 | Container | `li-submission` on `127.0.0.1:18092`, volume `li-submission-data` |
-| Commit | freeze commit on `final-cut/submission`; image `little-internet:submission-final2` |
+| Commit | head of `final-cut/submission` at deploy time; image `little-internet:submission-final3` |
 | Demo homes | `/@the-book-nook/`, `/@somewhere-by-the-sea/`, `/@the-midnight-internet/` |
 | Starlight gallery | `/@rowan/` (Starry Cabinet); old page kept at `/@rowan-classic/` |
 | Deploy / rollback | `DEPLOY.md` |
@@ -53,7 +53,7 @@ scripts/final-cut/verify.sh                                     # real GPU end-t
 | Film | **done**, 173.08 s, real-time Mac recording, final judge cut |
 | Real hand | **not passed**; the film uses a real mouse-mode capture, labelled `Drawn here with a mouse`, not a real-hand pass |
 | Real phone / Safari / Firefox | **not tested**; 390 px is emulation |
-| Deploy of this branch | **done** 2026-12-02; image `little-internet:submission-final2`; live checks 13/13, demos re-published |
+| Deploy of this branch | **done** 2026-12-03; image `little-internet:submission-final3`; live checks 13/13, demos re-published |
 | Kiro evidence | `KIRO_EVIDENCE.md`; Kiro Web, no fake IDE recording |
 | Devpost copy | `DEVPOST.md`, ready except the YouTube URL |
 

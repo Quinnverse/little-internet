@@ -6,7 +6,7 @@
 |---|---|
 | Live app | **https://preview-little.quinnverse.tech** |
 | Source | **https://github.com/Quinnverse/little-internet**, branch `final-cut/submission` (MIT) |
-| Film | **2:53**, English narration + English subtitles. **YouTube URL: OWNER TO PASTE** (upload `Little-Internet-Film.mp4`; subtitle file `Little-Internet-Film.srt`) |
+| Film | **2:53**, English narration + English subtitles. **YouTube URL: OWNER TO PASTE** (upload `Little-Internet-Demo.mp4`; subtitle file `Little-Internet-Demo.srt`) |
 | Run it | `npm ci && npm run build && PORT=8787 DATA_DIR=data APP_DIR=dist node server/index.ts`, then http://localhost:8787 |
 | Demo homes | [/@the-book-nook/](https://preview-little.quinnverse.tech/@the-book-nook/) · [/@somewhere-by-the-sea/](https://preview-little.quinnverse.tech/@somewhere-by-the-sea/) · [/@the-midnight-internet/](https://preview-little.quinnverse.tech/@the-midnight-internet/) |
 | Starlight gallery | [/@rowan/](https://preview-little.quinnverse.tech/@rowan/) |
@@ -37,6 +37,34 @@ take away as a folder of plain files.
 - **Neighbours without an algorithm.** Save a friend’s 88×31 badge, join the webring: Prev, Next, Random.
 - **A site you can take away.** “Move my home” gives a ZIP of plain files. Unzip it anywhere, with no Little Internet
   behind it, and it opens — including the 3D room. We checked it with the platform’s server blocked.
+
+## Potential Impact
+
+**Who it is for.** People who want to keep a record of their life and make something on the web, but do not want to
+become content creators: students, hobbyists, quiet internet people, and anyone who misses the feeling of a personal
+homepage. They are not trying to grow an audience. They are trying to have a place.
+
+**The problem.** Social platforms turned personal expression into profile optimisation. The feed decides what is seen,
+the template decides what a page looks like, and the platform decides whether the archive still exists next year. A
+private thought becomes content; a hobby becomes a personal brand; a homepage becomes a rented shop window. For people
+who do not want to be creators, there is almost no middle ground between "post into the algorithm" and "learn to
+deploy a static site".
+
+**The solution.** Little Internet makes the middle ground tangible. You walk into a small 3D home, write something
+private, optionally turn it into an object, and publish only what you choose. The website is edited visually, not
+generated from a template, and it is exported as plain HTML/CSS/JS plus a working 3D room. There is no account, no
+feed, no follower count and no ranking. The webring is joined on purpose, one neighbour at a time.
+
+**Why it can matter beyond this demo.** The cost of personal publishing has fallen, but the *sense of ownership* has
+not recovered. A generation has learned that a page belongs to a platform. Little Internet is a small counter-example:
+a page you can hand-edit, a room that runs from a folder, a site that still opens when the service is gone. That is a
+cultural argument as much as a technical one. If it works, it lowers the first step for people who would never rent a
+server, and it keeps a piece of the open web alive as something you *live in*, not just browse.
+
+**What we are not claiming.** We have not run user studies, we do not claim traction, retention or revenue, and we
+have not measured a market. The impact case is based on the product that exists, the problem it addresses, and the
+fact that the export path is real: the ZIP opens offline, including the 3D room. We would rather state that plainly
+than invent user quotes.
 
 ## How we built it
 
@@ -82,10 +110,10 @@ Kiro Web and its transcript lives in the owner’s Kiro account. We did not stag
 
 ## What we verified — and what we did not
 
-**Verified on real hardware:** 24/24 end-to-end checks on an Apple M4 in real Chrome, with Chrome reporting
+**Verified on real hardware:** 24/24 end-to-end checks on the final-cut base, on an Apple M4 in real Chrome, with Chrome reporting
 `ANGLE Metal Renderer: Apple M4` (not SwiftShader): first-run, room, Star Hill, journal privacy, publish, visitor
 page, webring, ZIP export, privacy scan, offline `file://` page, offline 3D frame, and no platform requests from the
-export. The live domain passed 13/13 read-only checks, the three demo homes return 200, `@rowan` is the Starry Cabinet
+export. On the merged submission branch, the full unit suite passes 735/735 and the current end-to-end flow passes 23/23. The live domain passed 13/13 read-only checks, the three demo homes return 200, `@rowan` is the Starry Cabinet
 page, and the live WebSocket answered `welcome` and `pong`. Publishing to an address another owner already holds now
 returns **409** with a friendly message and an inline new-address field; live-tested on `@the-book-nook`.
 

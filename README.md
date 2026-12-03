@@ -7,9 +7,10 @@ A cosy 3D world where a personal homepage is a house you live in, and a website 
 Kiroween 2026 · **Resurrection** · [Live app](https://preview-little.quinnverse.tech) ·
 [Devpost copy](docs/final-cut/DEVPOST.md) · [Final-cut index](docs/final-cut/README.md)
 
-> **Submission branch.** This is `final-cut/submission`, not the old `v8/game-world` preview. The freeze commit on
-> this branch is the code that was built into `little-internet:submission-final2` and is running at the live URL below.
-> The live app was re-deployed on 2026-12-02 and passed the live checks. The old preview at `022cd21` is no longer what
+> **Submission branch.** This is `final-cut/submission`, not the old `v8/game-world` preview. The head of this branch
+> is the code built into `little-internet:submission-final3` and running at the live URL below. The merged build adds
+> the window-flicker fix, the longer starlight ribbon and the first-visit Star Hill guide on top of the final cut.
+> The live app was re-deployed on 2026-12-03 and passed the live checks. The old preview at `022cd21` is no longer what
 > this branch describes.
 
 ## What it is
